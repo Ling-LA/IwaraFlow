@@ -50,9 +50,9 @@ class TranslatorTest {
     }
 
     @Test fun aChineseSourceReportedByTheServiceIsNotShownAsTranslated() {
-        assertTrue(Translator.isChineseSource(Translator.Translation("x", "zh-CN")))
-        assertTrue(Translator.isChineseSource(Translator.Translation("x", "zh")))
-        assertFalse(Translator.isChineseSource(Translator.Translation("x", "ja")))
+        assertTrue(Translator.isTargetSource(Translator.Translation("x", "zh-CN")))
+        assertTrue(Translator.isTargetSource(Translator.Translation("x", "zh")))
+        assertFalse(Translator.isTargetSource(Translator.Translation("x", "ja")))
     }
 
     @Test fun japaneseWithKanaIsTranslatedEvenThoughItHasKanji() {

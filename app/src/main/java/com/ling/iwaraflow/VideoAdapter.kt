@@ -470,10 +470,10 @@ class VideoAdapter(
             }
         }.also { (view as android.widget.FrameLayout).addView(it,
             android.widget.FrameLayout.LayoutParams(-2, -2, android.view.Gravity.CENTER)) }
-        private val likeHold = HoldReaction(like, 0xFFFF365D.toInt(), favorite, 0xFFFFD54F.toInt()) { doubleReaction() }
+        private val likeHold = HoldReaction(like, 0xFFFF365D.toInt(), favorite, 0xFFFFD54F.toInt()) { tripleReaction() }
         private val favoriteHold = CommentHold(favorite) { openFavoritePicker() }
-        private val screenReactionHold = ScreenReactionHold(view) {
-            if (active && !pipMode) { touchMoved = true; doubleReaction(includeFollow = true) }
+        private val screenReactionHold: ScreenReactionHold = ScreenReactionHold(view) {
+            if (active && !pipMode) { touchMoved = true; tripleReaction(downX, downY) }
         }
         private val accessibilityActions = mutableListOf<Int>()
         private var downAction = FullscreenGesture.Action.SPEED
@@ -740,7 +740,7 @@ class VideoAdapter(
             }
             accessibilityActions.forEach { androidx.core.view.ViewCompat.removeAccessibilityAction(itemView, it) }
             accessibilityActions.clear()
-            accessibilityActions += androidx.core.view.ViewCompat.addAccessibilityAction(itemView, UiText.text(R.string.ui_e92b2e8f25f2, "点赞、收藏并关注作者")) { _, _ -> doubleReaction(includeFollow = true); true }
+            accessibilityActions += androidx.core.view.ViewCompat.addAccessibilityAction(itemView, UiText.text(R.string.ui_e92b2e8f25f2, "点赞、收藏并关注作者")) { _, _ -> tripleReaction(); true }
             accessibilityActions += androidx.core.view.ViewCompat.addAccessibilityAction(itemView, UiText.text(R.string.ui_0afa51ddb915, "减少推荐或屏蔽")) { _, _ ->
                 DislikeSheet.show(itemView.context, item, history) { target, kind -> onDisliked?.invoke(target, kind) }; true
             }
@@ -916,7 +916,7 @@ class VideoAdapter(
             if (released || (bound === item && favoriteBusy)) return
             if (!api.isLoggedIn()) { onNeedLogin(); return }
             // A successful like may arrive after this holder was rebound during a swipe.
-            // Finish the original double action without locking the new video's controls.
+            // Finish the original triple action without locking the new video's controls.
             if (bound === item) favoriteBusy = true
             favoriteController?.add(item) { acceptFavorite(item, it, showBurst, done) }
         }
@@ -938,25 +938,25 @@ class VideoAdapter(
             favoriteController?.remove(item) { acceptFavorite(item, it) }
         }
 
-        private fun doubleReaction(includeFollow: Boolean = false) {
+        private fun tripleReaction(x: Float = itemView.width / 2f, y: Float = itemView.height / 2f) {
             val item = bound ?: return
             if (!active || likeBusy || favoriteBusy || reactionFollowBusy) return
             if (!api.isLoggedIn()) { onNeedLogin(); return }
             val session = likeStates.snapshot()
-            val fullscreenTriple = includeFollow && fullscreenMode
             fun finishFavorite() {
                 if (released || !likeStates.isCurrent(session)) return
-                addFavorite(item, showBurst = !fullscreenTriple) {
+                addFavorite(item, showBurst = false) {
                     if (!likeStates.isCurrent(session)) return@addFavorite
-                    if (includeFollow) finishReactionFollow(item, session, fullscreenTriple)
-                    else if (bound === item) Toast.makeText(itemView.context, UiText.text(R.string.ui_1de0dd18b8e2, "已点赞并收藏"), Toast.LENGTH_SHORT).show()
+                    finishReactionFollow(item, session) {
+                        if (active && bound === item) screenReactionHold.showCompletion(x, y)
+                    }
                 }
             }
             if (item.liked) finishFavorite() else toggleRemoteLike(item, true, onSuccess = { finishFavorite() })
         }
 
-        /** The screen gesture only adds a follow; it can never toggle an existing follow off. */
-        private fun finishReactionFollow(item: VideoItem, session: VideoLikeStore.Snapshot, fullscreenTriple: Boolean) {
+        /** The triple action only adds a follow; it can never toggle an existing follow off. */
+        private fun finishReactionFollow(item: VideoItem, session: VideoLikeStore.Snapshot, onComplete: () -> Unit) {
             if (released || !likeStates.isCurrent(session)) return
             val button = itemView.findViewById<AuthorFollowButton>(R.id.authorFollow)
             if (bound === item && !button.isEnabled) {
@@ -972,11 +972,10 @@ class VideoAdapter(
                     applyFollowState(AuthorActivity.FollowResult(item.authorId, item.authorUsername, true))
                     RecommendationEngine.notifyFollowChanged(item.authorId, true)
                 }
-                if (bound === item && (!fullscreenTriple || error != null)) Toast.makeText(itemView.context, when {
-                    error != null -> UiText.text(R.string.ui_dfafeb579d88, "已点赞并收藏，关注失败：%1\$s", IwaraApi.explainError(error))
-                    self -> UiText.text(R.string.ui_cc975be326e5, "已点赞并收藏，自己的作品无需关注")
-                    else -> UiText.text(R.string.ui_9fcb8eedf2a4, "已完成三连：点赞、收藏、关注")
-                }, Toast.LENGTH_SHORT).show()
+                if (error == null) onComplete()
+                else if (bound === item) Toast.makeText(itemView.context,
+                    UiText.text(R.string.ui_dfafeb579d88, "已点赞并收藏，关注失败：%1\$s", IwaraApi.explainError(error)),
+                    Toast.LENGTH_SHORT).show()
             }
             fun follow(id: String, following: Boolean) {
                 if (released || !likeStates.isCurrent(session)) { finish(java.io.IOException(UiText.text(R.string.ui_78deb9551a5a, "账号已切换"))); return }

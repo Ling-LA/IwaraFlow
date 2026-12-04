@@ -153,7 +153,6 @@ GET 请求	GET request	GET リクエスト	GET 요청
 导入旧版收藏	Import legacy favorites	旧お気に入りをインポート	이전 즐겨찾기 가져오기
 尚未选择视频	No video selected	動画が未選択です	선택한 영상 없음
 已下载的视频	Downloaded videos	ダウンロード済み動画	다운로드한 영상
-已点赞并收藏	Liked and saved	いいねと保存が完了しました	좋아요 및 저장 완료
 搜索本地列表	Search local list	ローカル一覧を検索	로컬 목록 검색
 播放操作引导	Playback guide	再生操作ガイド	재생 조작 안내
 无法读取视频	Cannot read video	動画を読み込めません	영상을 읽을 수 없음
@@ -334,7 +333,7 @@ AI 正在核对匹配词…	AI is checking matching terms…	AI が検索語を�
 作品加载失败，点击重试	Videos failed to load. Tap to retry.	作品を読み込めません。タップして再試行	작품 로딩 실패. 탭하여 재시도
 作品加载失败：%1$s	Videos failed to load: %1$s	作品の読み込み失敗：%1$s	작품 로딩 실패: %1$s
 刷新推荐时排除已看视频	Exclude watched videos on refresh	更新時に視聴済み動画を除外	추천 새로고침 시 시청한 영상 제외
-原文 · 查看中文翻译	Original · Translate to Chinese	原文 · 中国語訳を表示	원문 · 중국어 번역 보기
+原文 · 查看译文	Original · Show translation	原文 · 訳文を表示	원문 · 번역 보기
 已确认上次投稿未发布？	Confirmed the previous upload was not published?	前回の投稿が未公開であることを確認しましたか？	이전 게시물이 게시되지 않았음을 확인했나요?
 打开 Iwara 视频	Open Iwara video	Iwara 動画を開く	Iwara 영상 열기
 推荐加载失败\n%1$s	Recommendations failed to load\n%1$s	おすすめを読み込めませんでした\n%1$s	추천 로딩 실패\n%1$s
@@ -399,7 +398,6 @@ API Key / 密钥	API key	API キー	API 키
 关键词 / Iwara 链接	Keywords / Iwara link	キーワード / Iwara リンク	검색어 / Iwara 링크
 前进 / 后退 %1$s 秒	Skip forward / back %1$s seconds	%1$s 秒送り / 戻し	%1$s초 앞으로 / 뒤로
 已安排后台清理，当前视频保留	Cleanup scheduled; current video is kept	バックグラウンドで消去します。再生中の動画は保持されます	백그라운드 정리 예약됨. 현재 영상은 유지
-已完成三连：点赞、收藏、关注	Liked, saved and followed	いいね・保存・フォロー完了	좋아요, 저장 및 팔로우 완료
 当前已是最新版本 v%1$s	You're up to date: v%1$s	最新バージョンです：v%1$s	최신 버전입니다: v%1$s
 查看 Iwara 规则  ↗	Iwara rules  ↗	Iwara のルール  ↗	Iwara 규칙 보기  ↗
 翻译失败：%1$s · 重试	Translation failed: %1$s · Retry	翻訳失敗：%1$s · 再試行	번역 실패: %1$s · 재시도
@@ -416,7 +414,6 @@ API Key / 密钥	API key	API キー	API 키
 %1$s，%2$s，%3$s 赞	%1$s, %2$s, %3$s likes	%1$s、%2$s、%3$s いいね	%1$s, %2$s, 좋아요 %3$s개
 已切换兴趣范围，返回推荐页后生效	Interest scope changed; applies on returning to recommendations	興味の範囲を切り替えました。おすすめに戻ると反映されます	관심사 범위 변경됨. 추천 화면으로 돌아가면 적용됩니다
 已点赞并收藏，关注失败：%1$s	Liked and saved; follow failed: %1$s	いいねと保存は完了。フォロー失敗：%1$s	좋아요 및 저장 완료. 팔로우 실패: %1$s
-已点赞并收藏，自己的作品无需关注	Liked and saved; this is your own video	いいねと保存が完了。自分の作品のためフォローは不要です	좋아요 및 저장 완료. 자신의 작품은 팔로우할 필요가 없습니다
 当前视频播放源刷新失败：%1$s	Could not refresh video source: %1$s	再生ソースの更新失敗：%1$s	현재 영상 소스 갱신 실패: %1$s
 当前视频播放源解析失败：%1$s	Could not resolve video source: %1$s	再生ソースの解析失敗：%1$s	현재 영상 소스 분석 실패: %1$s
 我已阅读并同意 Iwara 规则	I have read and accept the Iwara rules	Iwara のルールを読み、同意します	Iwara 규칙을 읽고 동의합니다
@@ -484,7 +481,7 @@ AI 建议匹配词，请在调整匹配词中核对	AI-suggested terms; review t
 %1$s 个收藏夹 · 已与 Iwara 同步 · 公开	%1$s collections · Synced with Iwara · Public	コレクション %1$s 件 · Iwara と同期済み · 公開	보관함 %1$s개 · Iwara 동기화됨 · 공개
 标签（逗号分隔，例如 animation, music）	Tags (comma-separated, e.g. animation, music)	タグ（コンマ区切り、例：animation, music）	태그 (쉼표로 구분, 예: animation, music)
 请允许 IwaraFlow 安装未知应用，然后返回继续安装	Allow IwaraFlow to install apps, then return to continue	IwaraFlow に不明なアプリのインストールを許可し、戻って続行してください	IwaraFlow의 알 수 없는 앱 설치를 허용한 후 돌아오세요
-默认中文。保存后切换界面语言；不改变简介、评论的翻译设置。	Chinese by default. Saving changes the UI language; description and comment translation settings stay the same.	既定は中国語です。保存すると表示言語が変わります。概要・コメントの翻訳設定は変更されません。	기본 언어는 중국어입니다. 저장하면 UI 언어가 바뀌며 소개 및 댓글 번역 설정은 유지됩니다.
+界面和译文使用同一种语言。	The interface and translations use the same language.	画面表示と翻訳には同じ言語を使用します。	화면 표시와 번역에 같은 언어를 사용합니다.
 使用当前 Iwara 账号投稿，文件与信息将直接提交至官网。	Uploads use your current Iwara account and go directly to the official site.	現在の Iwara アカウントでファイルと情報を公式サイトへ直接送信します。	현재 Iwara 계정으로 파일과 정보를 공식 사이트에 직접 제출합니다.
 输入关键词搜索，或粘贴 Iwara 视频 / 作者链接后打开	Search keywords or paste an Iwara video / creator link	キーワードを検索、または Iwara 動画・投稿者のリンクを貼り付けて開く	검색어를 입력하거나 Iwara 영상 / 제작자 링크를 붙여넣으세요
 旧版收藏与兴趣已导出（不包含官方播放列表、登录密钥和浏览历史）	Legacy favorites and interests exported (no official playlists, credentials or history)	旧お気に入りと興味をエクスポートしました（公式リスト・認証情報・視聴履歴は含みません）	이전 즐겨찾기와 관심사 내보내기 완료 (공식 재생목록, 인증 정보, 시청 기록 제외)
@@ -520,7 +517,7 @@ fanyi-api.baidu.com 的通用翻译，APP ID 和密钥在开放平台的开发�
 文件上传完毕后可继续官网处理；文件传输中断会重新上传。投稿结果不确定时，请先检查我的作品，避免重复发布。	After uploading, continue processing on Iwara. Interrupted transfers restart. Check My videos before resubmitting an uncertain result.	アップロード後は公式処理を続行できます。転送が中断されると再アップロードします。重複投稿を防ぐため、結果不明時は自分の作品を確認してください。	업로드 후 공식 처리를 계속할 수 있습니다. 전송 중단 시 다시 업로드합니다. 중복 게시를 피하려면 결과가 불확실할 때 내 작품을 확인하세요.
 Iwara 在部分地区无法直连。代理工具只开了本地端口、没开 VPN 模式时，可以让本应用自己走那个端口。	Iwara may be unreachable in some regions. If your proxy only exposes a local port, configure that port here.	一部地域では Iwara に直接接続できません。VPN モードではなくローカルポートを使うプロキシは、ここで設定できます。	일부 지역에서는 Iwara에 직접 연결할 수 없습니다. 프록시가 로컬 포트만 제공한다면 여기서 해당 포트를 설정하세요.
 将旧版本地收藏导入单独新建的默认公开收藏夹；已有官网分类与本地记录均保留，已处理或已移除的视频不会重复添加。	Imports legacy favorites into a separate new public default collection. Existing official collections and local records remain; handled or removed videos are not re-added.	旧お気に入りを新しい既定の公開コレクションにインポートします。既存の公式分類とローカル記録は保持し、処理済み・削除済み動画は再追加しません。	이전 즐겨찾기를 별도로 새로 만든 기본 공개 보관함으로 가져옵니다. 기존 공식 분류와 로컬 기록은 유지하며 처리되거나 제거된 영상은 다시 추가하지 않습니다.
-简介和评论自动翻成中文用哪家服务。默认的谷歌免费接口不用密钥；其它几家填上自己的密钥，也可以接 AI 中转站。	Service for translating descriptions and comments into Chinese. Google needs no key; other services use your own keys, including compatible AI providers.	概要とコメントを中国語に翻訳するサービスです。Google はキー不要です。他のサービスや対応 AI には自分のキーを設定します。	소개와 댓글을 중국어로 번역하는 서비스입니다. Google은 키가 필요 없으며 다른 서비스와 호환 AI 제공업체는 본인의 키를 사용합니다.
+选择简介、评论和弹幕使用的翻译服务。默认的谷歌接口无需密钥，其他服务使用你填写的密钥。	Choose the translation service for descriptions, comments and danmaku. Google works without a key. Other services use your own keys.	概要、コメント、弾幕の翻訳サービスを選択します。Google はキー不要です。他のサービスには自分のキーを設定してください。	소개, 댓글, 탄막에 사용할 번역 서비스를 선택하세요. Google은 키 없이 사용할 수 있습니다. 다른 서비스는 본인의 키를 사용합니다.
 已有条目保留，新增条目会合并到本机。导入后可在我的收藏中点击“重试同步”，将旧收藏添加至官网。仅导入你信任的备份。	Existing entries are kept and new ones merged locally. Use Retry sync in My collections to upload legacy favorites. Import trusted backups only.	既存項目を保持し、新規項目を端末に統合します。マイコレクションの「同期を再試行」で旧お気に入りを公式サイトへ追加できます。信頼できるバックアップのみ使用してください。	기존 항목은 유지하고 새 항목을 기기에 병합합니다. 내 보관함에서 동기화 재시도로 이전 즐겨찾기를 공식 사이트에 추가하세요. 신뢰하는 백업만 가져오세요.
 密码只用于登录请求；登录 Token 使用 Android 加密存储。没有账号可点“注册”，在应用内打开官网注册页。	Your password is used only to log in; tokens use Android encrypted storage. Tap Sign up to open official registration.	パスワードはログインにのみ使用し、トークンは Android の暗号化ストレージに保存します。「登録」で公式登録ページを開きます。	비밀번호는 로그인 요청에만 사용하며 토큰은 Android 암호화 저장소에 보관합니다. 가입을 누르면 공식 가입 페이지가 열립니다.
 仅在空白画面长按；导航、按钮和底部信息区除外\n单击暂停 / 显示控件 · 双击点赞\n长按评论 0.5 秒：快捷发送弹幕评论	Hold only empty video areas, outside buttons and info\nTap: pause / controls · Double tap: like\nHold Comments 0.5s to send danmaku	ボタン・情報欄以外の空白部分を長押し\nタップ：一時停止 / 操作表示 · ダブルタップ：いいね\nコメントを 0.5 秒長押しで弾幕送信	버튼과 정보 영역을 제외한 빈 화면만 길게 누르세요\n탭: 일시 정지 / 컨트롤 · 두 번 탭: 좋아요\n댓글 0.5초 길게 누르기: 탄막 보내기
@@ -584,7 +581,7 @@ IwaraFlow %1$s\n\nAndroid 原生 Iwara 视频浏览客户端\n作者：Ling-LA\n
 ＋ 新建收藏夹	＋ New collection	＋ 新しいコレクション	＋ 새 보관함
 100%（恢复）	100% (reset)	100%（復元）	100% (복원)
 从当前收藏夹移除	Remove from this collection	このコレクションから削除	현재 보관함에서 제거
-将弹幕翻译为中文	Translate danmaku to Chinese	弾幕を中国語に翻訳	탄막을 중국어로 번역
+将弹幕翻译为当前软件语言	Translate danmaku into the app language	弾幕をアプリの言語に翻訳	탄막을 앱 언어로 번역
 已关注 %1$s	Following %1$s	%1$s をフォローしました	%1$s 팔로우함
 恢复失败，请重试	Restore failed. Try again.	復元に失敗しました。再試行してください	복원 실패. 다시 시도하세요
 收藏夹 %1$s	Collection %1$s	コレクション %1$s	보관함 %1$s
@@ -649,7 +646,7 @@ AI 翻译（OpenAI 兼容接口：中转站 / DeepSeek / 通义 / Kimi 等）	AI
 硅基流动 SiliconFlow	SiliconFlow	SiliconFlow	SiliconFlow
 自定义（OpenAI 兼容接口）	Custom (OpenAI-compatible)	カスタム（OpenAI 互換）	사용자 지정 (OpenAI 호환)
 翻译配置已变更，请重试	Translation settings changed. Please retry.	翻訳設定が変更されました。再試行してください。	번역 설정이 변경되었습니다. 다시 시도하세요.
-服务未返回有效中文译文，请重试或更换翻译服务	No valid Chinese translation returned. Retry or change the translation service.	有効な中国語訳が返されませんでした。再試行するか翻訳サービスを変更してください。	유효한 중국어 번역이 반환되지 않았습니다. 재시도하거나 번역 서비스를 변경하세요.
+服务未返回有效译文，请重试或更换翻译服务	No valid translation returned. Retry or change the translation service.	有効な訳文が返されませんでした。再試行するか翻訳サービスを変更してください。	유효한 번역이 반환되지 않았습니다. 다시 시도하거나 번역 서비스를 변경하세요.
 密钥无效或没有权限（%1$s）	Invalid key or access denied (%1$s)	キーが無効か権限がありません（%1$s）	키가 유효하지 않거나 권한이 없습니다 (%1$s)
 请求太频繁（429），稍后再试	Too many requests (429). Try again later.	リクエストが多すぎます（429）。後で再試行してください。	요청이 너무 많습니다 (429). 나중에 다시 시도하세요.
 DeepL 额度已用完（456）	DeepL quota exceeded (456)	DeepL の利用枠を使い切りました（456）	DeepL 할당량을 초과했습니다 (456)
@@ -704,3 +701,4 @@ AI 接口返回错误：%1$s	AI API error: %1$s	AI API エラー：%1$s	AI API �
 屏蔽失败，请重试	Could not block this item. Try again.	非表示にできませんでした。もう一度お試しください	차단하지 못했습니다. 다시 시도하세요
 屏蔽作者	Block creator	投稿者を非表示	작성자 차단
 屏蔽标签	Block tag	タグを非表示	태그 차단
+屏蔽该标签	Block this tag	このタグをブロック	이 태그 차단

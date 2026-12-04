@@ -47,6 +47,7 @@ class DanmakuView(context: Context) : View(context) {
     private var measuredSize = 0f
     private var translationGeneration = 0
     private var translationConfig = Translator.config
+    private var translationLanguage = Translator.targetLanguage
     private val translated = HashMap<String, String>()
     private val attempted = HashSet<String>()
     private val translating = HashMap<String, RequestCancellation?>()
@@ -56,8 +57,10 @@ class DanmakuView(context: Context) : View(context) {
     }
     private fun displayText(original: String): String {
         if (!prefs.translateDanmaku || !Translator.needsTranslation(original)) return original
-        if (translationConfig != Translator.config) {
-            cancelTranslations(); translated.clear(); translationConfig = Translator.config
+        if (translationConfig != Translator.config || translationLanguage != Translator.targetLanguage) {
+            cancelTranslations(); translated.clear(); widths.clear()
+            translationConfig = Translator.config
+            translationLanguage = Translator.targetLanguage
         }
         translated[original]?.let { return it }
         Translator.cached(original)?.let { translated[original] = compact(it.text); return translated.getValue(original) }

@@ -46,7 +46,7 @@ class SettingsDialogController(
         }
         panel.addView(language)
         panel.addView(TextView(activity).apply {
-            text = UiText.text(R.string.ui_441451ecd380, "默认中文。保存后切换界面语言；不改变简介、评论的翻译设置。")
+            text = UiText.text(R.string.ui_d32d0173eba0, "界面和译文使用同一种语言。")
             textSize = 12f; setPadding(dp(4), 0, dp(4), dp(8))
         })
         panel.addView(sectionTitle(UiText.text(R.string.ui_1452deafc6d9, "推荐")))
@@ -156,7 +156,7 @@ class SettingsDialogController(
 
         panel.addView(sectionTitle(UiText.text(R.string.ui_a52a08335185, "翻译")))
         panel.addView(TextView(activity).apply {
-            text = UiText.text(R.string.ui_d06956a52e28, "简介和评论自动翻成中文用哪家服务。默认的谷歌免费接口不用密钥；其它几家填上自己的密钥，也可以接 AI 中转站。")
+            text = UiText.text(R.string.ui_e2cd81196af2, "选择简介、评论和弹幕使用的翻译服务。默认的谷歌接口无需密钥，其他服务使用你填写的密钥。")
             textSize = 12f; setTextColor(UiPalette.resolve(context, 0xFF607D93.toInt())); setPadding(dp(4), 0, 0, dp(6))
         })
         val translation = prefs.translation

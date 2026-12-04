@@ -129,7 +129,7 @@ class TranslationUiTest {
 
         label().performClick(); render(root)
         assertEquals(original, body().text.toString())
-        assertEquals("原文 · 查看中文翻译", label().text.toString())
+        assertEquals("原文 · 查看译文", label().text.toString())
         label().performClick(); render(root)
         assertEquals(translated, body().text.toString())
         assertEquals("翻译自日语 · 显示原文", label().text.toString())

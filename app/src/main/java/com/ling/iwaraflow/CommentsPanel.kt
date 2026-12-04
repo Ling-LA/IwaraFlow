@@ -21,7 +21,7 @@ import java.util.Locale
  *
  * 评论直接对接 Iwara 官网：列表是官方评论，回复也发到官网。
  * 写评论走 [CommentInputDialog]：键盘只顶起那个输入层，面板和视频都不动。
- * 外语的简介和评论在面板打开时自动翻成中文，可切回原文；关掉面板就不再发翻译请求。
+ * 外语的简介和评论在面板打开时自动翻成当前应用语言，可切回原文；关掉面板就不再发翻译请求。
  */
 class CommentsPanel(
     private val root: View,
@@ -83,6 +83,7 @@ class CommentsPanel(
     private var total = -1
     /** 简介正文的翻译状态；null 表示还没请求。 */
     private var infoTranslation: Translator.State? = null
+    private var infoLanguage = Translator.targetLanguage
     private var detailRequested = false
 
     val isOpen: Boolean get() = root.visibility == View.VISIBLE
@@ -294,6 +295,10 @@ class CommentsPanel(
 
     private fun renderDescription(item: VideoItem) {
         val text = item.description.trim()
+        if (infoLanguage != Translator.targetLanguage) {
+            infoLanguage = Translator.targetLanguage
+            infoTranslation = null
+        }
         infoTranslate.setOnClickListener(null)
         if (text.isBlank()) {
             infoBody.text = if (detailRequested) UiText.text(R.string.ui_346ff60e6c7c, "读取中…") else UiText.text(R.string.ui_5ad78db20614, "暂无简介")
@@ -323,13 +328,13 @@ class CommentsPanel(
                 infoTranslate.text = UiText.text(R.string.ui_07f81963cdeb, "翻译中…")
             }
             is Translator.State.Done -> {
-                if (Translator.isChineseSource(s.translation)) {
+                if (Translator.isTargetSource(s.translation)) {
                     infoTranslate.visibility = View.GONE
                     return
                 }
                 infoTranslate.visibility = View.VISIBLE
                 if (s.showOriginal) {
-                    infoTranslate.text = UiText.text(R.string.ui_42137c4409f9, "原文 · 查看中文翻译")
+                    infoTranslate.text = UiText.text(R.string.ui_f700b5e9ee78, "原文 · 查看译文")
                 } else {
                     infoBody.text = s.translation.text
                     infoTranslate.text = UiText.text(R.string.ui_4b7ebfd54dbe, "%1\$s · 显示原文", Translator.sourceLabel(s.translation))
@@ -350,8 +355,9 @@ class CommentsPanel(
     private fun requestInfoTranslation(item: VideoItem, text: String) {
         infoTranslation = Translator.State.Loading
         val gen = generation
+        val target = infoLanguage
         Translator.translate(text) { result ->
-            if (gen != generation || video?.id != item.id) return@translate
+            if (gen != generation || video?.id != item.id || target != Translator.targetLanguage) return@translate
             infoTranslation = result.fold(
                 onSuccess = { Translator.State.Done(it) },
                 onFailure = { Translator.State.Failed(Translator.explain(it)) }

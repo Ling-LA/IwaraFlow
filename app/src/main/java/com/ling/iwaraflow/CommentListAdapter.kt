@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
  * 评论列表。顶层评论一行一条；点开「共 N 条回复」后，回复直接接在那条评论下面
  * 缩进显示，再点一次收起。这样不用跳页，也和哔哩哔哩的习惯一致。
  *
- * 外语评论在显示出来时自动翻成中文（[translationEnabled] 为 true 时才请求），
+ * 外语评论在显示出来时自动翻成当前应用语言（[translationEnabled] 为 true 时才请求），
  * 正文上方一行小字说明翻译自哪种语言、可切回原文；翻译失败就在那一行显示原因和重试。
  */
 class CommentListAdapter(
@@ -122,7 +122,7 @@ class CommentListAdapter(
 
     // ---------------------------------------------------------------- 翻译
 
-    private fun keyOf(c: IwaraComment): String = c.id.ifBlank { "body:${c.body.hashCode()}" }
+    private fun keyOf(c: IwaraComment): String = Translator.targetLanguage + ":" + c.id.ifBlank { "body:${c.body.hashCode()}" }
 
     private fun requestTranslation(c: IwaraComment) {
         if (!translationEnabled) return
@@ -220,14 +220,14 @@ class CommentListAdapter(
                     translate.text = UiText.text(R.string.ui_07f81963cdeb, "翻译中…")
                 }
                 is Translator.State.Done -> {
-                    if (Translator.isChineseSource(s.translation)) {
-                        // 本来就是中文（本地判断被链接之类的干扰了），原样显示，不提翻译。
+                    if (Translator.isTargetSource(s.translation)) {
+                        // 原文已是目标语言（本地判断被链接之类的干扰了），原样显示，不提翻译。
                         translate.visibility = View.GONE
                         return
                     }
                     translate.visibility = View.VISIBLE
                     if (s.showOriginal) {
-                        translate.text = UiText.text(R.string.ui_42137c4409f9, "原文 · 查看中文翻译")
+                        translate.text = UiText.text(R.string.ui_f700b5e9ee78, "原文 · 查看译文")
                     } else {
                         body.text = s.translation.text
                         translate.text = UiText.text(R.string.ui_4b7ebfd54dbe, "%1\$s · 显示原文", Translator.sourceLabel(s.translation))

@@ -52,6 +52,31 @@ class ProfileRefreshTest {
         } finally { controller.pause().stop().destroy() }
     }
 
+    @Test fun tagMenusBlockManualAndLearnedTagsAndAllowRestoringThem() {
+        val app = RuntimeEnvironment.getApplication()
+        HistoryStore(app).use { history ->
+            history.setManualTagPreference("manual_tag", -1)
+            history.recordInteraction(VideoItem("fixture", "", "a", listOf("learned_tag"), 0), "like", 1.0)
+        }
+        val controller = Robolectric.buildActivity(InterestActivity::class.java).setup()
+        try {
+            val root = controller.get().window.decorView
+            for ((section, tag) in listOf("手动兴趣" to "manual_tag", "系统兴趣" to "learned_tag")) {
+                click(root, section)
+                texts(root).first { it.text.toString().substringBefore('\n') == "#$tag" }.performClick()
+                val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+                val list = dialog.listView
+                val index = (0 until list.count).first { list.adapter.getItem(it) == "屏蔽该标签" }
+                list.performItemClick(null, index, index.toLong())
+                assertFalse(texts(root).any { it.text.toString().substringBefore('\n') == "#$tag" })
+                click(root, "已屏蔽")
+                click(root, "恢复 #$tag")
+                click(root, section)
+                assertTrue(texts(root).any { it.text.toString().substringBefore('\n') == "#$tag" })
+            }
+        } finally { controller.pause().stop().destroy() }
+    }
+
     @Test fun myProfileUsesAuthorHeaderAndKeepsEmptyDescriptionHidden() {
         val app = RuntimeEnvironment.getApplication()
         SecureSessionStore(app).clear()

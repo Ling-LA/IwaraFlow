@@ -63,6 +63,12 @@ object InterestManager {
             layoutParams = LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(8) }
             panel.addView(this)
         }
+        val blockTagLabel = UiText.text(R.string.ui_89455c77ecdd, "屏蔽该标签")
+        fun blockTag(tag: String, refresh: () -> Unit) {
+            runCatching { history.mute(HistoryStore.MUTE_TAG, tag) }
+                .onSuccess { onChanged(); refresh() }
+                .onFailure { Toast.makeText(context, UiText.text(R.string.ui_329f7eaef48f, "屏蔽失败，请重试"), Toast.LENGTH_SHORT).show() }
+        }
         fun showManual() {
             val content = card()
             content.addView(label(UiText.text(R.string.ui_660efc2ffd74, "手动兴趣管理 · 主动调整兴趣"), 18f))
@@ -89,7 +95,7 @@ object InterestManager {
             ))
             render = {
                 rows.removeAllViews()
-                val preferences = history.manualTagPreferences()
+                val preferences = history.manualTagPreferences() - history.mutedEntities().tags
                 for ((value, title) in listOf(1 to UiText.text(R.string.ui_76bd1a025051, "感兴趣 · 更多推荐"), -1 to UiText.text(R.string.ui_966816f6fba9, "不感兴趣 · 减少推荐"))) {
                     val tags = preferences.filterValues { it == value }.keys.sorted()
                     rows.addView(label("$title（${tags.size}）", 16f))
@@ -97,8 +103,8 @@ object InterestManager {
                     grid(rows, tags.take(limits.getValue(value)).map { tag ->
                         "#$tag" to {
                             AlertDialog.Builder(context).setTitle("#$tag")
-                                .setItems(arrayOf(if (value > 0) UiText.text(R.string.ui_aefef0231c75, "改为不感兴趣") else UiText.text(R.string.ui_46a22cb3dad5, "改为感兴趣"), UiText.text(R.string.ui_7e857ff29973, "移除主动偏好"))) { _, which ->
-                                    change(tag, if (which == 0) -value else 0)
+                                .setItems(arrayOf(if (value > 0) UiText.text(R.string.ui_aefef0231c75, "改为不感兴趣") else UiText.text(R.string.ui_46a22cb3dad5, "改为感兴趣"), UiText.text(R.string.ui_7e857ff29973, "移除主动偏好"), blockTagLabel)) { _, which ->
+                                    if (which == 2) blockTag(tag, render) else change(tag, if (which == 0) -value else 0)
                                 }.show()
                             Unit
                         }
@@ -127,7 +133,7 @@ object InterestManager {
             render = {
                 categories.removeAllViews(); rows.removeAllViews()
                 val adjustments = history.systemTagMultipliers()
-                val keys = (scores.keys + adjustments.keys).sortedWith(
+                val keys = (scores.keys + adjustments.keys - history.mutedEntities().tags).sortedWith(
                     compareByDescending<String> { kotlin.math.abs(scores[it] ?: 0.0) }.thenBy { it })
                 rowButtons(categories, listOf(UiText.text(R.string.ui_9e767b4f5b1e, "感兴趣"), UiText.text(R.string.ui_2abc3ad8d471, "不感兴趣"), UiText.text(R.string.ui_174688c755b9, "已移除")).mapIndexed { i, title ->
                     title to { category = i; limit = 24; render() }
@@ -145,8 +151,9 @@ object InterestManager {
                     "#$tag\n${"%.2f".format(scores[tag] ?: 0.0)} · ${(factor * 100).toInt()}%" to {
                         val factors = doubleArrayOf(0.0, 0.25, 0.5, 1.0, 1.5)
                         AlertDialog.Builder(context).setTitle(UiText.text(R.string.ui_b1900a6f61c8, "调整 #%1\$s · 近期证据 %2\$s%", tag, (evidence.confidence(tag) * 100).toInt()))
-                            .setItems(arrayOf(UiText.text(R.string.ui_9bf95aaa91a6, "删除此项（忽略系统判断）"), "25%", "50%", UiText.text(R.string.ui_d5b12f8b8b9d, "100%（恢复）"), UiText.text(R.string.ui_4e0daea7197b, "150%（受总上限约束）"))) { _, index ->
-                                history.setSystemTagMultiplier(tag, factors[index]); onChanged(); render()
+                            .setItems(arrayOf(UiText.text(R.string.ui_9bf95aaa91a6, "删除此项（忽略系统判断）"), "25%", "50%", UiText.text(R.string.ui_d5b12f8b8b9d, "100%（恢复）"), UiText.text(R.string.ui_4e0daea7197b, "150%（受总上限约束）"), blockTagLabel)) { _, index ->
+                                if (index == factors.size) blockTag(tag, render)
+                                else { history.setSystemTagMultiplier(tag, factors[index]); onChanged(); render() }
                             }.show()
                         Unit
                     }

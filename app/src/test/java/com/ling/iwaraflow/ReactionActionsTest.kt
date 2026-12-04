@@ -94,8 +94,8 @@ class ReactionActionsTest {
             holder.itemView.performClick(); holder.itemView.performClick()
             flush()
         }
-        fun combinedHold() = holder.javaClass.getDeclaredMethod("doubleReaction", Boolean::class.javaPrimitiveType)
-            .apply { isAccessible = true }.invoke(holder, false)
+        fun combinedHold() = holder.javaClass.getDeclaredMethod("tripleReaction", Float::class.javaPrimitiveType, Float::class.javaPrimitiveType)
+            .apply { isAccessible = true }.invoke(holder, 20f, 20f)
         override fun close() {
             adapter.releaseAll(); history.close(); activity.pause().stop().destroy()
         }

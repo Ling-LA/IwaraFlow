@@ -14,7 +14,7 @@ import java.time.Instant
 @Config(sdk = [36])
 class Release019RegressionTest {
     private val now = Instant.parse("2026-11-13T12:00:00Z").toEpochMilli()
-    @Test fun languagesSwitchResourcesAndDynamicLabelsWithoutChangingContentTranslation() {
+    @Test fun languagesSwitchResourcesAndDynamicLabelsAndContentTranslation() {
         val context = RuntimeEnvironment.getApplication()
         AppLanguage.initialize(context)
         try {
@@ -26,7 +26,7 @@ class Release019RegressionTest {
                 assertTrue(formatted.contains("Neutral")); assertFalse(formatted.contains("%1"))
                 AppLanguage.initialize(context)
                 assertEquals(code, AppLanguage.current)
-                assertEquals("zh-CN", Translator.TARGET)
+                assertEquals(code, Translator.targetLanguage)
             }
         } finally { AppLanguage.select("zh-CN") }
     }

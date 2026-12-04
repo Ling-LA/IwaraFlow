@@ -26,6 +26,11 @@ class TripleReactionTest {
     private fun idle(ms: Long = 32) = shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(ms))
     private class Fixture(val api: IwaraApi, val holder: VideoAdapter.Holder, val item: VideoItem) {
         var followReply: ((Result<Unit>) -> Unit)? = null
+        fun thumbIsAnimating(): Boolean {
+            val gesture = holder.javaClass.getDeclaredField("screenReactionHold").apply { isAccessible = true }.get(holder)
+            val pulse = gesture.javaClass.getDeclaredField("pulse").apply { isAccessible = true }.get(gesture) as HoldProgress
+            return pulse.running
+        }
         val likes = mutableListOf<Boolean>()
         val follows = mutableListOf<Pair<String, Boolean>>()
         fun hold(view: View = holder.itemView, ms: Long = 1500, whileHeld: () -> Unit = {}) {
@@ -42,7 +47,7 @@ class TripleReactionTest {
             }
         }
     }
-    private fun fixture(liked: Boolean = false, following: Boolean = false, block: (Fixture) -> Unit) {
+    private fun fixture(liked: Boolean = false, following: Boolean = false, fullscreen: Boolean = true, block: (Fixture) -> Unit) {
         val context = RuntimeEnvironment.getApplication()
         AppPrefs(context).accountId = "viewer"
         context.getSharedPreferences(VideoLikeStore.FILE, 0).edit().clear().commit()
@@ -61,7 +66,7 @@ class TripleReactionTest {
         val host = org.robolectric.Robolectric.buildActivity(android.app.Activity::class.java).setup().visible()
         host.get().setContentView(holder.itemView)
         idle(32)
-        adapter.setFullscreen(true)
+        adapter.setFullscreen(fullscreen)
         holder.itemView.measure(View.MeasureSpec.makeMeasureSpec(900, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(450, View.MeasureSpec.EXACTLY))
         holder.itemView.layout(0, 0, 900, 450)
         idle(100) // Finish the host's requested traversal before beginning a timed gesture.
@@ -88,9 +93,16 @@ class TripleReactionTest {
         assertEquals("已关注", f.holder.itemView.findViewById<AuthorFollowButton>(R.id.authorFollow).text.toString())
         f.hold(); assertEquals(1, f.follows.size); assertEquals(1, f.likes.size)
     }
-    @Test fun likeButtonHoldKeepsItsDoubleActionWithoutFollowing() = fixture { f ->
+    @Test fun likeButtonHoldFollowsAndOnlyAnimatesAfterConfirmation() = fixture(fullscreen = false) { f ->
         f.hold(f.holder.itemView.findViewById(R.id.like))
-        assertTrue(f.item.liked); assertTrue(f.item.localFavorite); assertTrue(f.follows.isEmpty())
+        assertTrue(f.item.liked); assertTrue(f.item.localFavorite)
+        assertEquals(listOf("creator" to true), f.follows)
+        assertFalse(f.item.authorFollowing)
+        assertFalse(f.thumbIsAnimating())
+        f.followReply!!(Result.success(Unit)); idle()
+        assertTrue(f.item.authorFollowing)
+        assertTrue(f.thumbIsAnimating())
+        assertNull(org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
     }
     @Test fun knownLikeAndFollowAreNeverToggledOff() = fixture(liked = true, following = true) { f ->
         f.hold()

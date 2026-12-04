@@ -7,7 +7,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import java.util.Locale
 
-/** UI locale only. Content translation and search language selection remain independent. */
+/** Shared locale for the interface and translated content. */
 object AppLanguage {
     val codes = listOf("zh-CN", "en", "ja", "ko")
     val names = listOf("简体中文", "English", "日本語", "한국어")

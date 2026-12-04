@@ -163,7 +163,7 @@ class Release019DeviceTest {
                     assertEquals(index, first.selectedItemPosition)
                     assertEquals(code.substringBefore('-'), reopened.resources.configuration.locales[0].language)
                     assertEquals(UiText.text(R.string.ui_44ce7ae909bb, "搜索"), reopened.getString(R.string.ui_44ce7ae909bb))
-                    assertEquals("zh-CN", Translator.TARGET)
+                    assertEquals(code, Translator.targetLanguage)
                     val navigation = reopened.layoutInflater.inflate(R.layout.activity_main, null)
                     val metrics = reopened.resources.displayMetrics
                     navigation.measure(View.MeasureSpec.makeMeasureSpec(metrics.widthPixels, View.MeasureSpec.EXACTLY),

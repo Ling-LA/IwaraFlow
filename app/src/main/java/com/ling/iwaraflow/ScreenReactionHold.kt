@@ -48,13 +48,23 @@ internal class ScreenReactionHold(private val view: View, complete: () -> Unit) 
     private fun drawProgress(value: Float) { ring.progress = value; ring.invalidateSelf() }
     private val pulse = HoldProgress(::drawProgress) { view.overlay.remove(ring) }
     private val progress = HoldProgress(::drawProgress) {
-        ring.finishing = true
-        pulse.start(220L)
+        view.overlay.remove(ring)
         complete()
     }
     val running get() = progress.running
 
     fun start(x: Float, y: Float, alreadyHeldMs: Long = 0L) {
+        prepare(x, y)
+        progress.start(HoldReaction.DURATION_MS - alreadyHeldMs.coerceAtLeast(0L))
+    }
+
+    fun showCompletion(x: Float, y: Float) {
+        prepare(x, y)
+        ring.finishing = true
+        pulse.start(420L)
+    }
+
+    private fun prepare(x: Float, y: Float) {
         cancel()
         val margin = 8 * density
         val size = minOf(96 * density, view.width - 2 * margin, view.height - 2 * margin).coerceAtLeast(1f)
@@ -62,7 +72,6 @@ internal class ScreenReactionHold(private val view: View, complete: () -> Unit) 
         val top = (y - size / 2).coerceIn(0f, maxOf(0f, view.height - size))
         ring.setBounds(left.toInt(), top.toInt(), (left + size).toInt(), (top + size).toInt())
         view.overlay.add(ring)
-        progress.start(HoldReaction.DURATION_MS - alreadyHeldMs.coerceAtLeast(0L))
     }
     fun releaseTouch() { if (progress.running) cancel() }
     fun cancel() {

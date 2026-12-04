@@ -155,7 +155,6 @@
     <string name="ui_0d3156aa7c21" formatted="false">"Import legacy favorites"</string>
     <string name="ui_b9c49e7503de" formatted="false">"No video selected"</string>
     <string name="ui_c6db583695d9" formatted="false">"Downloaded videos"</string>
-    <string name="ui_1de0dd18b8e2" formatted="false">"Liked and saved"</string>
     <string name="ui_c76755097242" formatted="false">"Search local list"</string>
     <string name="ui_9cedb7fa2768" formatted="false">"Playback guide"</string>
     <string name="ui_dd800d35dd23" formatted="false">"Cannot read video"</string>
@@ -336,7 +335,7 @@
     <string name="ui_d598717ad517" formatted="false">"Videos failed to load. Tap to retry."</string>
     <string name="ui_0ec1e618fb3b" formatted="false">"Videos failed to load: %1$s"</string>
     <string name="ui_948dd6520461" formatted="false">"Exclude watched videos on refresh"</string>
-    <string name="ui_42137c4409f9" formatted="false">"Original · Translate to Chinese"</string>
+    <string name="ui_f700b5e9ee78" formatted="false">"Original · Show translation"</string>
     <string name="ui_ab92226110a0" formatted="false">"Confirmed the previous upload was not published?"</string>
     <string name="ui_a70c0641899f" formatted="false">"Open Iwara video"</string>
     <string name="ui_befad4bc91a2" formatted="false">"Recommendations failed to load\n%1$s"</string>
@@ -401,7 +400,6 @@
     <string name="ui_e80ec77de098" formatted="false">"Keywords / Iwara link"</string>
     <string name="ui_d0466d6c68a8" formatted="false">"Skip forward / back %1$s seconds"</string>
     <string name="ui_b9fb8af0516e" formatted="false">"Cleanup scheduled; current video is kept"</string>
-    <string name="ui_9fcb8eedf2a4" formatted="false">"Liked, saved and followed"</string>
     <string name="ui_2b1d76ce1c33" formatted="false">"You\'re up to date: v%1$s"</string>
     <string name="ui_9d4f8f97aec6" formatted="false">"Iwara rules  ↗"</string>
     <string name="ui_0370932b3629" formatted="false">"Translation failed: %1$s · Retry"</string>
@@ -418,7 +416,6 @@
     <string name="ui_7b4c33b73b03" formatted="false">"%1$s, %2$s, %3$s likes"</string>
     <string name="ui_a2ff8aaea332" formatted="false">"Interest scope changed; applies on returning to recommendations"</string>
     <string name="ui_dfafeb579d88" formatted="false">"Liked and saved; follow failed: %1$s"</string>
-    <string name="ui_cc975be326e5" formatted="false">"Liked and saved; this is your own video"</string>
     <string name="ui_951aa19692a1" formatted="false">"Could not refresh video source: %1$s"</string>
     <string name="ui_b2050c2b1837" formatted="false">"Could not resolve video source: %1$s"</string>
     <string name="ui_ce132c78a12b" formatted="false">"I have read and accept the Iwara rules"</string>
@@ -486,7 +483,7 @@
     <string name="ui_75ad45fad547" formatted="false">"%1$s collections · Synced with Iwara · Public"</string>
     <string name="ui_df6148590fb9" formatted="false">"Tags (comma-separated, e.g. animation, music)"</string>
     <string name="ui_7a0d6770fbec" formatted="false">"Allow IwaraFlow to install apps, then return to continue"</string>
-    <string name="ui_441451ecd380" formatted="false">"Chinese by default. Saving changes the UI language; description and comment translation settings stay the same."</string>
+    <string name="ui_d32d0173eba0" formatted="false">"The interface and translations use the same language."</string>
     <string name="ui_44722ddc94e2" formatted="false">"Uploads use your current Iwara account and go directly to the official site."</string>
     <string name="ui_f455d8ecd5b4" formatted="false">"Search keywords or paste an Iwara video / creator link"</string>
     <string name="ui_d8f4682fae16" formatted="false">"Legacy favorites and interests exported (no official playlists, credentials or history)"</string>
@@ -522,7 +519,7 @@
     <string name="ui_e5e0aa431bef" formatted="false">"After uploading, continue processing on Iwara. Interrupted transfers restart. Check My videos before resubmitting an uncertain result."</string>
     <string name="ui_bf267865f555" formatted="false">"Iwara may be unreachable in some regions. If your proxy only exposes a local port, configure that port here."</string>
     <string name="ui_1af9d7d5c7ad" formatted="false">"Imports legacy favorites into a separate new public default collection. Existing official collections and local records remain; handled or removed videos are not re-added."</string>
-    <string name="ui_d06956a52e28" formatted="false">"Service for translating descriptions and comments into Chinese. Google needs no key; other services use your own keys, including compatible AI providers."</string>
+    <string name="ui_e2cd81196af2" formatted="false">"Choose the translation service for descriptions, comments and danmaku. Google works without a key. Other services use your own keys."</string>
     <string name="ui_1dfb60eeab60" formatted="false">"Existing entries are kept and new ones merged locally. Use Retry sync in My collections to upload legacy favorites. Import trusted backups only."</string>
     <string name="ui_da9ad30867ef" formatted="false">"Your password is used only to log in; tokens use Android encrypted storage. Tap Sign up to open official registration."</string>
     <string name="ui_6685ee9a5e62" formatted="false">"Hold only empty video areas, outside buttons and info\nTap: pause / controls · Double tap: like\nHold Comments 0.5s to send danmaku"</string>
@@ -586,7 +583,7 @@
     <string name="ui_669460aacc70" formatted="false">"＋ New collection"</string>
     <string name="ui_d5b12f8b8b9d" formatted="false">"100% (reset)"</string>
     <string name="ui_4b10de6d4962" formatted="false">"Remove from this collection"</string>
-    <string name="ui_95d2c0e08ff6" formatted="false">"Translate danmaku to Chinese"</string>
+    <string name="ui_602ed9b9720f" formatted="false">"Translate danmaku into the app language"</string>
     <string name="ui_415ceaf14d1d" formatted="false">"Following %1$s"</string>
     <string name="ui_5290347c05bb" formatted="false">"Restore failed. Try again."</string>
     <string name="ui_eff706d728f4" formatted="false">"Collection %1$s"</string>
@@ -651,7 +648,7 @@
     <string name="ui_caab5d8f58af" formatted="false">"SiliconFlow"</string>
     <string name="ui_ce8f1cfc244d" formatted="false">"Custom (OpenAI-compatible)"</string>
     <string name="ui_0cf3c2b735ab" formatted="false">"Translation settings changed. Please retry."</string>
-    <string name="ui_6d0cb63bad07" formatted="false">"No valid Chinese translation returned. Retry or change the translation service."</string>
+    <string name="ui_0fb8025c9fb6" formatted="false">"No valid translation returned. Retry or change the translation service."</string>
     <string name="ui_2478376e61be" formatted="false">"Invalid key or access denied (%1$s)"</string>
     <string name="ui_e7efac614d7d" formatted="false">"Too many requests (429). Try again later."</string>
     <string name="ui_683bea01a4b2" formatted="false">"DeepL quota exceeded (456)"</string>
@@ -706,4 +703,5 @@
     <string name="ui_329f7eaef48f" formatted="false">"Could not block this item. Try again."</string>
     <string name="ui_2cb429cc1254" formatted="false">"Block creator"</string>
     <string name="ui_96e1b8a5eaa5" formatted="false">"Block tag"</string>
+    <string name="ui_89455c77ecdd" formatted="false">"Block this tag"</string>
 </resources>

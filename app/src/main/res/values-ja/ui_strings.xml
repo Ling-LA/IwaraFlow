@@ -155,7 +155,6 @@
     <string name="ui_0d3156aa7c21" formatted="false">"旧お気に入りをインポート"</string>
     <string name="ui_b9c49e7503de" formatted="false">"動画が未選択です"</string>
     <string name="ui_c6db583695d9" formatted="false">"ダウンロード済み動画"</string>
-    <string name="ui_1de0dd18b8e2" formatted="false">"いいねと保存が完了しました"</string>
     <string name="ui_c76755097242" formatted="false">"ローカル一覧を検索"</string>
     <string name="ui_9cedb7fa2768" formatted="false">"再生操作ガイド"</string>
     <string name="ui_dd800d35dd23" formatted="false">"動画を読み込めません"</string>
@@ -336,7 +335,7 @@
     <string name="ui_d598717ad517" formatted="false">"作品を読み込めません。タップして再試行"</string>
     <string name="ui_0ec1e618fb3b" formatted="false">"作品の読み込み失敗：%1$s"</string>
     <string name="ui_948dd6520461" formatted="false">"更新時に視聴済み動画を除外"</string>
-    <string name="ui_42137c4409f9" formatted="false">"原文 · 中国語訳を表示"</string>
+    <string name="ui_f700b5e9ee78" formatted="false">"原文 · 訳文を表示"</string>
     <string name="ui_ab92226110a0" formatted="false">"前回の投稿が未公開であることを確認しましたか？"</string>
     <string name="ui_a70c0641899f" formatted="false">"Iwara 動画を開く"</string>
     <string name="ui_befad4bc91a2" formatted="false">"おすすめを読み込めませんでした\n%1$s"</string>
@@ -401,7 +400,6 @@
     <string name="ui_e80ec77de098" formatted="false">"キーワード / Iwara リンク"</string>
     <string name="ui_d0466d6c68a8" formatted="false">"%1$s 秒送り / 戻し"</string>
     <string name="ui_b9fb8af0516e" formatted="false">"バックグラウンドで消去します。再生中の動画は保持されます"</string>
-    <string name="ui_9fcb8eedf2a4" formatted="false">"いいね・保存・フォロー完了"</string>
     <string name="ui_2b1d76ce1c33" formatted="false">"最新バージョンです：v%1$s"</string>
     <string name="ui_9d4f8f97aec6" formatted="false">"Iwara のルール  ↗"</string>
     <string name="ui_0370932b3629" formatted="false">"翻訳失敗：%1$s · 再試行"</string>
@@ -418,7 +416,6 @@
     <string name="ui_7b4c33b73b03" formatted="false">"%1$s、%2$s、%3$s いいね"</string>
     <string name="ui_a2ff8aaea332" formatted="false">"興味の範囲を切り替えました。おすすめに戻ると反映されます"</string>
     <string name="ui_dfafeb579d88" formatted="false">"いいねと保存は完了。フォロー失敗：%1$s"</string>
-    <string name="ui_cc975be326e5" formatted="false">"いいねと保存が完了。自分の作品のためフォローは不要です"</string>
     <string name="ui_951aa19692a1" formatted="false">"再生ソースの更新失敗：%1$s"</string>
     <string name="ui_b2050c2b1837" formatted="false">"再生ソースの解析失敗：%1$s"</string>
     <string name="ui_ce132c78a12b" formatted="false">"Iwara のルールを読み、同意します"</string>
@@ -486,7 +483,7 @@
     <string name="ui_75ad45fad547" formatted="false">"コレクション %1$s 件 · Iwara と同期済み · 公開"</string>
     <string name="ui_df6148590fb9" formatted="false">"タグ（コンマ区切り、例：animation, music）"</string>
     <string name="ui_7a0d6770fbec" formatted="false">"IwaraFlow に不明なアプリのインストールを許可し、戻って続行してください"</string>
-    <string name="ui_441451ecd380" formatted="false">"既定は中国語です。保存すると表示言語が変わります。概要・コメントの翻訳設定は変更されません。"</string>
+    <string name="ui_d32d0173eba0" formatted="false">"画面表示と翻訳には同じ言語を使用します。"</string>
     <string name="ui_44722ddc94e2" formatted="false">"現在の Iwara アカウントでファイルと情報を公式サイトへ直接送信します。"</string>
     <string name="ui_f455d8ecd5b4" formatted="false">"キーワードを検索、または Iwara 動画・投稿者のリンクを貼り付けて開く"</string>
     <string name="ui_d8f4682fae16" formatted="false">"旧お気に入りと興味をエクスポートしました（公式リスト・認証情報・視聴履歴は含みません）"</string>
@@ -522,7 +519,7 @@
     <string name="ui_e5e0aa431bef" formatted="false">"アップロード後は公式処理を続行できます。転送が中断されると再アップロードします。重複投稿を防ぐため、結果不明時は自分の作品を確認してください。"</string>
     <string name="ui_bf267865f555" formatted="false">"一部地域では Iwara に直接接続できません。VPN モードではなくローカルポートを使うプロキシは、ここで設定できます。"</string>
     <string name="ui_1af9d7d5c7ad" formatted="false">"旧お気に入りを新しい既定の公開コレクションにインポートします。既存の公式分類とローカル記録は保持し、処理済み・削除済み動画は再追加しません。"</string>
-    <string name="ui_d06956a52e28" formatted="false">"概要とコメントを中国語に翻訳するサービスです。Google はキー不要です。他のサービスや対応 AI には自分のキーを設定します。"</string>
+    <string name="ui_e2cd81196af2" formatted="false">"概要、コメント、弾幕の翻訳サービスを選択します。Google はキー不要です。他のサービスには自分のキーを設定してください。"</string>
     <string name="ui_1dfb60eeab60" formatted="false">"既存項目を保持し、新規項目を端末に統合します。マイコレクションの「同期を再試行」で旧お気に入りを公式サイトへ追加できます。信頼できるバックアップのみ使用してください。"</string>
     <string name="ui_da9ad30867ef" formatted="false">"パスワードはログインにのみ使用し、トークンは Android の暗号化ストレージに保存します。「登録」で公式登録ページを開きます。"</string>
     <string name="ui_6685ee9a5e62" formatted="false">"ボタン・情報欄以外の空白部分を長押し\nタップ：一時停止 / 操作表示 · ダブルタップ：いいね\nコメントを 0.5 秒長押しで弾幕送信"</string>
@@ -586,7 +583,7 @@
     <string name="ui_669460aacc70" formatted="false">"＋ 新しいコレクション"</string>
     <string name="ui_d5b12f8b8b9d" formatted="false">"100%（復元）"</string>
     <string name="ui_4b10de6d4962" formatted="false">"このコレクションから削除"</string>
-    <string name="ui_95d2c0e08ff6" formatted="false">"弾幕を中国語に翻訳"</string>
+    <string name="ui_602ed9b9720f" formatted="false">"弾幕をアプリの言語に翻訳"</string>
     <string name="ui_415ceaf14d1d" formatted="false">"%1$s をフォローしました"</string>
     <string name="ui_5290347c05bb" formatted="false">"復元に失敗しました。再試行してください"</string>
     <string name="ui_eff706d728f4" formatted="false">"コレクション %1$s"</string>
@@ -651,7 +648,7 @@
     <string name="ui_caab5d8f58af" formatted="false">"SiliconFlow"</string>
     <string name="ui_ce8f1cfc244d" formatted="false">"カスタム（OpenAI 互換）"</string>
     <string name="ui_0cf3c2b735ab" formatted="false">"翻訳設定が変更されました。再試行してください。"</string>
-    <string name="ui_6d0cb63bad07" formatted="false">"有効な中国語訳が返されませんでした。再試行するか翻訳サービスを変更してください。"</string>
+    <string name="ui_0fb8025c9fb6" formatted="false">"有効な訳文が返されませんでした。再試行するか翻訳サービスを変更してください。"</string>
     <string name="ui_2478376e61be" formatted="false">"キーが無効か権限がありません（%1$s）"</string>
     <string name="ui_e7efac614d7d" formatted="false">"リクエストが多すぎます（429）。後で再試行してください。"</string>
     <string name="ui_683bea01a4b2" formatted="false">"DeepL の利用枠を使い切りました（456）"</string>
@@ -706,4 +703,5 @@
     <string name="ui_329f7eaef48f" formatted="false">"非表示にできませんでした。もう一度お試しください"</string>
     <string name="ui_2cb429cc1254" formatted="false">"投稿者を非表示"</string>
     <string name="ui_96e1b8a5eaa5" formatted="false">"タグを非表示"</string>
+    <string name="ui_89455c77ecdd" formatted="false">"このタグをブロック"</string>
 </resources>

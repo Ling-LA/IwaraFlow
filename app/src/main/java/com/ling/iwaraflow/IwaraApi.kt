@@ -199,6 +199,14 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         enqueue(callback) { runCatching { getVideosBlocking(sort, page, limit) } }
     }
 
+    internal fun getBrowsePage(mode: String, page: Int, limit: Int, callback: (Result<VideoListPage>) -> Unit) {
+        enqueue(callback) { runCatching {
+            require(mode in BrowseCatalogState.MODES)
+            if (mode == "following") getSubscribedVideoPageBlocking(page, limit)
+            else getVideoListPageBlocking(mode, page, limit)
+        } }
+    }
+
     fun getVideosBlocking(sort: String, page: Int = 0, limit: Int = 24): List<VideoItem> =
         getVideoListPageBlocking(sort, page, limit).videos
 
@@ -207,7 +215,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         val url = "$apiRoot/videos".toHttpUrl().newBuilder()
             .addQueryParameter("sort", sort).addQueryParameter("rating", "all")
             .addQueryParameter("page", page.toString()).addQueryParameter("limit", limit.toString()).build()
-        return parseVideoListPage(getJsonObject(url.toString(), optionalAuth = true))
+        return parseVideoListPage(getJsonObject(url.toString(), optionalAuth = true), page, limit)
     }
 
     /**
@@ -237,7 +245,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
             .addQueryParameter("rating", "all")
             .addQueryParameter("page", page.toString())
             .addQueryParameter("limit", limit.coerceAtMost(MAX_PAGE_LIMIT).toString()).build()
-        return parseVideoListPage(getJsonObject(url.toString(), requireAuth = true))
+        return parseVideoListPage(getJsonObject(url.toString(), requireAuth = true), page, limit.coerceAtMost(MAX_PAGE_LIMIT))
     }
 
     fun getAuthorVideos(userId: String, page: Int = 0, limit: Int = 36, callback: (Result<List<VideoItem>>) -> Unit) {
@@ -880,11 +888,12 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
 
     private fun parseVideoPage(root: JSONObject): List<VideoItem> = parseVideoListPage(root).videos
 
-    private fun parseVideoListPage(root: JSONObject): VideoListPage {
+    private fun parseVideoListPage(root: JSONObject, page: Int = 0, requestedLimit: Int? = null): VideoListPage {
         val results = root.optJSONArray("results") ?: JSONArray()
         val list = ArrayList<VideoItem>()
         for (i in 0 until results.length()) parseVideo(results.optJSONObject(i))?.let { list += it }
-        return VideoListPage(list, root.optInt("count", -1))
+        val more = requestedLimit?.let { hasMorePages(root, page, results.length(), it) }
+        return VideoListPage(list, root.optInt("count", -1), more)
     }
 
     private fun parseVideo(o: JSONObject?): VideoItem? {
@@ -917,6 +926,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
             liked = o.optBoolean("liked", false),
             authorId = user?.optString("id").orEmpty(),
             authorUsername = user?.optString("username").orEmpty(),
+            authorAvatarUrl = user?.let(::buildAvatarUrl).orEmpty(),
             authorFollowing = knownFollowing(user?.optString("id").orEmpty()) ?: (user?.optBoolean("following") == true),
             isPrivate = o.optBoolean("private", false),
             status = o.optString("status"),
@@ -982,9 +992,9 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
      * 还有没有下一整页。用服务端真实生效的 limit 和总数判断，而不是我们请求的 limit：
      * 请求 100 也只会返回 50，按“返回条数 < 请求条数”判断会永远停在第一页。
      */
-    private fun hasMorePages(root: JSONObject, page: Int, received: Int): Boolean {
+    private fun hasMorePages(root: JSONObject, page: Int, received: Int, requestedLimit: Int = MAX_PAGE_LIMIT): Boolean {
         if (received <= 0) return false
-        val served = root.optInt("limit", MAX_PAGE_LIMIT).coerceAtLeast(1)
+        val served = root.optInt("limit", requestedLimit).coerceAtLeast(1)
         val total = root.optInt("count", -1)
         return if (total >= 0) (page + 1) * served < total else received >= served
     }

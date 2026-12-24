@@ -524,7 +524,7 @@
     <string name="ui_da9ad30867ef" formatted="false">"密码只用于登录请求；登录 Token 使用 Android 加密存储。没有账号可点“注册”，在应用内打开官网注册页。"</string>
     <string name="ui_6685ee9a5e62" formatted="false">"仅在空白画面长按；导航、按钮和底部信息区除外\n单击暂停 / 显示控件 · 双击点赞\n长按评论 0.5 秒：快捷发送弹幕评论"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4（H.264 / AAC），至少 20 秒；普通账号上限 300 MiB，Premium 600 MiB。最终以官网校验为准。"</string>
-    <string name="ui_49c3ee9e2cf3" formatted="false">"三个榜单页默认照着官方顺序看，刷过的还会出现。打开后它们和推荐流一个口径：看过的不再重复露面（整页都看过时仍然照常显示，不给空页）。"</string>
+    <string name="ui_0b26dcb23527" formatted="false">"开启后，最新、流行和人气会跳过已看作品，遇到整页已看时会继续查找。"</string>
     <string name="ui_cef9b544ea3f" formatted="false">"老片指点赞很高、发布超过一年的作品，随机插在每一组里的任意位置。避免短时间刷太多把新片刷没、后面越刷越旧，也避免一直碰不到历史上的高质量作品。"</string>
     <string name="ui_3fe8c15abf64" formatted="false">"任何兼容 OpenAI 聊天接口的中转站都能用：地址写到 /v1 为止即可（会自动补成 /chat/completions），模型名留空用 %1$s。"</string>
     <string name="ui_f145d8ce9386" formatted="false">"关闭时共享设备记录；开启时账号与未登录状态各自独立，原共享记录仍保留。备份仅包含当前范围的旧版本地收藏与兴趣；官方播放列表始终按账号分别同步，不受此开关影响。"</string>
@@ -704,4 +704,13 @@
     <string name="ui_2cb429cc1254" formatted="false">"屏蔽作者"</string>
     <string name="ui_96e1b8a5eaa5" formatted="false">"屏蔽标签"</string>
     <string name="ui_89455c77ecdd" formatted="false">"屏蔽该标签"</string>
+    <string name="ui_10493d06b90f" formatted="false">"发现"</string>
+    <string name="ui_89974225764d" formatted="false">"关注作者"</string>
+    <string name="ui_22e71b6d1169" formatted="false">"常看作者"</string>
+    <string name="ui_0adf394cadeb" formatted="false">"全部关注"</string>
+    <string name="ui_f646cc27653d" formatted="false">"登录后查看关注作者的新作品"</string>
+    <string name="ui_f64f32d0ed23" formatted="false">"关注的作者暂无新作品"</string>
+    <string name="ui_065c62e6d183" formatted="false">"继续查找未看视频"</string>
+    <string name="ui_16c9f34e25e0" formatted="false">"已看完当前列表"</string>
+    <string name="ui_965fb250e5fd" formatted="false">"点击重试"</string>
 </resources>

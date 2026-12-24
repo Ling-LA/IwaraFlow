@@ -522,7 +522,7 @@ Iwara 在部分地区无法直连。代理工具只开了本地端口、没开 V
 密码只用于登录请求；登录 Token 使用 Android 加密存储。没有账号可点“注册”，在应用内打开官网注册页。	Your password is used only to log in; tokens use Android encrypted storage. Tap Sign up to open official registration.	パスワードはログインにのみ使用し、トークンは Android の暗号化ストレージに保存します。「登録」で公式登録ページを開きます。	비밀번호는 로그인 요청에만 사용하며 토큰은 Android 암호화 저장소에 보관합니다. 가입을 누르면 공식 가입 페이지가 열립니다.
 仅在空白画面长按；导航、按钮和底部信息区除外\n单击暂停 / 显示控件 · 双击点赞\n长按评论 0.5 秒：快捷发送弹幕评论	Hold only empty video areas, outside buttons and info\nTap: pause / controls · Double tap: like\nHold Comments 0.5s to send danmaku	ボタン・情報欄以外の空白部分を長押し\nタップ：一時停止 / 操作表示 · ダブルタップ：いいね\nコメントを 0.5 秒長押しで弾幕送信	버튼과 정보 영역을 제외한 빈 화면만 길게 누르세요\n탭: 일시 정지 / 컨트롤 · 두 번 탭: 좋아요\n댓글 0.5초 길게 누르기: 탄막 보내기
 MP4（H.264 / AAC），至少 20 秒；普通账号上限 300 MiB，Premium 600 MiB。最终以官网校验为准。	MP4 (H.264 / AAC), at least 20 seconds. Limits: 300 MiB standard, 600 MiB Premium. Official validation takes precedence.	MP4（H.264 / AAC）、20 秒以上。通常 300 MiB、Premium 600 MiB まで。最終的には公式の検証に従います。	MP4 (H.264 / AAC), 최소 20초. 일반 300 MiB, Premium 600 MiB 제한. 최종 기준은 공식 검증에 따릅니다.
-三个榜单页默认照着官方顺序看，刷过的还会出现。打开后它们和推荐流一个口径：看过的不再重复露面（整页都看过时仍然照常显示，不给空页）。	Charts follow the official order by default. Enable to hide watched videos, except when the entire page has been watched so the page stays usable.	ランキングは既定で公式順です。有効にすると視聴済みを除外しますが、ページ全体が視聴済みの場合は空にせず表示します。	차트는 기본적으로 공식 순서를 따릅니다. 켜면 시청한 영상을 제외하지만 페이지 전체를 봤다면 빈 화면 대신 그대로 표시합니다.
+开启后，最新、流行和人气会跳过已看作品，遇到整页已看时会继续查找。	Skip watched videos in Latest, Trending and Popular. Fully watched pages are skipped automatically.	最新・トレンド・人気で視聴済みの動画を除外し、全件視聴済みのページは自動でスキップします。	최신, 트렌딩, 인기에서 본 영상을 제외합니다. 모두 시청한 페이지는 자동으로 건너뜁니다.
 老片指点赞很高、发布超过一年的作品，随机插在每一组里的任意位置。避免短时间刷太多把新片刷没、后面越刷越旧，也避免一直碰不到历史上的高质量作品。	Classics are highly liked videos over a year old, inserted randomly within each group to balance recent and older quality videos.	過去の作品は公開から 1 年以上経った高評価動画です。各グループ内にランダムに挿入し、新旧の良作をバランスよく表示します。	이전 작품은 1년 이상 된 좋아요가 많은 영상입니다. 그룹마다 무작위로 배치하여 최근 영상과 이전 우수 작품의 균형을 맞춥니다.
 任何兼容 OpenAI 聊天接口的中转站都能用：地址写到 /v1 为止即可（会自动补成 /chat/completions），模型名留空用 %1$s。	Use any OpenAI-compatible chat endpoint ending in /v1; /chat/completions is added automatically. Blank model uses %1$s.	OpenAI 互換のチャット API を使用できます。URL は /v1 まで入力し、/chat/completions は自動追加されます。モデル名が空なら %1$s を使用します。	OpenAI 호환 채팅 API를 사용할 수 있습니다. 주소는 /v1까지 입력하면 /chat/completions가 자동 추가됩니다. 모델명을 비우면 %1$s를 사용합니다.
 关闭时共享设备记录；开启时账号与未登录状态各自独立，原共享记录仍保留。备份仅包含当前范围的旧版本地收藏与兴趣；官方播放列表始终按账号分别同步，不受此开关影响。	Off: share device records. On: separate each account and guest records, keeping shared data. Backups cover the current local scope; official playlists always sync per account.	無効時は端末の記録を共有します。有効時は各アカウントと未ログイン状態を分離し、元の共有データは保持します。バックアップは現在の範囲のみで、公式リストは常にアカウント別に同期します。	끄면 기기 기록을 공유합니다. 켜면 계정 및 비로그인 기록을 분리하고 기존 공유 데이터는 유지합니다. 백업은 현재 범위만 포함하며 공식 재생목록은 항상 계정별로 동기화됩니다.
@@ -702,3 +702,12 @@ AI 接口返回错误：%1$s	AI API error: %1$s	AI API エラー：%1$s	AI API �
 屏蔽作者	Block creator	投稿者を非表示	작성자 차단
 屏蔽标签	Block tag	タグを非表示	태그 차단
 屏蔽该标签	Block this tag	このタグをブロック	이 태그 차단
+发现	Explore	見つける	탐색
+关注作者	Creators	フォロー中の作者	팔로우한 작가
+常看作者	Frequently watched	よく見る作者	자주 보는 작가
+全部关注	All follows	すべて見る	전체 보기
+登录后查看关注作者的新作品	Sign in to see new videos from creators you follow.	ログインするとフォロー中の作者の新着動画が表示されます。	로그인하고 팔로우한 작가의 새 영상을 확인하세요.
+关注的作者暂无新作品	No new videos from creators you follow.	フォロー中の作者の新着動画はありません。	팔로우한 작가의 새 영상이 없습니다.
+继续查找未看视频	Find more unwatched videos	未視聴の動画をさらに探す	시청하지 않은 영상 더 찾기
+已看完当前列表	No more unwatched videos	未視聴の動画はありません	시청하지 않은 영상이 없습니다
+点击重试	Tap to retry	タップして再試行	탭하여 다시 시도

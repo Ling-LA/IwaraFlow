@@ -19,6 +19,11 @@ internal class BrowseVideoAdapter(private val onOpen: (VideoItem) -> Unit) : Rec
     private val items = ArrayList<VideoItem>()
 
     fun submit(videos: List<VideoItem>) { items.clear(); items.addAll(videos); notifyDataSetChanged() }
+    fun likeChanged(id: String) {
+        val index = items.indexOfFirst { it.id == id }
+        if (index >= 0) notifyItemChanged(index)
+    }
+
     override fun getItemCount() = items.size
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(parent)
     override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(items[position])

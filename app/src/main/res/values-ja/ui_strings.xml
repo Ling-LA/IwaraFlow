@@ -524,7 +524,7 @@
     <string name="ui_da9ad30867ef" formatted="false">"パスワードはログインにのみ使用し、トークンは Android の暗号化ストレージに保存します。「登録」で公式登録ページを開きます。"</string>
     <string name="ui_6685ee9a5e62" formatted="false">"ボタン・情報欄以外の空白部分を長押し\nタップ：一時停止 / 操作表示 · ダブルタップ：いいね\nコメントを 0.5 秒長押しで弾幕送信"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4（H.264 / AAC）、20 秒以上。通常 300 MiB、Premium 600 MiB まで。最終的には公式の検証に従います。"</string>
-    <string name="ui_49c3ee9e2cf3" formatted="false">"ランキングは既定で公式順です。有効にすると視聴済みを除外しますが、ページ全体が視聴済みの場合は空にせず表示します。"</string>
+    <string name="ui_0b26dcb23527" formatted="false">"最新・トレンド・人気で視聴済みの動画を除外し、全件視聴済みのページは自動でスキップします。"</string>
     <string name="ui_cef9b544ea3f" formatted="false">"過去の作品は公開から 1 年以上経った高評価動画です。各グループ内にランダムに挿入し、新旧の良作をバランスよく表示します。"</string>
     <string name="ui_3fe8c15abf64" formatted="false">"OpenAI 互換のチャット API を使用できます。URL は /v1 まで入力し、/chat/completions は自動追加されます。モデル名が空なら %1$s を使用します。"</string>
     <string name="ui_f145d8ce9386" formatted="false">"無効時は端末の記録を共有します。有効時は各アカウントと未ログイン状態を分離し、元の共有データは保持します。バックアップは現在の範囲のみで、公式リストは常にアカウント別に同期します。"</string>
@@ -704,4 +704,13 @@
     <string name="ui_2cb429cc1254" formatted="false">"投稿者を非表示"</string>
     <string name="ui_96e1b8a5eaa5" formatted="false">"タグを非表示"</string>
     <string name="ui_89455c77ecdd" formatted="false">"このタグをブロック"</string>
+    <string name="ui_10493d06b90f" formatted="false">"見つける"</string>
+    <string name="ui_89974225764d" formatted="false">"フォロー中の作者"</string>
+    <string name="ui_22e71b6d1169" formatted="false">"よく見る作者"</string>
+    <string name="ui_0adf394cadeb" formatted="false">"すべて見る"</string>
+    <string name="ui_f646cc27653d" formatted="false">"ログインするとフォロー中の作者の新着動画が表示されます。"</string>
+    <string name="ui_f64f32d0ed23" formatted="false">"フォロー中の作者の新着動画はありません。"</string>
+    <string name="ui_065c62e6d183" formatted="false">"未視聴の動画をさらに探す"</string>
+    <string name="ui_16c9f34e25e0" formatted="false">"未視聴の動画はありません"</string>
+    <string name="ui_965fb250e5fd" formatted="false">"タップして再試行"</string>
 </resources>

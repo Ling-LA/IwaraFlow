@@ -32,7 +32,8 @@ data class FollowingPage(
  */
 data class VideoListPage(
     val videos: List<VideoItem>,
-    val total: Int
+    val total: Int,
+    val hasMore: Boolean? = null
 )
 
 /**
@@ -139,7 +140,8 @@ data class VideoItem(
     /** Which account supplied this personal status; prevents restoring another account's heart. */
     var likeStateAccount: String? = null,
     /** Warm startup can use cached bytes immediately; choices refresh their signed URLs on demand. */
-    var refreshSourcesForSelection: Boolean = false
+    var refreshSourcesForSelection: Boolean = false,
+    val authorAvatarUrl: String = ""
 ) {
     internal fun mergeTextFrom(detail: VideoItem) {
         if (id != detail.id) return

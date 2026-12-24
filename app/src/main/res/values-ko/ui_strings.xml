@@ -524,7 +524,7 @@
     <string name="ui_da9ad30867ef" formatted="false">"비밀번호는 로그인 요청에만 사용하며 토큰은 Android 암호화 저장소에 보관합니다. 가입을 누르면 공식 가입 페이지가 열립니다."</string>
     <string name="ui_6685ee9a5e62" formatted="false">"버튼과 정보 영역을 제외한 빈 화면만 길게 누르세요\n탭: 일시 정지 / 컨트롤 · 두 번 탭: 좋아요\n댓글 0.5초 길게 누르기: 탄막 보내기"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4 (H.264 / AAC), 최소 20초. 일반 300 MiB, Premium 600 MiB 제한. 최종 기준은 공식 검증에 따릅니다."</string>
-    <string name="ui_49c3ee9e2cf3" formatted="false">"차트는 기본적으로 공식 순서를 따릅니다. 켜면 시청한 영상을 제외하지만 페이지 전체를 봤다면 빈 화면 대신 그대로 표시합니다."</string>
+    <string name="ui_0b26dcb23527" formatted="false">"최신, 트렌딩, 인기에서 본 영상을 제외합니다. 모두 시청한 페이지는 자동으로 건너뜁니다."</string>
     <string name="ui_cef9b544ea3f" formatted="false">"이전 작품은 1년 이상 된 좋아요가 많은 영상입니다. 그룹마다 무작위로 배치하여 최근 영상과 이전 우수 작품의 균형을 맞춥니다."</string>
     <string name="ui_3fe8c15abf64" formatted="false">"OpenAI 호환 채팅 API를 사용할 수 있습니다. 주소는 /v1까지 입력하면 /chat/completions가 자동 추가됩니다. 모델명을 비우면 %1$s를 사용합니다."</string>
     <string name="ui_f145d8ce9386" formatted="false">"끄면 기기 기록을 공유합니다. 켜면 계정 및 비로그인 기록을 분리하고 기존 공유 데이터는 유지합니다. 백업은 현재 범위만 포함하며 공식 재생목록은 항상 계정별로 동기화됩니다."</string>
@@ -704,4 +704,13 @@
     <string name="ui_2cb429cc1254" formatted="false">"작성자 차단"</string>
     <string name="ui_96e1b8a5eaa5" formatted="false">"태그 차단"</string>
     <string name="ui_89455c77ecdd" formatted="false">"이 태그 차단"</string>
+    <string name="ui_10493d06b90f" formatted="false">"탐색"</string>
+    <string name="ui_89974225764d" formatted="false">"팔로우한 작가"</string>
+    <string name="ui_22e71b6d1169" formatted="false">"자주 보는 작가"</string>
+    <string name="ui_0adf394cadeb" formatted="false">"전체 보기"</string>
+    <string name="ui_f646cc27653d" formatted="false">"로그인하고 팔로우한 작가의 새 영상을 확인하세요."</string>
+    <string name="ui_f64f32d0ed23" formatted="false">"팔로우한 작가의 새 영상이 없습니다."</string>
+    <string name="ui_065c62e6d183" formatted="false">"시청하지 않은 영상 더 찾기"</string>
+    <string name="ui_16c9f34e25e0" formatted="false">"시청하지 않은 영상이 없습니다"</string>
+    <string name="ui_965fb250e5fd" formatted="false">"탭하여 다시 시도"</string>
 </resources>

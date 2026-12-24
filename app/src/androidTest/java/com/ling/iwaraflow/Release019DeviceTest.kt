@@ -169,7 +169,7 @@ class Release019DeviceTest {
                     navigation.measure(View.MeasureSpec.makeMeasureSpec(metrics.widthPixels, View.MeasureSpec.EXACTLY),
                         View.MeasureSpec.makeMeasureSpec(metrics.heightPixels, View.MeasureSpec.EXACTLY))
                     navigation.layout(0, 0, metrics.widthPixels, metrics.heightPixels)
-                    for (id in listOf(R.id.tabRecommend, R.id.tabLatest, R.id.tabTrending, R.id.tabPopular)) {
+                    for (id in listOf(R.id.tabRecommend, R.id.tabFollowing, R.id.tabTrending, R.id.tabPopular)) {
                         val tab = navigation.findViewById<TextView>(id)
                         assertEquals("Navigation wrapped in $code", 1, tab.lineCount)
                         assertTrue("Navigation clipped in $code", tab.paint.measureText(tab.text.toString()) <= tab.width)

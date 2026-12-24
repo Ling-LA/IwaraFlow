@@ -13,14 +13,14 @@ internal class BrowseCatalogState {
     var selectedIndex = 0
     var viewport: Parcelable? = null
 
-    fun accept(requestPage: Int, videos: List<VideoItem>, rawCount: Int, pageSize: Int): Boolean {
+    fun accept(requestPage: Int, videos: List<VideoItem>, rawCount: Int, pageSize: Int, hasMore: Boolean? = null): Boolean {
         // A failed request never consumes its page number, and a stale continuation cannot append.
         if (requestPage != 0 && requestPage != page + 1) return false
         if (requestPage == 0) { items.clear(); sourcePages.clear(); viewport = null; selectedIndex = 0 }
         val ids = items.mapTo(HashSet()) { it.id }
         items.addAll(videos.filter { it.id.isNotBlank() && ids.add(it.id) }.onEach { sourcePages[it.id] = requestPage })
         page = requestPage
-        canLoadMore = rawCount >= pageSize
+        canLoadMore = hasMore ?: (rawCount >= pageSize)
         return true
     }
 
@@ -43,5 +43,8 @@ internal class BrowseCatalogState {
         return FeedSessionStore.Session(items, index, cursor, canLoadMore || cutTail)
     }
 
-    companion object { val MODES = setOf("date", "trending", "popularity") }
+    companion object {
+        val DISCOVER = setOf("popularity", "date")
+        val MODES = DISCOVER + setOf("trending", "following")
+    }
 }

@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name" translatable="false">IwaraFlow</string>
+    <string name="following_tab">关注</string>
 </resources>

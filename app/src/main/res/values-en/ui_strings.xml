@@ -524,7 +524,7 @@
     <string name="ui_da9ad30867ef" formatted="false">"Your password is used only to log in; tokens use Android encrypted storage. Tap Sign up to open official registration."</string>
     <string name="ui_6685ee9a5e62" formatted="false">"Hold only empty video areas, outside buttons and info\nTap: pause / controls · Double tap: like\nHold Comments 0.5s to send danmaku"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4 (H.264 / AAC), at least 20 seconds. Limits: 300 MiB standard, 600 MiB Premium. Official validation takes precedence."</string>
-    <string name="ui_49c3ee9e2cf3" formatted="false">"Charts follow the official order by default. Enable to hide watched videos, except when the entire page has been watched so the page stays usable."</string>
+    <string name="ui_0b26dcb23527" formatted="false">"Skip watched videos in Latest, Trending and Popular. Fully watched pages are skipped automatically."</string>
     <string name="ui_cef9b544ea3f" formatted="false">"Classics are highly liked videos over a year old, inserted randomly within each group to balance recent and older quality videos."</string>
     <string name="ui_3fe8c15abf64" formatted="false">"Use any OpenAI-compatible chat endpoint ending in /v1; /chat/completions is added automatically. Blank model uses %1$s."</string>
     <string name="ui_f145d8ce9386" formatted="false">"Off: share device records. On: separate each account and guest records, keeping shared data. Backups cover the current local scope; official playlists always sync per account."</string>
@@ -704,4 +704,13 @@
     <string name="ui_2cb429cc1254" formatted="false">"Block creator"</string>
     <string name="ui_96e1b8a5eaa5" formatted="false">"Block tag"</string>
     <string name="ui_89455c77ecdd" formatted="false">"Block this tag"</string>
+    <string name="ui_10493d06b90f" formatted="false">"Explore"</string>
+    <string name="ui_89974225764d" formatted="false">"Creators"</string>
+    <string name="ui_22e71b6d1169" formatted="false">"Frequently watched"</string>
+    <string name="ui_0adf394cadeb" formatted="false">"All follows"</string>
+    <string name="ui_f646cc27653d" formatted="false">"Sign in to see new videos from creators you follow."</string>
+    <string name="ui_f64f32d0ed23" formatted="false">"No new videos from creators you follow."</string>
+    <string name="ui_065c62e6d183" formatted="false">"Find more unwatched videos"</string>
+    <string name="ui_16c9f34e25e0" formatted="false">"No more unwatched videos"</string>
+    <string name="ui_965fb250e5fd" formatted="false">"Tap to retry"</string>
 </resources>

@@ -79,6 +79,17 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     private lateinit var browseRefresh: SwipeRefreshLayout
     private lateinit var browseCards: BrowseVideoAdapter
     private lateinit var browseBack: TextView
+    private lateinit var browseContinue: TextView
+    private lateinit var followingCards: FollowingFeedAdapter
+    private lateinit var discoverTabs: View
+    private var discoverMode = "popularity"
+    private var skipSeenInCatalog = false
+    private var followingScope: VideoLikeStore.Snapshot? = null
+    private var followingAuthors = emptyList<IwaraAuthor>()
+    private var recentViews = emptyMap<String, Int>()
+    private var followSubscription: java.io.Closeable? = null
+    private val pendingLikes = mutableSetOf<String>()
+    private var followingDirty = false
     private val browseStates = HashMap<String, BrowseCatalogState>()
     private var showingBrowseGrid = false
     private var browseLikeSubscription: java.io.Closeable? = null
@@ -112,7 +123,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      */
     private val maxEmptyRefills = 2
 
-    /** 四个顶部流各自的现场（列表、看到第几条、翻到第几页），见 [FeedSessionStore]。 */
+    /** 各个流的现场（列表、看到第几条、翻到第几页），见 [FeedSessionStore]。 */
     private val homeFeedSessions = FeedSessionStore()
     private lateinit var warmQueue: WarmRecommendationStore
     private var restoringWarmQueue = false
@@ -264,6 +275,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                 }
             }
         )
+        skipSeenInCatalog = prefs.skipSeenEverywhere
         setupBrowseGrid()
         onBackPressedDispatcher.addCallback(this, returnToCardsOnBack)
         onBackPressedDispatcher.addCallback(this, closeCommentsOnBack)
@@ -286,6 +298,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             }
         })
 
+        discoverMode = savedInstanceState?.getString("discover_mode")?.takeIf { it in BrowseCatalogState.DISCOVER } ?: "popularity"
         setupTopBar()
         window.decorView.post {
             if (!isFinishing && !isDestroyed && !showingBrowseGrid) PlaybackGuide.showOnce(this, false) { OverlayPermissionPrompt.showOnce(this) }
@@ -295,7 +308,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             val restored = if (savedInstanceState?.getString("feed_owner") == prefs.accountId && !prefs.privateBrowsing)
                 savedInstanceState.getString("feed_snapshot")?.let(FeedSessionCodec::decode) else null
             if (intent.getBooleanExtra("return_recommend", false)) returnToRecommend()
-            else if (restored != null && restoredMode in FeedSessionStore.HOME_MODES) {
+            else if (restoredMode == "following") {
+                // Reload subscriptions for the current login instead of serializing the previous feed.
+                selectHome("following")
+            } else if (restored != null && restoredMode in FeedSessionStore.HOME_MODES) {
                 mode = restoredMode!!
                 if (mode in BrowseCatalogState.MODES) {
                     val state = browseStates.getOrPut(mode) { BrowseCatalogState() }
@@ -312,7 +328,11 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                         state.items.forEach { item -> state.rememberSourcePage(item.id, pages.optInt(item.id, restored.currentPage)) }
                     } }
                     if (savedInstanceState.getBoolean("browse_in_feed")) openBrowseVideo(state.selectedIndex)
-                    else showBrowseGrid()
+                    else {
+                        showBrowseGrid()
+                        (browseGrid.layoutManager as GridLayoutManager).scrollToPositionWithOffset(
+                            state.selectedIndex, savedInstanceState.getInt("browse_offset"))
+                    }
                 } else { homeFeedSessions.save(mode, restored); restoreHomeSession(restored) }
                 setBrowseSurface(showingBrowseGrid)
             } else restoreWarmRecommendations()
@@ -379,8 +399,31 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     }
 
     private fun setupBrowseGrid() {
-        browseCards = BrowseVideoAdapter { item ->
+        discoverTabs = findViewById(R.id.discoverTabs)
+        fun openCard(item: VideoItem) {
+            if (!showingBrowseGrid || browseRefresh.isRefreshing) return
             browseStates[mode]?.items?.indexOfFirst { it.id == item.id }?.takeIf { it >= 0 }?.let(::openBrowseVideo)
+        }
+        browseCards = BrowseVideoAdapter(::openCard)
+        followingCards = FollowingFeedAdapter(
+            onAuthor = { openAuthor(it.id, it.name, it.username, it.avatarUrl) },
+            onAll = ::openFollowingPage,
+            onVideo = ::openCard,
+            onComments = { item ->
+                openCard(item)
+                pager.post {
+                    if (!showingBrowseGrid && mode == "following" && adapter.items.getOrNull(pager.currentItem)?.id == item.id)
+                        openComments(item)
+                }
+            },
+            onShare = ::shareVideo,
+            onLike = ::likeFollowingVideo
+        )
+        followSubscription = api.listenFollowing { change ->
+            if (change.fromWrite) {
+                followingDirty = true
+                if (mode == "following" && showingBrowseGrid) refreshFollowingChanges()
+            }
         }
         browseGrid = RecyclerView(this).apply {
             tag = "category_video_grid"
@@ -392,7 +435,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     if (!showingBrowseGrid || dy <= 0) return
                     val last = (layoutManager as GridLayoutManager).findLastVisibleItemPosition()
-                    if (last >= browseCards.itemCount - 8) loadMore()
+                    if (last >= (recyclerView.adapter?.itemCount ?: 0) - 8) loadMore()
                 }
             })
         }
@@ -405,6 +448,17 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
         val root = pager.parent as FrameLayout
         root.addView(browseRefresh, 1, FrameLayout.LayoutParams(-1, -1).apply { topMargin = dp(58) })
+        browseContinue = TextView(this).apply {
+            setTextColor(getColor(R.color.page_accent))
+            setBackgroundResource(R.drawable.bg_profile_button)
+            setPadding(dp(18), dp(10), dp(18), dp(10))
+            minHeight = dp(48)
+            gravity = android.view.Gravity.CENTER
+            visibility = View.GONE
+            setOnClickListener { loadMore() }
+        }
+        root.addView(browseContinue, FrameLayout.LayoutParams(-2, -2,
+            android.view.Gravity.CENTER_HORIZONTAL or android.view.Gravity.BOTTOM).apply { bottomMargin = dp(28) })
         browseBack = TextView(this).apply {
             tag = "return_to_category_cards"
             text = UiText.text(R.string.ui_218ad937f0e8, "‹ 列表"); textSize = 14f; setTextColor(-1)
@@ -417,17 +471,132 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         root.addView(browseBack, 2, FrameLayout.LayoutParams(dp(74), dp(40)).apply { leftMargin = dp(12); topMargin = dp(62) })
         topBar.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
             adapter.setOverlayTopInset(bottom + dp(if (!showingBrowseGrid && mode in BrowseCatalogState.MODES) 48 else 8))
-            (browseRefresh.layoutParams as FrameLayout.LayoutParams).takeIf { it.topMargin != bottom }?.also { it.topMargin = bottom; browseRefresh.layoutParams = it }
+            updateBrowseInsets(bottom)
             (browseBack.layoutParams as FrameLayout.LayoutParams).takeIf { it.topMargin != bottom + dp(4) }?.also { it.topMargin = bottom + dp(4); browseBack.layoutParams = it }
         }
         browseLikeSubscription = prefs.likeStates.listen { id ->
-            browseStates.values.forEach { state -> state.items.filter { id == null || it.id == id }.forEach(prefs.likeStates::apply) }
-            if (showingBrowseGrid) browseCards.submit(browseStates[mode]?.items.orEmpty())
+            if (id == null) {
+                checkFollowingAccount()
+                browseStates.values.forEach { it.items.forEach(prefs.likeStates::apply) }
+                if (showingBrowseGrid) submitCards()
+            } else {
+                browseStates.values.forEach { state -> state.items.firstOrNull { it.id == id }?.let(prefs.likeStates::apply) }
+                if (showingBrowseGrid) {
+                    if (mode == "following") followingCards.likeChanged(id) else browseCards.likeChanged(id)
+                }
+            }
         }
+    }
+
+    private fun updateBrowseInsets(bottom: Int) {
+        val header = discoverTabs.layoutParams as FrameLayout.LayoutParams
+        if (header.topMargin != bottom) {
+            header.topMargin = bottom
+            discoverTabs.layoutParams = header
+        }
+        val margin = bottom + if (discoverTabs.visibility == View.VISIBLE) header.height else 0
+        val layout = browseRefresh.layoutParams as FrameLayout.LayoutParams
+        if (layout.topMargin != margin) {
+            layout.topMargin = margin
+            browseRefresh.layoutParams = layout
+        }
+    }
+
+    private fun submitCards() {
+        val state = browseStates[mode] ?: return
+        if (mode == "following") followingCards.submit(state.items, followingAuthors, recentViews, followingScope != null)
+        else browseCards.submit(state.items)
+    }
+
+    private fun likeFollowingVideo(item: VideoItem) {
+        val snapshot = prefs.likeStates.snapshot()
+        if (!api.isLoggedIn()) { showLoginDialog(); return }
+        if (!pendingLikes.add(item.id)) return
+        val liked = !item.liked
+        val count = (item.likes + if (liked) 1 else -1).coerceAtLeast(0)
+        api.likeVideo(item.id, liked) { result -> runOnUiThread {
+            if (isDestroyed || isFinishing || !prefs.likeStates.isCurrent(snapshot)) return@runOnUiThread
+            pendingLikes.remove(item.id)
+            result.onSuccess {
+                prefs.likeStates.confirm(snapshot, item.id, liked, count)
+                prefs.likeStates.apply(item)
+                if (item.liked != liked) return@onSuccess
+                if (liked) history.markSeenAsync(item.id)
+                history.recordInteractionAsync(item, if (liked) "like" else "unlike", if (liked) 2.0 else -1.2)
+                followingCards.likeChanged(item.id)
+            }.onFailure { Toast.makeText(this, IwaraApi.explainError(it), Toast.LENGTH_SHORT).show() }
+        } }
+    }
+
+    private fun clearFollowing() {
+        followingScope = null
+        followingAuthors = emptyList()
+        recentViews = emptyMap()
+        pendingLikes.clear()
+        followingDirty = false
+        browseStates.remove("following")
+        followingCards.submit(emptyList(), emptyList(), emptyMap(), false)
+    }
+
+    private fun checkFollowingAccount() {
+        val scope = followingScope ?: return
+        if (prefs.likeStates.isCurrent(scope) && api.isLoggedIn()) return
+        clearFollowing()
+        if (mode == "following") {
+            invalidateRequests()
+            adapter.replace(emptyList())
+            showBrowseGrid()
+            if (api.isLoggedIn()) loadBrowsePage(true)
+        }
+    }
+
+    private fun refreshFollowingChanges() {
+        val state = browseStates["following"] ?: return
+        followingDirty = false
+        followingAuthors = followingAuthors.filterNot { api.recentFollowing(it.id) == false }
+        state.items.removeAll { api.recentFollowing(it.authorId) == false }
+        submitCards()
+        loadBrowsePage(true)
+    }
+
+    private fun loadFollowingAuthors(serial: Int) {
+        fun load(id: String) {
+            api.getFollowingUsers(id) { result ->
+                val views = runCatching { history.recentAuthorViews() }.getOrDefault(emptyMap())
+                runOnUiThread {
+                    if (isDestroyed || isFinishing || mode != "following" || requestSerial != serial) return@runOnUiThread
+                    if (followingScope?.let(prefs.likeStates::isCurrent) != true) return@runOnUiThread
+                    recentViews = views
+                    result.onSuccess { page -> followingAuthors = page.users.filterNot { api.recentFollowing(it.id) == false } }
+                    if (showingBrowseGrid) submitCards()
+                }
+            }
+        }
+        val id = prefs.accountId
+        if (id.isNotBlank()) load(id)
+        else api.getCurrentUser { result -> result.onSuccess { load(it.id) } }
     }
 
     private fun setBrowseSurface(grid: Boolean) {
         showingBrowseGrid = grid
+        browseContinue.visibility = View.GONE
+        val discover = mode in BrowseCatalogState.DISCOVER
+        if (discover) discoverMode = mode
+        discoverTabs.visibility = if (grid && discover) View.VISIBLE else View.GONE
+        updateBrowseInsets(topBar.height.takeIf { it > 0 } ?: dp(58))
+        if (discover) {
+            for ((id, value) in listOf(R.id.subPopular to "popularity", R.id.tabLatest to "date")) {
+                findViewById<TextView>(id).apply {
+                    isSelected = value == mode
+                    setTypeface(null, if (isSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
+                    setTextColor(getColor(if (isSelected) R.color.page_accent else R.color.page_secondary))
+                    background = if (isSelected) android.graphics.drawable.LayerDrawable(arrayOf(
+                        android.graphics.drawable.ColorDrawable(getColor(R.color.page_accent))
+                    )).apply { setLayerHeight(0, dp(3)); setLayerGravity(0, android.view.Gravity.BOTTOM or android.view.Gravity.FILL_HORIZONTAL) }
+                    else null
+                }
+            }
+        }
         browseRefresh.visibility = if (grid) View.VISIBLE else View.GONE
         pager.visibility = if (grid) View.GONE else View.VISIBLE
         browseBack.visibility = if (!grid && mode in BrowseCatalogState.MODES && !adapter.isFullscreen) View.VISIBLE else View.GONE
@@ -435,9 +604,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         val foreground = if (grid) UiPalette.resolve(this, 0xFF17324A.toInt()) else -1
         val secondary = if (grid) UiPalette.resolve(this, 0xFF607D93.toInt()) else 0x99FFFFFF.toInt()
         topBar.setBackgroundColor(if (grid) UiPalette.resolve(this, 0xFFDDF1FC.toInt()) else 0x26000000)
-        listOf(R.id.tabRecommend to "recommend", R.id.tabLatest to "date", R.id.tabTrending to "trending", R.id.tabPopular to "popularity").forEach { (id, value) ->
+        listOf(R.id.tabRecommend to "recommend", R.id.tabFollowing to "following", R.id.tabTrending to "trending", R.id.tabPopular to discoverMode).forEach { (id, value) ->
             findViewById<TextView>(id).apply {
-                setTextColor(if (value == mode) foreground else secondary)
+                isSelected = value == mode
+                setTextColor(if (isSelected) foreground else secondary)
                 setTypeface(null, if (value == mode) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
             }
         }
@@ -454,10 +624,33 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         adapter.pauseAll()
         val state = browseStates.getOrPut(mode) { BrowseCatalogState() }
         setBrowseSurface(true)
-        browseCards.submit(state.items.onEach(prefs.likeStates::apply))
-        state.viewport?.let { browseGrid.layoutManager?.onRestoreInstanceState(it) }
+        val following = mode == "following"
+        val cards = if (following) followingCards else browseCards
+        if (browseGrid.adapter !== cards) {
+            browseGrid.adapter = cards
+            (browseGrid.layoutManager as GridLayoutManager).spanCount = if (following) 1 else 2
+            val inset = if (following) 0 else dp(8)
+            browseGrid.setPadding(inset, inset, inset, dp(16))
+        }
+        state.items.forEach(prefs.likeStates::apply)
+        submitCards()
+        val layout = browseGrid.layoutManager as GridLayoutManager
+        state.viewport?.let(layout::onRestoreInstanceState) ?: layout.scrollToPositionWithOffset(0, 0)
         loading.visibility = View.GONE
         error.visibility = View.GONE
+        if (following) {
+            if (!api.isLoggedIn()) {
+                clearFollowing()
+                showFollowingLogin()
+            } else if (followingDirty) refreshFollowingChanges()
+        }
+    }
+
+    private fun showFollowingLogin() {
+        loading.visibility = View.GONE
+        browseRefresh.isRefreshing = false
+        showError(getString(R.string.ui_f646cc27653d) + "\n\n" + getString(R.string.ui_3fc7937f766d))
+        error.setOnClickListener { showLoginDialog() }
     }
 
     private fun openBrowseVideo(index: Int) {
@@ -482,118 +675,146 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         if (!showingBrowseGrid) adapter.resumeActive()
     }
 
-    private fun loadBrowsePage(reset: Boolean) {
+    private fun loadBrowsePage(reset: Boolean, skippedPages: Int = 0) {
         if (mode !in BrowseCatalogState.MODES || (!reset && loadingMore)) return
         val requestedMode = mode
+        val following = mode == "following"
+        if (following && !api.isLoggedIn()) {
+            clearFollowing()
+            invalidateRequests()
+            showFollowingLogin()
+            return
+        }
         val state = browseStates.getOrPut(mode) { BrowseCatalogState() }
         if (!reset && !state.canLoadMore) { browseRefresh.isRefreshing = false; return }
-        if (reset) { invalidateRequests(); browseRefresh.isRefreshing = state.items.isNotEmpty() }
+        if (reset) {
+            invalidateRequests()
+            browseRefresh.isRefreshing = state.items.isNotEmpty()
+            if (following) {
+                followingDirty = false
+                followingScope = prefs.likeStates.snapshot()
+                submitCards()
+                loadFollowingAuthors(requestSerial)
+            }
+        }
+        val scope = followingScope
         val serial = requestSerial
         val page = if (reset) 0 else state.page + 1
+        browseContinue.visibility = View.GONE
+        val filterSeen = !following && prefs.skipSeenEverywhere
         loadingMore = true
         error.visibility = View.GONE
         if (state.items.isEmpty()) loading.visibility = View.VISIBLE
-        api.getVideos(requestedMode, page, pageSize) { result ->
-            result.fold(onSuccess = { raw ->
-                // Cards need only list metadata. Playback resolves the chosen video's source on demand.
-                val filtered = if (prefs.skipSeenEverywhere && raw.isNotEmpty()) runCatching {
-                    val seen = history.loadStatuses(raw.map { it.id }).seen
-                    raw.filterNot { it.id in seen }.ifEmpty { raw }
-                }.getOrDefault(raw) else raw
-                val videos = decorate(filtered)
-                runOnUiThread {
-                    if (isFinishing || isDestroyed || serial != requestSerial || requestedMode != mode) return@runOnUiThread
-                    loadingMore = false; loading.visibility = View.GONE; browseRefresh.isRefreshing = false
-                    if (!state.accept(page, videos, raw.size, pageSize)) return@runOnUiThread
-                    currentPage = state.page; pagingEnabled = state.canLoadMore
+        api.getBrowsePage(requestedMode, page, pageSize) { result ->
+            val prepared = result.mapCatching { batch ->
+                val raw = batch.videos
+                val statuses = if (raw.isNotEmpty()) history.loadStatuses(raw.map { it.id }) else null
+                val videos = raw.filterNot { item ->
+                    if (following) api.recentFollowing(item.authorId) == false
+                    else filterSeen && statuses?.seen?.contains(item.id) == true
+                }
+                videos.forEach {
+                    it.localFavorite = statuses?.favorites?.contains(it.id) == true
+                    if (following) it.authorFollowing = true
+                }
+                batch to videos
+            }
+            runOnUiThread {
+                if (isFinishing || isDestroyed || serial != requestSerial || requestedMode != mode) return@runOnUiThread
+                loadingMore = false
+                loading.visibility = View.GONE
+                browseRefresh.isRefreshing = false
+                if (following && (scope == null || !prefs.likeStates.isCurrent(scope) || !api.isLoggedIn())) {
+                    checkFollowingAccount()
+                    return@runOnUiThread
+                }
+                prepared.onSuccess { (batch, videos) ->
+                    val oldSize = if (reset) 0 else state.items.size
+                    if (!state.accept(page, videos, batch.videos.size, pageSize, batch.hasMore)) return@onSuccess
+                    currentPage = state.page
+                    pagingEnabled = state.canLoadMore
                     if (showingBrowseGrid) {
-                        browseCards.submit(state.items)
-                        if (reset) browseGrid.scrollToPosition(0)
+                        submitCards()
+                        if (reset) (browseGrid.layoutManager as GridLayoutManager).scrollToPositionWithOffset(0, 0)
                     } else {
                         val before = adapter.itemCount
-                        adapter.append(videos)
+                        adapter.append(state.items.drop(oldSize))
                         if (pendingAdvanceAfterLoad && adapter.itemCount > before) {
                             pendingAdvanceAfterLoad = false
                             pager.setCurrentItem(before, true)
                         }
                     }
-                    if (state.items.isEmpty()) showError(UiText.text(R.string.ui_bd751d6d9a81, "暂无视频，下拉刷新后重试"))
+                    if (state.canLoadMore && state.items.size == oldSize && skippedPages < 3) {
+                        loadBrowsePage(false, skippedPages + 1)
+                    } else if (state.items.isEmpty()) {
+                        val message = when {
+                            state.canLoadMore -> getString(if (filterSeen) R.string.ui_065c62e6d183 else R.string.ui_965fb250e5fd)
+                            following -> getString(R.string.ui_f64f32d0ed23)
+                            filterSeen -> getString(R.string.ui_16c9f34e25e0)
+                            else -> getString(R.string.ui_bd751d6d9a81)
+                        }
+                        showError(message)
+                        error.setOnClickListener { loadBrowsePage(reset = !state.canLoadMore) }
+                    } else if (showingBrowseGrid && state.canLoadMore && state.items.size == oldSize) {
+                        browseContinue.setText(if (filterSeen) R.string.ui_065c62e6d183 else R.string.ui_965fb250e5fd)
+                        browseContinue.visibility = View.VISIBLE
+                    } else if (showingBrowseGrid && state.canLoadMore && state.items.size < 10) {
+                        browseGrid.post {
+                            if (serial == requestSerial && showingBrowseGrid && !browseGrid.canScrollVertically(1)) loadMore()
+                        }
+                    }
                     window.decorView.postDelayed({ runLaunchUpdateCheck() }, 1500L)
+                }.onFailure { failure ->
+                    val message = IwaraApi.explainError(failure)
+                    if (state.items.isEmpty()) {
+                        showError(UiText.text(R.string.ui_5ad7083c198a, "视频列表加载失败\n%1\$s\n下拉刷新重试", message), failure)
+                        if (!error.linksClickable) error.setOnClickListener { loadBrowsePage(reset = state.page < 0) }
+                    } else if (!reset && showingBrowseGrid) {
+                        browseContinue.setText(R.string.ui_965fb250e5fd)
+                        browseContinue.visibility = View.VISIBLE
+                    } else Toast.makeText(this, UiText.text(R.string.ui_e63a883b4453,
+                        "加载失败，可下拉刷新或继续滑动重试：%1\$s", message), Toast.LENGTH_LONG).show()
                 }
-            }, onFailure = { failure -> runOnUiThread {
-                if (isFinishing || isDestroyed || serial != requestSerial || requestedMode != mode) return@runOnUiThread
-                loadingMore = false; loading.visibility = View.GONE; browseRefresh.isRefreshing = false
-                val message = IwaraApi.explainError(failure)
-                if (state.items.isEmpty()) showError(UiText.text(R.string.ui_5ad7083c198a, "视频列表加载失败\n%1\$s\n下拉刷新重试", message), failure)
-                else Toast.makeText(this, UiText.text(R.string.ui_e63a883b4453, "加载失败，可下拉刷新或继续滑动重试：%1\$s", message), Toast.LENGTH_LONG).show()
-            } })
+            }
         }
     }
 
     private fun setupTopBar() {
-        val recommend = findViewById<TextView>(R.id.tabRecommend)
-        val trending = findViewById<TextView>(R.id.tabTrending)
-        val popular = findViewById<TextView>(R.id.tabPopular)
-        val latest = findViewById<TextView>(R.id.tabLatest)
-        val search = findViewById<TextView>(R.id.btnSearch)
-        val menu = findViewById<TextView>(R.id.btnMenu)
-        val tabs = listOf(recommend, trending, popular, latest)
+        findViewById<View>(R.id.tabRecommend).setOnClickListener { selectHome("recommend") }
+        findViewById<View>(R.id.tabFollowing).setOnClickListener { selectHome("following") }
+        findViewById<View>(R.id.tabTrending).setOnClickListener { selectHome("trending") }
+        findViewById<View>(R.id.tabPopular).setOnClickListener { selectHome(discoverMode) }
+        findViewById<View>(R.id.subPopular).setOnClickListener { selectHome("popularity") }
+        findViewById<View>(R.id.tabLatest).setOnClickListener { selectHome("date") }
+        findViewById<View>(R.id.btnSearch).setOnClickListener { showSearchDialog() }
+        findViewById<View>(R.id.btnMenu).setOnClickListener { showMainMenu() }
+    }
 
-        fun styleSelected(selected: TextView) {
-            tabs.forEach { tab ->
-                tab.setTextColor(if (tab === selected) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt())
-                tab.setTypeface(null, if (tab === selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-            }
+    private fun selectHome(newMode: String) {
+        if (mode == newMode && newMode in BrowseCatalogState.MODES) {
+            if (!showingBrowseGrid) showBrowseGrid()
+            else if (mode == "following" && !api.isLoggedIn()) showLoginDialog()
+            else if (!loadingMore && browseStates[mode]?.items.isNullOrEmpty()) loadBrowsePage(true)
+            return
         }
-
-        fun select(newMode: String, selected: TextView) {
-            val sameHomeMode = mode == newMode && newMode in FeedSessionStore.HOME_MODES
-
-            if (sameHomeMode && newMode == "recommend") {
-                saveCurrentHomeSession()
-                homeFeedSessions.forget("recommend")
-                invalidateRequests()
-                mode = "recommend"
-                setBrowseSurface(false)
-                pagingEnabled = true
-                currentPage = 0
-                styleSelected(selected)
-                loadFeed(reset = true)
-                return
-            }
-
-            if (sameHomeMode) {
-                if (!showingBrowseGrid && newMode in BrowseCatalogState.MODES) showBrowseGrid()
-                return
-            }
-
-            saveCurrentHomeSession()
-            invalidateRequests()
-            mode = newMode
-            pagingEnabled = true
-            styleSelected(selected)
-            if (newMode in BrowseCatalogState.MODES) {
-                showBrowseGrid()
-                if (browseStates.getValue(newMode).items.isEmpty()) loadBrowsePage(reset = true)
-                return
-            }
-            setBrowseSurface(false)
-
-            val saved = homeFeedSessions.restorable(newMode)
-            if (saved != null) {
-                restoreHomeSession(saved)
-            } else {
-                currentPage = 0
-                loadFeed(reset = true)
-            }
+        saveCurrentHomeSession()
+        if (mode == newMode) homeFeedSessions.forget(newMode)
+        invalidateRequests()
+        comments.close()
+        mode = newMode
+        pagingEnabled = true
+        if (mode in BrowseCatalogState.MODES) {
+            showBrowseGrid()
+            if (!loadingMore && browseStates[mode]?.items?.isEmpty() == true) loadBrowsePage(reset = true)
+            return
         }
-
-        recommend.setOnClickListener { select("recommend", recommend) }
-        trending.setOnClickListener { select("trending", trending) }
-        popular.setOnClickListener { select("popularity", popular) }
-        latest.setOnClickListener { select("date", latest) }
-        search.setOnClickListener { showSearchDialog() }
-        menu.setOnClickListener { showMainMenu() }
+        setBrowseSurface(false)
+        val saved = homeFeedSessions.restorable(mode)
+        if (saved != null) restoreHomeSession(saved)
+        else {
+            adapter.replace(emptyList())
+            loadFeed(reset = true)
+        }
     }
 
     private fun saveCurrentHomeSession() {
@@ -634,17 +855,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         setBrowseSurface(false)
         pagingEnabled = true
         currentPage = 0
-        styleRecommendTab()
         loadFeed(reset = true)
-    }
-
-    private fun styleRecommendTab() {
-        val selected = findViewById<TextView>(R.id.tabRecommend)
-        listOf(R.id.tabRecommend, R.id.tabTrending, R.id.tabPopular, R.id.tabLatest).forEach { id ->
-            val tab = findViewById<TextView>(id)
-            tab.setTextColor(if (tab === selected) 0xFFFFFFFF.toInt() else 0x99FFFFFF.toInt())
-            tab.setTypeface(null, if (tab === selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
-        }
     }
 
     /**
@@ -662,6 +873,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      */
     private fun logOut() {
         api.logout()
+        clearFollowing()
+        adapter.replace(emptyList())
+        homeFeedSessions.clear()
+        browseStates.clear()
         prefs.accountId = ""
         prefs.likedSyncAt = 0L
         history.accountId = ""
@@ -672,12 +887,13 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
 
     private fun seedThenReload() {
         loading.visibility = View.VISIBLE
+        val serial = requestSerial
         val started = java.util.concurrent.atomic.AtomicBoolean(false)
         val go = Runnable {
             if (started.getAndSet(true)) return@Runnable
             if (isFinishing || isDestroyed) return@Runnable
             likedSync.syncIfStale()
-            loadFeed(reset = true)
+            if (serial == requestSerial) loadFeed(reset = true)
         }
         likedSync.seedFirstPage { runOnUiThread(go) }
         window.decorView.postDelayed(go, LOGIN_SEED_BUDGET_MS)
@@ -685,7 +901,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
 
     private fun loadFeed(reset: Boolean) {
         if (mode in BrowseCatalogState.MODES) {
-            if (reset) showBrowseGrid()
+            if (reset) {
+                if (mode == "following") followingDirty = false
+                showBrowseGrid()
+            }
             loadBrowsePage(reset)
             return
         }
@@ -904,6 +1123,8 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      */
     private fun invalidateRequests() {
         requestSerial++
+        pendingAdvanceAfterLoad = false
+        if (::browseRefresh.isInitialized) browseRefresh.isRefreshing = false
         awaitingFullFeed = false
         loadingMore = false
     }
@@ -1341,7 +1562,6 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                 feedSession = java.util.UUID.randomUUID().toString()
                 adapter.impressionSession = feedSession
                 item.localFavorite = history.isLocalFavorite(item.id)
-                styleRecommendTab()
                 adapter.replace(listOf(item))
                 pager.setCurrentItem(0, false)
                 adapter.setActive(0)
@@ -1377,6 +1597,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      */
     private val settingsLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
         recommender.classicsEvery = prefs.classicsEvery
+        if (skipSeenInCatalog != prefs.skipSeenEverywhere) {
+            skipSeenInCatalog = prefs.skipSeenEverywhere
+            browseStates.keys.removeAll(BrowseCatalogState.DISCOVER + "trending")
+        }
         adapter.applyDisplayPrefs()
         val interestsChanged = result.data?.getBooleanExtra("interests_changed", false) == true
         if (interestsChanged) {
@@ -1510,6 +1734,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
 
     override fun onResume() {
         super.onResume()
+        checkFollowingAccount()
         adapter.syncPlaylistFavorites(this)
         if (lastInterestRevision != history.interestRevision) {
             lastInterestRevision = history.interestRevision
@@ -1581,10 +1806,17 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
 
     override fun onSaveInstanceState(outState: Bundle) {
         outState.putBoolean("opening_internal_page", openingInternalPage)
-        if (!prefs.privateBrowsing && mode in FeedSessionStore.HOME_MODES) {
+        outState.putString("discover_mode", discoverMode)
+        if (mode == "following" && !prefs.privateBrowsing) outState.putString("feed_mode", mode)
+        else if (!prefs.privateBrowsing && mode in FeedSessionStore.HOME_MODES) {
             saveCurrentHomeSession()
             val session = if (mode in BrowseCatalogState.MODES) browseStates[mode]?.let {
                 val index = if (showingBrowseGrid) (browseGrid.layoutManager as GridLayoutManager).findFirstVisibleItemPosition().coerceAtLeast(0) else it.selectedIndex
+                if (showingBrowseGrid) {
+                    val layout = browseGrid.layoutManager
+                    val first = layout?.findViewByPosition(index)
+                    if (first != null) outState.putInt("browse_offset", layout.getDecoratedTop(first) - browseGrid.paddingTop)
+                }
                 it.snapshot(index)
             } else homeFeedSessions.restorable(mode)
             session?.takeIf { it.items.isNotEmpty() }?.let {
@@ -1614,12 +1846,14 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     }
 
     private fun showError(message: String, failure: Throwable? = null) {
+        error.setOnClickListener(null)
         startupNetworkHelp.bind(error, message, failure)
     }
 
     override fun onDestroy() {
         invalidateRequests()
         browseLikeSubscription?.close()
+        followSubscription?.close()
         dbExecutor.shutdownNow()
         if (::comments.isInitialized) comments.release()
         adapter.releaseAll(); playableGate.close(); mediaCache.close(); recommender.close()

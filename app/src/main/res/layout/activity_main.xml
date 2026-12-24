@@ -46,10 +46,8 @@
             android:textSize="16sp"
             android:textStyle="bold" />
 
-        <!-- Keep existing IDs/mappings, but present them in official Iwara order:
-             date = 最新, trending = 流行, popularity = 人气. -->
         <TextView
-            android:id="@+id/tabLatest"
+            android:id="@+id/tabFollowing"
             android:layout_width="0dp"
             android:layout_weight="1"
             android:maxLines="1"
@@ -59,7 +57,7 @@
             android:autoSizeStepGranularity="1sp"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="@string/ui_569af1a47dbd"
+            android:text="@string/following_tab"
             android:textColor="#99FFFFFF"
             android:textSize="16sp" />
 
@@ -89,7 +87,7 @@
             android:autoSizeStepGranularity="1sp"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="@string/ui_d5c8a8aff1b8"
+            android:text="@string/ui_10493d06b90f"
             android:textColor="#99FFFFFF"
             android:textSize="16sp" />
 
@@ -110,6 +108,37 @@
             android:text="⋮"
             android:textColor="#FFFFFFFF"
             android:textSize="29sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/discoverTabs"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="58dp"
+        android:orientation="horizontal"
+        android:gravity="center"
+        android:background="@color/page_surface"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/subPopular"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="96dp"
+            android:paddingHorizontal="12dp"
+            android:gravity="center"
+            android:textSize="15sp"
+            android:text="@string/ui_d5c8a8aff1b8" />
+
+        <TextView
+            android:id="@+id/tabLatest"
+            android:layout_width="wrap_content"
+            android:layout_height="match_parent"
+            android:minWidth="96dp"
+            android:paddingHorizontal="12dp"
+            android:gravity="center"
+            android:textSize="15sp"
+            android:text="@string/ui_569af1a47dbd" />
     </LinearLayout>
 
     <ProgressBar

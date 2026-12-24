@@ -57,7 +57,7 @@ class SettingsDialogController(
         panel.addView(skipSeen)
         panel.addView(skipSeenEverywhere)
         panel.addView(TextView(activity).apply {
-            text = UiText.text(R.string.ui_49c3ee9e2cf3, "三个榜单页默认照着官方顺序看，刷过的还会出现。打开后它们和推荐流一个口径：看过的不再重复露面（整页都看过时仍然照常显示，不给空页）。")
+            text = UiText.text(R.string.ui_0b26dcb23527, "开启后，最新、流行和人气会跳过已看作品，遇到整页已看时会继续查找。")
             textSize = 12f; setTextColor(UiPalette.resolve(context, 0xFF607D93.toInt())); setPadding(dp(4), dp(4), 0, dp(8))
         })
         panel.addView(TextView(activity).apply {
@@ -297,7 +297,7 @@ class SettingsDialogController(
             val feedMode = currentMode()
             val reloadFeed = (feedMode == "recommend" &&
                 (prefs.skipSeen != skipSeen.isChecked || prefs.classicsEvery != newClassics)) ||
-                (feedMode != "recommend" && prefs.skipSeenEverywhere != skipSeenEverywhere.isChecked)
+                (feedMode in BrowseCatalogState.MODES && feedMode != "following" && prefs.skipSeenEverywhere != skipSeenEverywhere.isChecked)
             prefs.classicsEvery = newClassics; onClassicsChanged(newClassics)
             prefs.skipSeen = skipSeen.isChecked; prefs.autoNext = autoNext.isChecked; prefs.autoPip = autoPip.isChecked
             prefs.skipSeenEverywhere = skipSeenEverywhere.isChecked

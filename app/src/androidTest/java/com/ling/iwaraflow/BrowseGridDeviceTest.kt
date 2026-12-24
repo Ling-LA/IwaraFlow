@@ -42,6 +42,62 @@ class BrowseGridDeviceTest {
         throw AssertionError(message)
     }
 
+    @Test fun followingCardsAreSingleColumnAndDiscoverRetainsLatest() {
+        val context = instrumentation.targetContext
+        context.getSharedPreferences(AppPrefs.FILE, 0).edit().putBoolean(PlaybackGuide.key(false), true)
+            .putBoolean(OverlayPermissionPrompt.KEY_SHOWN, true).commit()
+        val activity = instrumentation.startActivitySync(Intent(context, MainActivityV3::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivityV3
+        val sample = File(context.cacheDir, "following-preview.png")
+        Bitmap.createBitmap(800, 450, Bitmap.Config.ARGB_8888).also { bitmap ->
+            Canvas(bitmap).apply {
+                drawColor(Color.rgb(168, 207, 231))
+                drawCircle(555f, 125f, 64f, Paint().apply { color = Color.rgb(255, 215, 122) })
+                drawCircle(110f, 820f, 630f, Paint().apply { color = Color.rgb(65, 125, 141) })
+                drawCircle(680f, 1000f, 730f, Paint().apply { color = Color.rgb(37, 83, 112) })
+            }
+            sample.outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
+        }
+        try {
+            lateinit var grid: RecyclerView
+            val names = listOf("远山", "风铃", "青空", "日和", "树影", "Kumo")
+            val items = names.mapIndexed { i, author ->
+                VideoItem("post-$i", "山海之间 · 风景手记 ${i + 1}", author, emptyList(), 13 + i,
+                    authorId = "creator-$i", authorAvatarUrl = sample.toURI().toString(),
+                    thumbnailUrl = sample.toURI().toString(), createdAt = System.currentTimeMillis() - (i + 1) * 300000)
+            }
+            main {
+                invoke(activity, "invalidateRequests")
+                (field(activity, "api").get(activity) as IwaraApi).close()
+                (field(activity, "recommender").get(activity) as RecommendationEngine).close()
+                activity.findViewById<View>(R.id.tabPopular).performClick()
+                activity.findViewById<View>(R.id.tabLatest).performClick()
+                activity.findViewById<View>(R.id.tabFollowing).performClick()
+                grid = field(activity, "browseGrid").get(activity) as RecyclerView
+                assertEquals(1, (grid.layoutManager as GridLayoutManager).spanCount)
+                activity.findViewById<View>(R.id.error).visibility = View.GONE
+                activity.findViewById<View>(R.id.loading).visibility = View.GONE
+                (grid.adapter as FollowingFeedAdapter).submit(items, emptyList(), emptyMap(), true)
+            }
+            await("Following cover did not render") {
+                val post = grid.findViewHolderForAdapterPosition(1)?.itemView
+                val image = post?.findViewWithTag<android.widget.ImageView>("following_cover")
+                image?.drawable != null && image.height > 0 && activity.hasWindowFocus()
+            }
+            main {
+                assertEquals(grid.width, grid.findViewHolderForAdapterPosition(1)!!.itemView.width)
+                assertFalse((field(activity, "adapter").get(activity) as VideoAdapter).isActivePlaying())
+            }
+            ProfileUiDeviceTest().screenshot("following-feed")
+            main {
+                activity.findViewById<View>(R.id.tabPopular).performClick()
+                assertTrue(activity.findViewById<View>(R.id.tabLatest).isSelected)
+                assertEquals(2, (grid.layoutManager as GridLayoutManager).spanCount)
+            }
+        } finally { main { activity.finish() }; sample.delete() }
+    }
+
     @Test fun cardsOpenSwipePlaybackAndBackRestoresGridPosition() {
         shell("input keyevent KEYCODE_WAKEUP"); shell("wm dismiss-keyguard")
         val context = instrumentation.targetContext
@@ -132,7 +188,8 @@ class BrowseGridDeviceTest {
                 pager.getLocationOnScreen(position)
                 x = position[0] + pager.width / 2
                 startY = position[1] + pager.height * 3 / 4
-                endY = position[1] + pager.height / 4
+                // Leave more than half a page after touch slop, even when the emulator drops MOVE events.
+                endY = position[1] + pager.height / 8
                 val original = activity.window.callback
                 activity.window.callback = object : android.view.Window.Callback by original {
                     override fun dispatchTouchEvent(event: MotionEvent): Boolean {

@@ -39,10 +39,10 @@ class FeedSessionStoreTest {
     }
 
     /** 搜索、作者页、收藏这些不是顶栏的流，不留现场。 */
-    @Test fun onlyTheFourHomeFeedsAreRemembered() {
+    @Test fun onlyHomeFeedsAreRemembered() {
         val store = FeedSessionStore()
         store.save("search", session("s", 2))
         assertNull(store.restorable("search"))
-        assertEquals(setOf("recommend", "date", "trending", "popularity"), FeedSessionStore.HOME_MODES)
+        assertEquals(setOf("recommend", "date", "trending", "popularity", "following"), FeedSessionStore.HOME_MODES)
     }
 }

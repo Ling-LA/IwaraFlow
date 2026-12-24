@@ -199,7 +199,7 @@ class PromoRecordingDeviceTest {
                         session.putSecret("verified_user_id", account)
                     }
                     field(home, "mode").set(home, "recommend")
-                    invoke(home, "setBrowseSurface", false); invoke(home, "styleRecommendTab")
+                    invoke(home, "setBrowseSurface", false)
                     invoke(home, "restoreHomeSession", FeedSessionStore.Session(items, 0, 0, false))
                 }
                 // Exercise the production refresh check and our local token endpoint before

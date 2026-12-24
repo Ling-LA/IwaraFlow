@@ -1,9 +1,9 @@
 package com.ling.iwaraflow
 
 /**
- * 顶部四个流各自的「现场」：列表内容、看到第几条、翻到第几页、还能不能继续翻。
+ * 首页各个流各自的「现场」：列表内容、看到第几条、翻到第几页、还能不能继续翻。
  *
- * 在推荐 / 最新 / 流行 / 人气之间来回切时，回到原来那个流应该还在原来的位置，
+ * 在推荐 / 关注 / 流行 / 发现之间来回切时，回到原来那个流应该还在原来的位置，
  * 而不是从头重新拉一遍——刷了二十条之后切去看一眼热门，回来又从第一条开始，
  * 是很容易让人恼火的那种“小事”。
  *
@@ -36,7 +36,7 @@ class FeedSessionStore {
     fun clear() = sessions.clear()
 
     companion object {
-        /** 顶栏那四个流；只有它们保留现场，搜索、作者页、收藏这些不算。 */
-        val HOME_MODES = setOf("recommend", "date", "trending", "popularity")
+        /** 首页的各个流；只有它们保留现场，搜索、作者页、收藏这些不算。 */
+        val HOME_MODES = BrowseCatalogState.MODES + "recommend"
     }
 }

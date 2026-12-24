@@ -36,7 +36,7 @@ class BrowseCatalogStateTest {
     }
 
     @Test fun recommendationIsNotACatalogCategory() {
-        assertEquals(setOf("date", "trending", "popularity"), BrowseCatalogState.MODES)
+        assertEquals(setOf("date", "trending", "popularity", "following"), BrowseCatalogState.MODES)
         assertFalse("recommend" in BrowseCatalogState.MODES)
     }
 

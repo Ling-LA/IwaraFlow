@@ -954,6 +954,23 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
         return values
     }
 
+    /** Rank creators by distinct recent watches in the active interest profile. */
+    @Synchronized
+    internal fun recentAuthorViews(): Map<String, Int> {
+        if (appPrefs.privateBrowsing) return emptyMap()
+        val counts = mutableMapOf<String, Int>()
+        interestDatabase.rawQuery(
+            """SELECT author_id, COUNT(DISTINCT video_id) FROM (
+                SELECT author_id, video_id FROM interactions
+                WHERE action IN ('watch', 'complete') AND author_id <> '' AND $ACCOUNT_SCOPE
+                ORDER BY created_at DESC LIMIT 500
+            ) GROUP BY author_id""", arrayOf(accountId)
+        ).use { rows ->
+            while (rows.moveToNext()) counts[rows.getString(0)] = rows.getInt(1)
+        }
+        return counts
+    }
+
     @Synchronized
     fun recentHistory(limit: Int = 100): List<VideoItem> {
         val out = ArrayList<VideoItem>()

@@ -35,6 +35,27 @@ class FollowApiTest {
         CompletableFuture<Result<Unit>>().also { answer -> api.ensureUserFollowed("creator", username) { answer.complete(it) } }
     private fun CompletableFuture<Result<Unit>>.await() = get(5, TimeUnit.SECONDS)
 
+    @Test fun followingUsesTheAuthenticatedSubscriptionFeedAndActualPageSize() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setBody("""{"limit":1,"count":2,"results":[
+              {"id":"post","title":"Video","user":{"id":"a","avatar":{"id":"portrait","name":"face.png"}}}
+            ]}"""))
+            val api = api(server)
+            try {
+                val response = CompletableFuture<Result<VideoListPage>>()
+                api.getBrowsePage("following", 0, 28) { response.complete(it) }
+                val page = response.get(5, TimeUnit.SECONDS).getOrThrow()
+                assertTrue(page.hasMore == true)
+                assertTrue(page.videos.single().authorAvatarUrl.endsWith("/portrait/face.png"))
+                val request = server.takeRequest()
+                assertNotNull(request.getHeader("Authorization"))
+                assertEquals("true", request.requestUrl!!.queryParameter("subscribed"))
+                assertEquals("date", request.requestUrl!!.queryParameter("sort"))
+                assertEquals("/videos", request.requestUrl!!.encodedPath)
+            } finally { api.close() }
+        }
+    }
+
     @Test fun existingServerFollowNeedsNoWrite() {
         MockWebServer().use { server ->
             server.enqueue(profile(true))

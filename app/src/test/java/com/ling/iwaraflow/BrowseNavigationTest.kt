@@ -27,12 +27,121 @@ class BrowseNavigationTest {
             .putBoolean(OverlayPermissionPrompt.KEY_SHOWN, true).commit()
     }
 
+    @Test fun discoverRetainsItsSubpageAndGuestFollowingCannotShowAnotherCatalog() {
+        mockConstruction(IwaraApi::class.java).use {
+            mockConstruction(UpdateManager::class.java).use {
+                val controller = Robolectric.buildActivity(MainActivityV3::class.java).setup()
+                val activity = controller.get()
+                try {
+                    fun click(id: Int) = activity.findViewById<View>(id).performClick()
+                    val subpages = activity.findViewById<View>(R.id.discoverTabs)
+                    val grid = field(activity, "browseGrid").get(activity) as androidx.recyclerview.widget.RecyclerView
+                    click(R.id.tabPopular)
+                    assertEquals("popularity", field(activity, "mode").get(activity))
+                    assertEquals(View.VISIBLE, subpages.visibility)
+                    click(R.id.tabLatest)
+                    assertEquals("date", field(activity, "mode").get(activity))
+                    val refresh = field(activity, "browseRefresh").get(activity) as androidx.swiperefreshlayout.widget.SwipeRefreshLayout
+                    refresh.isRefreshing = true
+                    click(R.id.tabFollowing)
+                    assertEquals("following", field(activity, "mode").get(activity))
+                    assertFalse(refresh.isRefreshing)
+                    assertEquals(View.GONE, subpages.visibility)
+                    assertTrue(grid.adapter is FollowingFeedAdapter)
+                    assertEquals(0, grid.adapter!!.itemCount)
+                    assertEquals(View.VISIBLE, activity.findViewById<View>(R.id.error).visibility)
+                    click(R.id.tabPopular)
+                    assertEquals("date", field(activity, "mode").get(activity))
+                    assertTrue(activity.findViewById<View>(R.id.tabLatest).isSelected)
+                    assertTrue(grid.adapter is BrowseVideoAdapter)
+                    click(R.id.subPopular)
+                    assertEquals("popularity", field(activity, "mode").get(activity))
+                } finally { controller.pause().stop().destroy() }
+            }
+        }
+    }
+
+    @Test fun lateSubscriptionPageCannotLeakIntoAnotherAccountOrCategory() {
+        val prefs = AppPrefs(RuntimeEnvironment.getApplication()).apply { accountId = "viewer" }
+        val replies = mutableListOf<(Result<VideoListPage>) -> Unit>()
+        mockConstruction(IwaraApi::class.java) { api, _ ->
+            org.mockito.Mockito.`when`(api.isLoggedIn()).thenReturn(true)
+            org.mockito.Mockito.`when`(api.recentFollowing("creator")).thenReturn(null)
+            org.mockito.Mockito.`when`(api.recentFollowing("removed")).thenReturn(false)
+            org.mockito.Mockito.doAnswer { call ->
+                replies += call.getArgument<(Result<VideoListPage>) -> Unit>(3)
+                null
+            }.`when`(api).getBrowsePage(org.mockito.Mockito.eq("following") ?: "", org.mockito.Mockito.anyInt(),
+                org.mockito.Mockito.anyInt(), org.mockito.Mockito.any<(Result<VideoListPage>) -> Unit>() ?: {})
+        }.use {
+            mockConstruction(UpdateManager::class.java).use {
+                val controller = Robolectric.buildActivity(MainActivityV3::class.java).setup()
+                val activity = controller.get()
+                try {
+                    fun click(id: Int) = activity.findViewById<View>(id).performClick()
+                    val videos = listOf(VideoItem("post", "Post", "Creator", emptyList(), 0, authorId = "creator"))
+                    val removed = videos.single().copy(id = "removed-post", authorId = "removed")
+                    val result = Result.success(VideoListPage(videos + removed, 2, false))
+                    val grid = field(activity, "browseGrid").get(activity) as androidx.recyclerview.widget.RecyclerView
+                    click(R.id.tabFollowing)
+                    click(R.id.tabTrending)
+                    replies.first()(result)
+                    assertEquals(0, grid.adapter!!.itemCount)
+                    click(R.id.tabFollowing)
+                    replies.last()(result)
+                    assertEquals(2, grid.adapter!!.itemCount)
+                    assertTrue(videos.single().authorFollowing)
+                    invoke(activity, "openBrowseVideo", 0)
+                    activity.onBackPressedDispatcher.onBackPressed()
+                    assertTrue(field(activity, "showingBrowseGrid").getBoolean(activity))
+                    assertEquals(2, grid.adapter!!.itemCount)
+                    prefs.accountId = "new-viewer"
+                    invoke(activity, "checkFollowingAccount")
+                    assertEquals(1, grid.adapter!!.itemCount)
+                    replies[1](result)
+                    assertEquals(1, grid.adapter!!.itemCount)
+                } finally { controller.pause().stop().destroy() }
+            }
+        }
+    }
+
+    @Test fun fullySeenPageAdvancesWithoutShowingWatchedCardsOrSkippingTheNextPage() {
+        val app = RuntimeEnvironment.getApplication()
+        AppPrefs(app).skipSeenEverywhere = true
+        HistoryStore(app).use { it.markSeen("seen") }
+        val requests = mutableListOf<Int>()
+        mockConstruction(IwaraApi::class.java) { api, _ ->
+            org.mockito.Mockito.doAnswer { call ->
+                val page = call.getArgument<Int>(1)
+                requests += page
+                val item = VideoItem(if (page == 0) "seen" else "new", "Post", "Creator", emptyList(), 1)
+                call.getArgument<(Result<VideoListPage>) -> Unit>(3)(Result.success(VideoListPage(listOf(item), 2, page == 0)))
+                null
+            }.`when`(api).getBrowsePage(org.mockito.Mockito.eq("popularity") ?: "", org.mockito.Mockito.anyInt(),
+                org.mockito.Mockito.anyInt(), org.mockito.Mockito.any<(Result<VideoListPage>) -> Unit>() ?: {})
+        }.use {
+            mockConstruction(UpdateManager::class.java).use {
+                val controller = Robolectric.buildActivity(MainActivityV3::class.java).setup()
+                val activity = controller.get()
+                try {
+                    activity.findViewById<View>(R.id.tabPopular).performClick()
+                    assertEquals(listOf(0, 1), requests)
+                    @Suppress("UNCHECKED_CAST")
+                    val states = field(activity, "browseStates").get(activity) as Map<String, BrowseCatalogState>
+                    assertEquals(listOf("new"), states.getValue("popularity").items.map { it.id })
+                    assertFalse(states.getValue("popularity").canLoadMore)
+                } finally { controller.pause().stop().destroy() }
+            }
+        }
+    }
+
     @Test fun categoryOpensAsCardsAndReturningFromSettingsDoesNotAutoplay() {
         mockConstruction(IwaraApi::class.java).use {
             mockConstruction(UpdateManager::class.java).use {
                 val controller = Robolectric.buildActivity(MainActivityV3::class.java).setup()
                 val activity = controller.get()
                 try {
+                    activity.findViewById<View>(R.id.tabPopular).performClick()
                     activity.findViewById<View>(R.id.tabLatest).performClick()
                     assertTrue(field(activity, "showingBrowseGrid").getBoolean(activity))
                     assertEquals(View.GONE, activity.findViewById<View>(R.id.pager).visibility)
@@ -108,6 +217,7 @@ class BrowseNavigationTest {
                 val controller = Robolectric.buildActivity(MainActivityV3::class.java).setup()
                 val activity = controller.get()
                 try {
+                    activity.findViewById<View>(R.id.tabPopular).performClick()
                     activity.findViewById<View>(R.id.tabLatest).performClick()
                     val requestSerial = field(activity, "requestSerial")
                     val beforeGuide = requestSerial.getInt(activity)

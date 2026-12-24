@@ -209,7 +209,20 @@ class BrowseGridDeviceTest {
                     override fun onPageScrollStateChanged(state: Int) { scrollStates += state }
                 })
             }
-            val swipeOutput = shell("input touchscreen swipe $x $startY $x $endY 220").decodeToString()
+            // Shell swipes can coalesce an entire first drag into the intercepting MOVE.
+            // Deliver the touch path synchronously so ViewPager receives the remaining distance.
+            val down = SystemClock.uptimeMillis()
+            fun send(action: Int, y: Float) {
+                val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action, x.toFloat(), y, 0)
+                event.source = android.view.InputDevice.SOURCE_TOUCHSCREEN
+                try { instrumentation.sendPointerSync(event) } finally { event.recycle() }
+            }
+            send(MotionEvent.ACTION_DOWN, startY.toFloat())
+            for (step in 1..32) {
+                SystemClock.sleep(6)
+                send(MotionEvent.ACTION_MOVE, startY + (endY - startY) * step / 32f)
+            }
+            send(MotionEvent.ACTION_UP, endY.toFloat())
             try {
                 await("Vertical swipe did not select the next category video") { pager.currentItem == 9 }
             } catch (failure: AssertionError) {
@@ -220,7 +233,7 @@ class BrowseGridDeviceTest {
                     state = "index=${pager.currentItem}, count=${pager.adapter?.itemCount}, input=${pager.isUserInputEnabled}, " +
                         "orientation=${pager.orientation}, canScroll=${recycler.canScrollVertically(1)}, scroll=${pager.scrollState}, focus=${activity.hasWindowFocus()}, " +
                         "display=${pager.display?.displayId}, bounds=${position.toList()}/${pager.width}×${pager.height}, " +
-                        "swipe=$x,$startY->$x,$endY, output=$swipeOutput, window=$windowTouches, recycler=$recyclerTouches, scrollStates=$scrollStates"
+                        "swipe=$x,$startY->$x,$endY, window=$windowTouches, recycler=$recyclerTouches, scrollStates=$scrollStates"
                 }
                 throw AssertionError("${failure.message}: $state", failure)
             }

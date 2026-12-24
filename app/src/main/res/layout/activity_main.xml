@@ -121,24 +121,24 @@
         android:visibility="gone">
 
         <TextView
-            android:id="@+id/subPopular"
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:minWidth="96dp"
-            android:paddingHorizontal="12dp"
-            android:gravity="center"
-            android:textSize="15sp"
-            android:text="@string/ui_d5c8a8aff1b8" />
-
-        <TextView
             android:id="@+id/tabLatest"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
+            android:layout_weight="1"
             android:layout_height="match_parent"
-            android:minWidth="96dp"
             android:paddingHorizontal="12dp"
             android:gravity="center"
             android:textSize="15sp"
             android:text="@string/ui_569af1a47dbd" />
+
+        <TextView
+            android:id="@+id/subPopular"
+            android:layout_width="0dp"
+            android:layout_weight="1"
+            android:layout_height="match_parent"
+            android:paddingHorizontal="12dp"
+            android:gravity="center"
+            android:textSize="15sp"
+            android:text="@string/ui_d5c8a8aff1b8" />
     </LinearLayout>
 
     <ProgressBar

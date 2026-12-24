@@ -47,6 +47,8 @@ class MediaPreloadCache(context: Context) {
         @Volatile var cancelled = false
         @Volatile var progress = Progress()
         @Volatile var primary = true
+        @Volatile var retryAt = Long.MAX_VALUE
+        var retryDelayMs = 2_000L
     }
     private val jobs = java.util.concurrent.ConcurrentHashMap<String, Job>()
 
@@ -79,9 +81,21 @@ class MediaPreloadCache(context: Context) {
     fun prefetchFull(url: String, primary: Boolean = true) {
         if (MediaCacheIdentity.isCacheOnly(url)) return
         if (closed || !url.startsWith("https://") || !hasDiskRoom() || (NetworkProfile.isMetered(appContext) && !budget.allowed())) return
-        jobs[url]?.let { it.primary = primary; return }
-        val job = Job().apply { this.primary = primary }
-        if (jobs.putIfAbsent(url, job) != null) return
+        val previous = jobs[url]
+        if (previous != null) {
+            previous.primary = primary
+            if (android.os.SystemClock.elapsedRealtime() < previous.retryAt) return
+        }
+        val job = Job().apply {
+            this.primary = primary
+            if (previous != null) {
+                progress = previous.progress
+                retryDelayMs = (previous.retryDelayMs * 2).coerceAtMost(30_000L)
+            }
+        }
+        if (previous == null) {
+            if (jobs.putIfAbsent(url, job) != null) return
+        } else if (!jobs.replace(url, previous, job)) return
         initExecutor.execute prepare@{
         if (closed || job.cancelled || desiredUrls?.contains(url) == false) { jobs.remove(url, job); return@prepare }
         val state = runCatching { shared }.getOrElse { jobs.remove(url, job); return@prepare }
@@ -132,7 +146,9 @@ class MediaPreloadCache(context: Context) {
             } catch (_: BudgetReached) {
                 // Retain the stopped job until the video changes; do not retry every second.
             } catch (_: Exception) {
-                jobs.remove(url, job) // Allow retry after a transient network failure.
+                // The idle timer runs every second. Keep partial data and back off until
+                // this transfer succeeds or the user leaves the video.
+                if (!closed && !job.cancelled) job.retryAt = android.os.SystemClock.elapsedRealtime() + job.retryDelayMs
             } finally {
                 // Cancellation/budget stops also commit the last partial fragment on close.
                 // Report those persisted bytes instead of the previous progress callback.

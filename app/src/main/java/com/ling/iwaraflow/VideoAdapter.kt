@@ -167,7 +167,7 @@ class VideoAdapter(
             holders.toList().forEach { if (it.bindingAdapterPosition == position) it.restartDanmaku() }
         }
         activePosition = position
-        onUpcomingChanged?.invoke(items.drop(position + 1).take(2))
+        onUpcomingChanged?.invoke(upcomingAfter(position))
         if (!playbackEnabled) return
         claimPlaybackOwnership(this)
         holders.toList().forEach { holder ->
@@ -313,6 +313,11 @@ class VideoAdapter(
 
     val isFullscreen: Boolean get() = fullscreenMode
 
+    private fun upcomingAfter(position: Int): List<VideoItem> {
+        val start = (position + 1).coerceIn(0, items.size)
+        return items.subList(start, minOf(items.size, start + 2)).toList()
+    }
+
     private fun cancelIdlePreload() {
         preloadTask?.let { preloadHandler.removeCallbacks(it) }
         preloadTask = null
@@ -324,21 +329,27 @@ class VideoAdapter(
         if (!playbackEnabled || guideVisible || released || position !in items.indices) return
         val task = object : Runnable {
             override fun run() {
-                if (!playbackEnabled || guideVisible || released || position != activePosition) return
+                if (!playbackEnabled || guideVisible || released || position != activePosition || preloadTask !== this) return
                 val current = items.getOrNull(position) ?: return
-                for (item in items.drop(position).take(3)) mediaCache.registerSources(item.id, item.sources.orEmpty())
+                for (item in items.subList(position, minOf(items.size, position + 3))) mediaCache.registerSources(item.id, item.sources.orEmpty())
                 val currentUrl = current.streamUrl
                 val allowed = linkedSetOf<String>()
                 if (currentUrl != null) {
                     allowed += currentUrl
                 }
                 val holder = holders.firstOrNull { it.bindingAdapterPosition == position }
+                if (holder?.needsPlaybackBandwidth() == true) {
+                    mediaCache.keepPreloads(allowed)
+                    preloadHandler.postDelayed(this, 1000L)
+                    return
+                }
                 val progress = mediaCache.progress(currentUrl)
                 val stable = holder?.readyForIdlePreload() == true &&
                     (prefs.preloadOnMetered || !NetworkProfile.isMetered(itemContext ?: return)) &&
                     holder.hasPreloadHeadroom(progress, mediaCache.measuredBytesPerSecond())
                 val nextUrl = items.getOrNull(position + 1)?.streamUrl
-                val ahead = PreloadPolicy.ahead(prefs.preloadNext, stable, progress.fraction, mediaCache.progress(nextUrl).fraction)
+                val desired = PreloadPolicy.ahead(prefs.preloadNext, stable, progress.fraction, mediaCache.progress(nextUrl).fraction)
+                val ahead = if (desired > 1 && holder != null) minOf(desired, NetworkProfile.prefetchCount(holder.context())) else desired
                 for (offset in 1..ahead) {
                     val item = items.getOrNull(position + offset) ?: continue
                     val url = item.streamUrl
@@ -363,7 +374,7 @@ class VideoAdapter(
                         mediaCache.prefetchFull(it, primary = progress.fraction >= 1.0 && offset == 1)
                     }
                 }
-                onUpcomingChanged?.invoke(items.drop(position + 1).take(2))
+                onUpcomingChanged?.invoke(upcomingAfter(position))
                 preloadHandler.postDelayed(this, 1000L)
             }
         }
@@ -518,6 +529,7 @@ class VideoAdapter(
         private var likeBusy = false
         private var reactionFollowBusy = false
         private var recoveryAttempts = 0
+        private val networkRetry = NetworkRetry()
         private val tapHandler = Handler(Looper.getMainLooper())
         private val watchdogHandler = Handler(Looper.getMainLooper())
         private var lastWatchdogPosition = -1L
@@ -1065,7 +1077,10 @@ class VideoAdapter(
                                 (cause?.let { "（${it.javaClass.simpleName}: ${it.message?.take(120)}）" } ?: "") +
                                 " 源=${item.streamUrl?.substringBefore(':')?.take(12) ?: "无"}"
                         )
-                        if (active && bound?.id == item.id) refreshSourceAfterError(item, error.errorCodeName)
+                        if (active && generation == bindGeneration && bound === item) {
+                            cancelIdlePreload()
+                            refreshSourceAfterError(item, error.errorCodeName)
+                        }
                     }
 
                     override fun onVideoSizeChanged(videoSize: androidx.media3.common.VideoSize) {
@@ -1080,12 +1095,20 @@ class VideoAdapter(
                     }
 
                     override fun onPlaybackStateChanged(playbackState: Int) {
-                        if (playbackState == Player.STATE_READY) sourceRetry.visibility = View.GONE
+                        if (released || generation != bindGeneration || bound !== item) return
+                        if (playbackState == Player.STATE_READY) {
+                            sourceRetry.visibility = View.GONE
+                            networkRetry.close()
+                        }
                         if (playbackState == Player.STATE_ENDED) networkHint.reset()
                         else networkHint.networkStable(playbackState == Player.STATE_READY)
                         if (playbackState == Player.STATE_BUFFERING) {
                             if (bufferingSince == 0L) bufferingSince = android.os.SystemClock.elapsedRealtime()
                             stableSince = 0L
+                            if (active) {
+                                cancelIdlePreload()
+                                mediaCache.keepPreloads(setOfNotNull(item.streamUrl))
+                            }
                         } else if (playbackState == Player.STATE_READY) {
                             bufferingSince = 0L
                             if (stableSince == 0L) stableSince = android.os.SystemClock.elapsedRealtime()
@@ -1130,7 +1153,7 @@ class VideoAdapter(
                         prepareChosenSource(item, sources, preservePosition = false)
                     }.onFailure {
                         NavigationDiagnostics.note(itemView.context, UiText.text(R.string.ui_b2050c2b1837, "当前视频播放源解析失败：%1\$s", it.javaClass.simpleName))
-                        showPlaybackRetry()
+                        retryWhenConnected(item, it)
                     }
                 }
             }
@@ -1161,7 +1184,6 @@ class VideoAdapter(
             if (guideVisible) resumeAfterGuide = shouldPlay
             p.playWhenReady = active && shouldPlay && !guideVisible
             if (active && shouldPlay && !guideVisible) p.play()
-            scheduleIdlePreload(activePosition)
         }
 
         fun setActive(enabled: Boolean) {
@@ -1211,6 +1233,7 @@ class VideoAdapter(
             tapHandler.removeCallbacks(holdToSpeed)
             stopSpeedBoost()
             stopWatchdog()
+            networkRetry.close()
             sourceRequest?.close(); sourceRequest = null
             cancelQualityRequest()
             // An idle player with a cancelled source request cannot resume by play() alone.
@@ -1313,6 +1336,12 @@ class VideoAdapter(
 
         fun videoAspect(): Float? = aspect.takeIf { it > 0f }
 
+        fun needsPlaybackBandwidth(): Boolean {
+            val p = player ?: return true
+            return p.playbackState != Player.STATE_READY ||
+                (p.bufferedPercentage < 95 && p.bufferedPosition - p.currentPosition < 4_000L)
+        }
+
         fun readyForIdlePreload(): Boolean {
             val p = player ?: return false
             return active && p.isPlaying && p.playbackState == Player.STATE_READY && stableSince > 0 &&
@@ -1371,6 +1400,9 @@ class VideoAdapter(
                 if (!active || p == null) return
                 loadDanmaku()
                 val position = p.currentPosition
+                if (p.isPlaying && stableSince > 0 && android.os.SystemClock.elapsedRealtime() - stableSince >= 15_000L) {
+                    recoveryAttempts = 0
+                }
                 pauseSeekBar.cachedFraction = mediaCache.progress(bound?.streamUrl).fraction
                 if (p.playWhenReady && bufferingSince > 0 && android.os.SystemClock.elapsedRealtime() - bufferingSince > 5000) {
                     offerLowerQuality()
@@ -1429,6 +1461,7 @@ class VideoAdapter(
          */
         private fun refreshSourceAfterError(item: VideoItem, reason: String) {
             val p = player ?: return
+            networkRetry.close()
             val position = (if (p.mediaItemCount == 0) item.resumePositionMs else p.currentPosition).coerceAtLeast(0L)
             item.resumePositionMs = position
             if (recoveryAttempts >= MAX_ERROR_RECOVERIES) {
@@ -1456,9 +1489,21 @@ class VideoAdapter(
                         prepareChosenSource(item, sources, preservePosition = false)
                     }.onFailure {
                         NavigationDiagnostics.note(itemView.context, UiText.text(R.string.ui_951aa19692a1, "当前视频播放源刷新失败：%1\$s", it.javaClass.simpleName))
-                        showPlaybackRetry()
+                        retryWhenConnected(item, it)
                     }
                 }
+            }
+        }
+
+        private fun retryWhenConnected(item: VideoItem, error: Throwable) {
+            showPlaybackRetry()
+            if (!item.resumePlayWhenReady) return
+            val token = generation
+            networkRetry.await(itemView.context, error) {
+                if (!active || released || !playbackEnabled || token != generation || bound !== item ||
+                    !item.resumePlayWhenReady || sourceRequest != null) return@await
+                recoveryAttempts = 0
+                refreshSourceAfterError(item, "network restored")
             }
         }
 
@@ -1692,6 +1737,7 @@ class VideoAdapter(
         }
 
         private fun releasePlayerOnly() {
+            networkRetry.close()
             sourceRequest?.close(); sourceRequest = null
             cancelQualityRequest()
             sourceRetry.visibility = View.GONE

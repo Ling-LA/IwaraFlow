@@ -74,6 +74,43 @@ class MediaPreloadCacheTest {
             cache.prefetchFull(url); assertEquals(requests, opens.get())
         } finally { cache.close() }
     }
+    @Test fun transientPreloadFailureBacksOffAndLeavingTheVideoClearsTheDelay() {
+        val cache = MediaPreloadCache(RuntimeEnvironment.getApplication())
+        val attempts = AtomicInteger()
+        val url = "https://cache.test/backoff-" + System.nanoTime()
+        setUpstream(cache) {
+            object : DataSource by ByteArrayDataSource(byteArrayOf(1)) {
+                override fun open(dataSpec: DataSpec): Long {
+                    attempts.incrementAndGet()
+                    throw java.net.SocketTimeoutException("fixture")
+                }
+            }
+        }
+        val jobs = field(cache, "jobs").get(cache) as Map<*, *>
+        fun waitForFailure(count: Int) = waitFor {
+            val job = jobs[url]
+            attempts.get() == count && job != null && field(job, "retryAt").getLong(job) != Long.MAX_VALUE
+        }
+        try {
+            cache.keepPreloads(setOf(url))
+            cache.prefetchFull(url)
+            waitForFailure(1)
+            val failed = jobs[url]
+            cache.prefetchFull(url)
+            assertSame(failed, jobs[url])
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(2))
+            cache.prefetchFull(url)
+            waitForFailure(2)
+            val second = jobs[url]!!
+            assertEquals(4_000L, field(second, "retryDelayMs").getLong(second))
+            cache.keepPreloads(emptySet())
+            cache.keepPreloads(setOf(url))
+            cache.prefetchFull(url)
+            waitForFailure(3)
+            assertEquals(2_000L, field(jobs[url]!!, "retryDelayMs").getLong(jobs[url]))
+        } finally { cache.close() }
+    }
+
     @Test fun cancellingLookaheadKeepsCurrentTransferRunningAndAllowsLookaheadToRestart() {
         val cache = MediaPreloadCache(RuntimeEnvironment.getApplication())
         val opens = AtomicInteger(); val bytes = ByteArray(2*1024*1024) { 42 }

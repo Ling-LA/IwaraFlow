@@ -39,6 +39,16 @@ class BrowseNavigationTest {
                     click(R.id.tabPopular)
                     assertEquals("popularity", field(activity, "mode").get(activity))
                     assertEquals(View.VISIBLE, subpages.visibility)
+                    for (width in listOf(320, 667, 1080)) {
+                        subpages.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                            View.MeasureSpec.makeMeasureSpec(96, View.MeasureSpec.EXACTLY))
+                        subpages.layout(0, 0, width, 96)
+                        val popular = activity.findViewById<View>(R.id.subPopular)
+                        val latest = activity.findViewById<View>(R.id.tabLatest)
+                        assertEquals(width * 0.25f, latest.x + latest.width / 2f, 1f)
+                        assertEquals(width * 0.75f, popular.x + popular.width / 2f, 1f)
+                        assertEquals(latest.right, popular.left)
+                    }
                     click(R.id.tabLatest)
                     assertEquals("date", field(activity, "mode").get(activity))
                     val refresh = field(activity, "browseRefresh").get(activity) as androidx.swiperefreshlayout.widget.SwipeRefreshLayout

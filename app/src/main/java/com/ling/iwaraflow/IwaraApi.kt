@@ -44,6 +44,38 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         })
         .build()
 
+    // Share the connection pool and dispatcher. Only a user-visible, read-only request
+    // gets this shorter timeout and a single retry of the failed step.
+    private val foregroundReads = client.newBuilder()
+        .connectTimeout(5, TimeUnit.SECONDS)
+        .readTimeout(8, TimeUnit.SECONDS)
+        .callTimeout(10, TimeUnit.SECONDS)
+        .build()
+
+    private inline fun <T> readResponse(request: Request, consume: (Response, String) -> T): T {
+        val scope = RequestCancellation.current.get()
+        val foreground = scope != null && requestPriority.get() != null && request.method == "GET"
+        val transport = if (foreground) foregroundReads else client
+        val revision = SecureSessionStore.accountRevision
+        val epoch = requestEpoch.get()
+        for (attempt in 0..1) {
+            if (closed || scope?.cancelled == true || epoch != requestEpoch.get() ||
+                revision != SecureSessionStore.accountRevision) throw java.io.InterruptedIOException("请求已取消")
+            val call = transport.newCall(request)
+            try {
+                call.execute().use { response ->
+                    val raw = response.body?.string().orEmpty()
+                    val temporary = response.code in RETRYABLE_HTTP && response.header("Retry-After") == null
+                    if (!foreground || attempt > 0 || !temporary) return consume(response, raw)
+                }
+            } catch (error: IOException) {
+                if (!foreground || attempt > 0 || !isTransportFailure(error)) throw error
+            }
+            if (scope?.waitForRetry(300L) != true) throw java.io.InterruptedIOException("请求已取消")
+        }
+        error("Unreachable retry state")
+    }
+
     init {
         // Keystore 解锁和加密 SharedPreferences 的第一次打开都比较慢，
         // 放到后台线程和界面初始化并行，冷启动主线程不再等它。
@@ -199,12 +231,20 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         enqueue(callback) { runCatching { getVideosBlocking(sort, page, limit) } }
     }
 
-    internal fun getBrowsePage(mode: String, page: Int, limit: Int, callback: (Result<VideoListPage>) -> Unit) {
-        enqueue(callback) { runCatching {
-            require(mode in BrowseCatalogState.MODES)
-            if (mode == "following") getSubscribedVideoPageBlocking(page, limit)
-            else getVideoListPageBlocking(mode, page, limit)
-        } }
+    internal fun getBrowsePage(mode: String, page: Int, limit: Int, callback: (Result<VideoListPage>) -> Unit): java.io.Closeable {
+        val scope = RequestCancellation()
+        enqueue<Result<VideoListPage>>({ if (!scope.cancelled) callback(it) }) {
+            requestPriority.set(RequestScheduler.Priority.INTERACTIVE)
+            try {
+                scope.run { runCatching {
+                    require(mode in BrowseCatalogState.MODES)
+                    if (scope.cancelled) throw java.io.InterruptedIOException()
+                    if (mode == "following") getSubscribedVideoPageBlocking(page, limit)
+                    else getVideoListPageBlocking(mode, page, limit)
+                } }
+            } finally { requestPriority.remove() }
+        }
+        return java.io.Closeable { scope.cancel() }
     }
 
     fun getVideosBlocking(sort: String, page: Int = 0, limit: Int = 24): List<VideoItem> =
@@ -846,8 +886,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         val key = "${fileId}_${expires}_mSvL05GfEmeEmsEYfGCnVpEjYgTJraJN"
         val sha = MessageDigest.getInstance("SHA-1").digest(key.toByteArray()).joinToString("") { "%02x".format(it) }
         val request = baseRequest(fileUrl).header("X-Version", sha).get().build()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
+        return readResponse(request) { response, raw ->
             if (!response.isSuccessful) throw IOException("视频源 HTTP ${response.code}")
             val arr = JSONArray(raw)
             val out = ArrayList<VideoSource>()
@@ -862,7 +901,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
                 out += VideoSource(name, normalized, score)
             }
             if (out.isEmpty()) throw IOException("服务器未返回可播放视频源")
-            return out.distinctBy { it.url }.sortedByDescending { it.score }
+            out.distinctBy { it.url }.sortedByDescending { it.score }
         }
     }
 
@@ -874,15 +913,14 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         val snapshot = likeStates.snapshot()
         val request = baseRequest(url, authenticated = shouldAuthenticate).get().build()
         likeRead.remove()
-        client.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
+        return readResponse(request) { response, raw ->
             if (!response.isSuccessful) {
                 if (response.code == 401 && (optionalAuth || requireAuth)) session.accessToken = null
                 throw ApiHttpException(response.code, extractMessage(raw, "HTTP ${response.code}"))
             }
             likeRead.set(LikeRead(snapshot, request.header("Authorization") != null,
                 request.url.encodedPath.matches(Regex(".*/video/[^/]+"))))
-            return JSONObject(raw)
+            JSONObject(raw)
         }
     }
 
@@ -1026,6 +1064,12 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
 
         /** Preserve HTTP-vs-transport classification even when an error body omits its status. */
         internal fun isHttpFailure(error: Throwable): Boolean = error is ApiHttpException
+
+        private val RETRYABLE_HTTP = setOf(408, 502, 503, 504)
+        internal fun isTransportFailure(error: Throwable): Boolean =
+            error is java.util.concurrent.TimeoutException || error is java.net.SocketTimeoutException || error is java.net.SocketException ||
+                error is java.net.UnknownHostException || error is java.io.EOFException ||
+                error is java.io.InterruptedIOException && error.message == "timeout"
 
         /** Iwara 列表接口的服务端上限，请求更大的 limit 也只会返回这么多。 */
         const val MAX_PAGE_LIMIT = 50

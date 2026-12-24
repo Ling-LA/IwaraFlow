@@ -18,6 +18,67 @@ import java.util.concurrent.atomic.AtomicBoolean
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
 class PlaybackSourceCancellationTest {
+    @Test fun transientSourceFailureRetriesOnlyTheFailedRead() {
+        MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse().setBody("""{"id":"retry","fileUrl":"${server.url("/source/retry?expires=123")}"}"""))
+            server.enqueue(MockResponse().setResponseCode(502))
+            server.enqueue(MockResponse().setBody("""[{"name":"720","src":{"view":"https://media.example.test/video.mp4"}}]"""))
+            val api = IwaraApi(RuntimeEnvironment.getApplication(), server.url("/").toString().trimEnd('/'))
+            try {
+                val result = java.util.concurrent.CompletableFuture<Result<List<VideoSource>>>()
+                api.resolveSources("retry") { result.complete(it) }
+                assertEquals("720", result.get(5, TimeUnit.SECONDS).getOrThrow().single().name)
+                assertEquals(listOf("/video/retry", "/source/retry?expires=123", "/source/retry?expires=123"),
+                    List(3) { server.takeRequest(1, TimeUnit.SECONDS)?.path })
+            } finally { api.close() }
+        }
+    }
+
+    @Test fun browseRetriesOnceButRespectsPermissionAndServerBackoff() {
+        MockWebServer().use { server ->
+            server.start()
+            val api = IwaraApi(RuntimeEnvironment.getApplication(), server.url("/").toString().trimEnd('/'))
+            fun requestPage(): Result<VideoListPage> {
+                val result = java.util.concurrent.CompletableFuture<Result<VideoListPage>>()
+                api.getBrowsePage("date", 0, 28) { result.complete(it) }
+                return result.get(5, TimeUnit.SECONDS)
+            }
+            try {
+                server.enqueue(MockResponse().setResponseCode(504))
+                server.enqueue(MockResponse().setBody("""{"results":[{"id":"ok"}]}"""))
+                assertEquals("ok", requestPage().getOrThrow().videos.single().id)
+                server.enqueue(MockResponse().setResponseCode(403))
+                assertTrue(requestPage().isFailure)
+                server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "90"))
+                assertTrue(requestPage().isFailure)
+                server.enqueue(MockResponse().setResponseCode(502))
+                server.enqueue(MockResponse().setResponseCode(502))
+                assertTrue(requestPage().isFailure)
+                assertEquals(6, server.requestCount)
+            } finally { api.close() }
+        }
+    }
+
+    @Test fun cancellingABrowsePageReleasesItsSocketAndSuppressesTheOldResult() {
+        MockWebServer().use { server ->
+            server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
+            server.enqueue(MockResponse().setBody("""{"results":[{"id":"latest"}]}"""))
+            val api = IwaraApi(RuntimeEnvironment.getApplication(), server.url("/").toString().trimEnd('/'))
+            val stale = AtomicBoolean(false)
+            try {
+                val old = api.getBrowsePage("trending", 0, 28) { stale.set(true) }
+                assertNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+                old.close()
+                val result = java.util.concurrent.CompletableFuture<Result<VideoListPage>>()
+                api.getBrowsePage("date", 0, 28) { result.complete(it) }
+                assertEquals("latest", result.get(3, TimeUnit.SECONDS).getOrThrow().videos.single().id)
+                assertFalse(stale.get())
+                assertEquals(2, server.requestCount)
+            } finally { api.close() }
+        }
+    }
+
     @Test fun swipingCancelsOldSocketsAndSkipsObsoleteQueuedSources() {
         MockWebServer().use { server ->
             val occupied = CountDownLatch(2)

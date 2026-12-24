@@ -107,7 +107,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     private var loadingMore = false
     private var pendingAdvanceAfterLoad = false
     private var pagingEnabled = true
-    private var requestSerial = 0
+    @Volatile private var requestSerial = 0
+    private var browseRequest: java.io.Closeable? = null
+    private val feedRetry = NetworkRetry()
+    private var retryOnResume: (() -> Unit)? = null
     private var awaitingFullFeed = false
     private var launchUpdateChecked = false
     private var openingInternalPage = false
@@ -592,7 +595,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                     setTextColor(getColor(if (isSelected) R.color.page_accent else R.color.page_secondary))
                     background = if (isSelected) android.graphics.drawable.LayerDrawable(arrayOf(
                         android.graphics.drawable.ColorDrawable(getColor(R.color.page_accent))
-                    )).apply { setLayerHeight(0, dp(3)); setLayerGravity(0, android.view.Gravity.BOTTOM or android.view.Gravity.FILL_HORIZONTAL) }
+                    )).apply {
+                        setLayerSize(0, dp(96), dp(3))
+                        setLayerGravity(0, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL)
+                    }
                     else null
                 }
             }
@@ -700,12 +706,14 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         val scope = followingScope
         val serial = requestSerial
         val page = if (reset) 0 else state.page + 1
+        feedRetry.close()
+        retryOnResume = null
         browseContinue.visibility = View.GONE
         val filterSeen = !following && prefs.skipSeenEverywhere
         loadingMore = true
         error.visibility = View.GONE
         if (state.items.isEmpty()) loading.visibility = View.VISIBLE
-        api.getBrowsePage(requestedMode, page, pageSize) { result ->
+        browseRequest = api.getBrowsePage(requestedMode, page, pageSize) { result ->
             val prepared = result.mapCatching { batch ->
                 val raw = batch.videos
                 val statuses = if (raw.isNotEmpty()) history.loadStatuses(raw.map { it.id }) else null
@@ -721,6 +729,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             }
             runOnUiThread {
                 if (isFinishing || isDestroyed || serial != requestSerial || requestedMode != mode) return@runOnUiThread
+                browseRequest = null
                 loadingMore = false
                 loading.visibility = View.GONE
                 browseRefresh.isRefreshing = false
@@ -766,6 +775,9 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                     window.decorView.postDelayed({ runLaunchUpdateCheck() }, 1500L)
                 }.onFailure { failure ->
                     val message = IwaraApi.explainError(failure)
+                    retryWhenConnected(failure) {
+                        if (showingBrowseGrid || !reset) loadBrowsePage(reset)
+                    }
                     if (state.items.isEmpty()) {
                         showError(UiText.text(R.string.ui_5ad7083c198a, "视频列表加载失败\n%1\$s\n下拉刷新重试", message), failure)
                         if (!error.linksClickable) error.setOnClickListener { loadBrowsePage(reset = state.page < 0) }
@@ -931,6 +943,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
 
         if (mode == "recommend" && currentPage == 0) {
             recommender.load(prefs.skipSeen) { result ->
+                if (requestId != requestSerial) return@load
                 result.onSuccess { raw ->
                     note("推荐候选 ${raw.size} 条（抽页 ${recommender.sampledPages.joinToString(",")}）" +
                         recommender.recallNote.takeIf { it.isNotBlank() }?.let { " 召回：$it" }.orEmpty())
@@ -954,6 +967,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                         awaitingFullFeed = false
                         loadingMore = false
                         loading.visibility = View.GONE
+                        retryWhenConnected(it) { loadFeed(reset = true) }
                         note(UiText.text(R.string.ui_564889cbb195, "推荐加载失败：%1\$s", it.message?.take(120)))
                         showError(NetworkProxy.explain(it.message) ?: UiText.text(R.string.ui_befad4bc91a2, "推荐加载失败\n%1\$s", it.message), it)
                     }
@@ -968,19 +982,20 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         val callback: (Result<List<VideoItem>>) -> Unit = { result ->
             result.onSuccess { official ->
                 prepareOfficialCandidates(official) { raw ->
-                playableGate.filterPlayable(raw, prefs.defaultQuality, maxItems = pageSize, maxCandidates = candidateWindow, onFirstBatch = head) { playable ->
-                    runOnUiThread {
-                        if (requestId != requestSerial) return@runOnUiThread
-                        loadingMore = false
-                        noteGateResult("$mode 第 $currentPage 页", raw.take(candidateWindow), playable)
-                        if (reset) showFeedReset(requestId, playable, emptyMessage, raw.take(candidateWindow))
-                        else {
-                            loading.visibility = View.GONE
-                            appendFeed(decorate(playable))
-                            if (adapter.itemCount == 0) showError(emptyMessage)
+                    if (requestId != requestSerial) return@prepareOfficialCandidates
+                    playableGate.filterPlayable(raw, prefs.defaultQuality, maxItems = pageSize, maxCandidates = candidateWindow, onFirstBatch = head) { playable ->
+                        runOnUiThread {
+                            if (requestId != requestSerial) return@runOnUiThread
+                            loadingMore = false
+                            noteGateResult("$mode 第 $currentPage 页", raw.take(candidateWindow), playable)
+                            if (reset) showFeedReset(requestId, playable, emptyMessage, raw.take(candidateWindow))
+                            else {
+                                loading.visibility = View.GONE
+                                appendFeed(decorate(playable))
+                                if (adapter.itemCount == 0) showError(emptyMessage)
+                            }
                         }
                     }
-                }
                 }
             }.onFailure {
                 runOnUiThread {
@@ -1123,6 +1138,12 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      */
     private fun invalidateRequests() {
         requestSerial++
+        feedRetry.close()
+        retryOnResume = null
+        browseRequest?.close()
+        browseRequest = null
+        if (::playableGate.isInitialized) playableGate.cancelPending()
+        if (::recommender.isInitialized) recommender.cancelPending()
         pendingAdvanceAfterLoad = false
         if (::browseRefresh.isInitialized) browseRefresh.isRefreshing = false
         awaitingFullFeed = false
@@ -1770,6 +1791,9 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             }
         }
         if (openingInternalPage || isFinishing) return
+        val retry = retryOnResume
+        retryOnResume = null
+        if (pendingVideoId == null && !loadingMore) retry?.invoke()
         val videoId = pendingVideoId
         val localUri = pendingLocalUri
         pendingVideoId = null
@@ -1843,6 +1867,15 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         if (mode == "recommend") warmQueue.save(adapter.items.drop(pager.currentItem + 1).take(2))
         if (openingInternalPage || !isInPictureInPictureMode) adapter.pauseAll()
         super.onStop()
+    }
+
+    private fun retryWhenConnected(error: Throwable, retry: () -> Unit) {
+        val serial = requestSerial
+        feedRetry.await(this, error) {
+            if (serial != requestSerial || loadingMore || isDestroyed || isFinishing) return@await
+            if (lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) retry()
+            else retryOnResume = retry
+        }
     }
 
     private fun showError(message: String, failure: Throwable? = null) {

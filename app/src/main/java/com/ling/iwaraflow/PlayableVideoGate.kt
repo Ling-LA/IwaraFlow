@@ -48,7 +48,7 @@ class PlayableVideoGate(
             try {
                 futures.forEach { future ->
                     val remaining = deadline - System.nanoTime()
-                    val result = if (remaining > 0) runCatching { future.get(remaining, TimeUnit.NANOSECONDS) }.getOrNull() else null
+                    val result = if (future.isDone || remaining > 0) runCatching { future.get(remaining.coerceAtLeast(0), TimeUnit.NANOSECONDS) }.getOrNull() else null
                     if (result != null && !scope.cancelled && !closed) {
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             if (!scope.cancelled && !closed) {
@@ -88,16 +88,25 @@ class PlayableVideoGate(
             val candidates = items.take(candidateCount)
             val futures = inspectAsync(candidates, quality)
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(batchBudgetMs)
-            if (onFirstBatch != null) {
-                // The feed only needs its leading cards to start playing, so a single slow CDN
-                // candidate must not hold the whole cold start. Stopping at the first candidate
-                // that is still running keeps this head an exact prefix of the final list.
-                val head = collect(futures, FIRST_BATCH, deadline, stopOnPending = true)
-                if (!closed && head.isNotEmpty()) onFirstBatch(head)
+            val scope = RequestCancellation.current.get()
+            try {
+                // Give high-ranked candidates a short lead. A slow first CDN must not
+                // block later verified videos, or move the playing card when it returns.
+                var head = emptyList<VideoItem>()
+                if (onFirstBatch != null && maxItems > 0) {
+                    do {
+                        val slice = minOf(deadline, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(HEAD_WINDOW_MS))
+                        head = collect(futures, minOf(FIRST_BATCH, maxItems), slice)
+                    } while (head.isEmpty() && scope?.cancelled != true &&
+                        System.nanoTime() < deadline && futures.any { !it.isDone })
+                    if (closed || scope?.cancelled == true) return@enqueue
+                    if (head.isNotEmpty()) onFirstBatch(head)
+                }
+                val accepted = collect(futures, maxItems, deadline, head)
+                if (!closed && scope?.cancelled != true) callback(accepted)
+            } finally {
+                futures.forEach(::cancel)
             }
-            val accepted = collect(futures, maxItems, deadline, stopOnPending = false)
-            if (!closed) callback(accepted)
-            futures.forEach(::cancel)
         }
     }
 
@@ -108,7 +117,7 @@ class PlayableVideoGate(
             val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(2000)
             val inspected = futures.mapIndexed { index, future ->
                 val remaining = deadline - System.nanoTime()
-                val value = if (remaining > 0) runCatching { future.get(remaining, TimeUnit.NANOSECONDS).second }.getOrNull() else null
+                val value = if (future.isDone || remaining > 0) runCatching { future.get(remaining.coerceAtLeast(0), TimeUnit.NANOSECONDS).second }.getOrNull() else null
                 value ?: items[index]
             }
             futures.forEach(::cancel)
@@ -120,9 +129,10 @@ class PlayableVideoGate(
         futures: List<Future<Pair<Int, VideoItem>>>,
         limit: Int,
         deadlineNanos: Long,
-        stopOnPending: Boolean
+        head: List<VideoItem> = emptyList()
     ): List<VideoItem> {
         val accepted = ArrayList<VideoItem>(minOf(limit, futures.size))
+        accepted.addAll(head)
         for (future in futures) {
             if (accepted.size >= limit) break
             // 已经验证完的候选不受预算影响，只有还在跑的才可能被跳过。
@@ -131,11 +141,8 @@ class PlayableVideoGate(
                 if (remaining <= 0L) null
                 else runCatching { future.get(remaining, TimeUnit.NANOSECONDS) }.getOrNull()
             }
-            if (decided == null) {
-                if (stopOnPending) break else continue
-            }
-            val item = decided.second
-            if (item.playbackIssue == null) accepted += item
+            val item = decided?.second ?: continue
+            if (item.playbackIssue == null && head.none { it.id == item.id }) accepted += item
         }
         return accepted
     }
@@ -306,6 +313,7 @@ class PlayableVideoGate(
         /** 同一台 CDN 主机上同时最多几个探测请求。 */
         private const val MAX_PROBES_PER_HOST = 6
         private const val FIRST_BATCH = 3
+        private const val HEAD_WINDOW_MS = 400L
         /** A straggling candidate is dropped from the batch instead of holding the feed forever. */
         private const val DEFAULT_BATCH_BUDGET_MS = 12_000L
 

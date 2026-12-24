@@ -83,6 +83,54 @@ class StartupFeedLatencyTest {
         }
     }
 
+    @Test fun stalledFirstVideoCannotDelayReadyVideosOrReorderTheDisplayedPrefix() {
+        val gate = PlayableVideoGate(mock(IwaraApi::class.java))
+        val items = listOf(item("slow-first", 2500), item("ready-a"), item("ready-b"), item("ready-c"))
+        val first = java.util.concurrent.CompletableFuture<List<String>>()
+        val all = java.util.concurrent.CompletableFuture<List<String>>()
+        try {
+            val started = System.nanoTime()
+            gate.filterPlayable(items, "highest", onFirstBatch = { head -> first.complete(head.map { it.id }) }) {
+                all.complete(it.map { video -> video.id })
+            }
+            val prefix = first.get(2, TimeUnit.SECONDS)
+            println("Slow-first fixture: first verified cards after " + (System.nanoTime() - started) / 1_000_000 + " ms")
+            assertTrue(prefix.isNotEmpty())
+            assertFalse("slow-first" in prefix)
+            val result = all.get(5, TimeUnit.SECONDS)
+            assertEquals(prefix, result.take(prefix.size))
+            assertEquals(items.map { it.id }.toSet(), result.toSet())
+            assertEquals(items.size, result.size)
+        } finally { gate.close() }
+    }
+
+    @Test fun enoughCompletedListsSkipASlowRankingWithoutUsingTheWholeBudget() {
+        val api = mock(IwaraApi::class.java)
+        val history = mock(HistoryStore::class.java)
+        val release = CountDownLatch(1)
+        val stalled = CountDownLatch(1)
+        `when`(api.getVideoListPageBlocking(anyString(), anyInt(), anyInt())).thenAnswer { call ->
+            val sort = call.getArgument<String>(0)
+            val page = call.getArgument<Int>(1)
+            if (sort == "popularity") {
+                stalled.countDown()
+                release.await(8, TimeUnit.SECONDS)
+            }
+            VideoListPage((1..36).map { VideoItem("$sort-$page-$it", "Clip", "Author $it", emptyList(), it) }, 3000)
+        }
+        val engine = RecommendationEngine(api, history, listBudgetMs = 6000)
+        val answer = java.util.concurrent.CompletableFuture<Result<List<VideoItem>>>()
+        try {
+            val start = System.nanoTime()
+            engine.load(false) { answer.complete(it) }
+            assertTrue(stalled.await(2, TimeUnit.SECONDS))
+            val videos = answer.get(3, TimeUnit.SECONDS).getOrThrow()
+            println("Slow-ranking fixture: list ready after " + (System.nanoTime() - start) / 1_000_000 + " ms")
+            assertTrue(videos.isNotEmpty())
+            assertFalse(videos.any { it.id.startsWith("popularity-") })
+        } finally { release.countDown(); engine.close() }
+    }
+
     @Test fun batchBudgetDropsAStragglerInsteadOfHoldingTheFeed() {
         val gate = PlayableVideoGate(mock(IwaraApi::class.java), batchBudgetMs = 800L)
         val items = listOf(item("v0"), item("v1", 3000L), item("v2"), item("v3"))

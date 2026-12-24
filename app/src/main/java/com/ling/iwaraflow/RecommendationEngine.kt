@@ -1,6 +1,7 @@
 package com.ling.iwaraflow
 
 import java.util.Random
+import java.util.concurrent.ExecutorCompletionService
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -88,10 +89,29 @@ class RecommendationEngine(
         get() = ranker.profile
         set(value) { ranker.profile = value }
 
+    private val loads = java.util.concurrent.ConcurrentHashMap.newKeySet<RequestCancellation>()
+
+    fun cancelPending() {
+        loads.forEach { it.cancel() }
+    }
+
     fun load(skipSeen: Boolean, callback: (Result<List<VideoItem>>) -> Unit) {
-        io.execute {
-            refreshFollowingInBackground()
-            callback(runCatching { loadBlocking(skipSeen) })
+        val scope = RequestCancellation()
+        loads.add(scope)
+        try {
+            io.execute {
+                try {
+                    if (scope.cancelled) return@execute
+                    refreshFollowingInBackground()
+                    val result = runCatching { scope.run { loadBlocking(skipSeen) } }
+                    if (!scope.cancelled) callback(result)
+                } finally {
+                    loads.remove(scope)
+                    scope.cancel()
+                }
+            }
+        } catch (_: java.util.concurrent.RejectedExecutionException) {
+            loads.remove(scope)
         }
     }
 
@@ -161,6 +181,7 @@ class RecommendationEngine(
         learnedWeights = runCatching { history.learnedSourceWeights() }.getOrDefault(emptyMap())
         // 一轮最多同时发这么多请求：卡住的那个不能把后面排队的也拖住。
         val pool = Executors.newFixedThreadPool(MAX_PARALLEL_REQUESTS)
+        val scope = RequestCancellation.current.get() ?: RequestCancellation()
         try {
             // 测试里的 mock 可能给 null，兜一下。
             profile = runCatching { history.preferenceProfile() }.getOrNull() ?: PreferenceProfile(emptyMap(), emptyMap())
@@ -171,12 +192,13 @@ class RecommendationEngine(
             val likedFuture = if (skipSeen && api.isLoggedIn()) {
                 // Iwara 官方点赞只存在服务端，列表接口不一定回传 liked，
                 // 所以刷新推荐时顺带同步一次点赞记录，让它们真正算作已看。
-                pool.submit<List<VideoItem>> { api.getFavoriteVideosBlocking() }
+                pool.submit<List<VideoItem>> { scope.run { api.getFavoriteVideosBlocking() } }
             } else null
 
-            val classicsFuture = if (classicsEvery > 0) pool.submit<List<VideoItem>> { fetchClassics() } else null
+            val classicsFuture = if (classicsEvery > 0) pool.submit<List<VideoItem>> { scope.run { fetchClassics() } } else null
 
-            mergeRound(pool, merged, subscribed, round = 0, deadline = deadline)
+            mergeRound(pool, merged, subscribed, round = 0, deadline = deadline, scope = scope)
+            val optionalDeadline = minOf(deadline, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(OPTIONAL_WAIT_MS))
             if (merged.isEmpty()) {
                 // 把底下那个真正的错误带出来。诊断里只写“全部失败”等于什么都没说：
                 // 两份国内机器的报告就是靠 date 榜单单独记的 "Connection reset" 才看出是网络被掐。
@@ -186,15 +208,14 @@ class RecommendationEngine(
             }
 
             likedFuture?.let { f ->
-                val remaining = deadline - System.nanoTime()
-                val liked = if (remaining <= 0L) null
-                else runCatching { f.get(remaining, TimeUnit.NANOSECONDS) }.getOrNull()
+                val remaining = (optionalDeadline - System.nanoTime()).coerceAtLeast(0L)
+                val liked = runCatching { f.get(remaining, TimeUnit.NANOSECONDS) }.getOrNull()
                 // 官方点赞是账号级的：这批已看只对当前账号算数，换账号不该跟着走。
                 liked?.let { runCatching { history.markSeen(it.map { v -> v.id }, account = history.accountId) } }
             }
 
             if (!skipSeen) {
-                val classics = classicsFuture?.let { awaitClassics(it, deadline, skipSeen = false) }.orEmpty()
+                val classics = classicsFuture?.let { awaitClassics(it, optionalDeadline, skipSeen = false) }.orEmpty()
                 return assemble(rank(merged), subscribed, classics)
             }
 
@@ -202,14 +223,15 @@ class RecommendationEngine(
             // 没看过的不够就再抽几轮。每轮抽的都是存档里别的页，不是往后走一页——
             // 存量有好几千页，挪一页解决不了任何问题。
             var round = 1
-            while (round <= MAX_EXTRA_ROUNDS && (buckets.fresh.size < MIN_FRESH_CANDIDATES ||
+            while (!scope.cancelled && round <= MAX_EXTRA_ROUNDS && (buckets.fresh.size < MIN_FRESH_CANDIDATES ||
                     (round == 1 && System.nanoTime() < deadline && needsPersonalizedRefill(merged, buckets.fresh)))) {
-                // Optional quality refill shares the first batch's budget. Only a
-                // genuinely undersized feed may use the existing extra-round budget.
-                val extraDeadline = if (buckets.fresh.size >= MIN_FRESH_CANDIDATES) deadline
-                    else System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(listBudgetMs)
+                // Refills share the first load budget. Optional ranking work gets a shorter cap.
+                val extraDeadline = if (buckets.fresh.size >= MIN_FRESH_CANDIDATES) minOf(deadline,
+                    System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(REFILL_WAIT_MS))
+                else deadline
+                if (extraDeadline <= System.nanoTime()) break
                 val before = merged.size
-                mergeRound(pool, merged, subscribed, round = round, deadline = extraDeadline)
+                mergeRound(pool, merged, subscribed, round = round, deadline = extraDeadline, scope = scope)
                 round += 1
                 if (merged.size == before) break
                 buckets = split(rank(merged))
@@ -220,7 +242,7 @@ class RecommendationEngine(
                 buckets.fresh.isNotEmpty() || buckets.watched.isNotEmpty() -> buckets.fresh + buckets.watched
                 else -> buckets.all()
             }
-            val classics = classicsFuture?.let { awaitClassics(it, deadline, skipSeen = true) }.orEmpty()
+            val classics = classicsFuture?.let { awaitClassics(it, optionalDeadline, skipSeen = true) }.orEmpty()
             return assemble(result, subscribed, classics)
         } finally {
             pool.shutdownNow()
@@ -284,9 +306,8 @@ class RecommendationEngine(
         deadline: Long,
         skipSeen: Boolean
     ): List<VideoItem> {
-        val remaining = deadline - System.nanoTime()
-        val videos = (if (remaining <= 0L) null
-        else runCatching { future.get(remaining, TimeUnit.NANOSECONDS) }.getOrNull()) ?: return emptyList()
+        val remaining = (deadline - System.nanoTime()).coerceAtLeast(0L)
+        val videos = runCatching { future.get(remaining, TimeUnit.NANOSECONDS) }.getOrNull() ?: return emptyList()
         val cutoff = System.currentTimeMillis() - CLASSIC_MIN_AGE_MS
         val statuses = runCatching { history.loadStatuses(videos.map { it.id }) }.getOrNull()
         return videos.filter { item ->
@@ -442,41 +463,66 @@ class RecommendationEngine(
         merged: LinkedHashMap<String, RecommendationCandidate>,
         subscribed: MutableSet<String>,
         round: Int,
-        deadline: Long
+        deadline: Long,
+        scope: RequestCancellation
     ) {
+        val completed = ExecutorCompletionService<VideoListPage>(pool)
         val sources = requestsFor(round).map { request ->
-            request to pool.submit<VideoListPage> {
-                when {
-                    request.sort == SUBSCRIBED -> api.getSubscribedVideoPageBlocking(request.page, PAGE_SIZE)
-                    request.sort.startsWith(SEASONAL_PREFIX) ->
-                        VideoListPage(api.getVideosByTagBlocking(request.sort.removePrefix(SEASONAL_PREFIX), request.page, PAGE_SIZE, request.tagSort), -1)
-                    request.sort.startsWith(TEXT_PREFIX) -> {
-                        val topic = request.sort.removePrefix(TEXT_PREFIX)
-                        val matches = api.getVideosByTagBlocking(topic, request.page, PAGE_SIZE, request.tagSort)
-                            .filter { item -> !profile.isMuted(item) && item.tags.any { SearchQuery.canonicalTag(it) == topic } }
-                            .distinctBy { it.authorId.ifBlank { it.author.lowercase() } }.take(4)
-                        VideoListPage(matches, -1)
+            request to completed.submit {
+                scope.run {
+                    if (scope.cancelled) throw java.util.concurrent.CancellationException()
+                    when {
+                        request.sort == SUBSCRIBED -> api.getSubscribedVideoPageBlocking(request.page, PAGE_SIZE)
+                        request.sort.startsWith(SEASONAL_PREFIX) ->
+                            VideoListPage(api.getVideosByTagBlocking(request.sort.removePrefix(SEASONAL_PREFIX), request.page, PAGE_SIZE, request.tagSort), -1)
+                        request.sort.startsWith(TEXT_PREFIX) -> {
+                            val topic = request.sort.removePrefix(TEXT_PREFIX)
+                            val matches = api.getVideosByTagBlocking(topic, request.page, PAGE_SIZE, request.tagSort)
+                                .filter { item -> !profile.isMuted(item) && item.tags.any { SearchQuery.canonicalTag(it) == topic } }
+                                .distinctBy { it.authorId.ifBlank { it.author.lowercase() } }.take(4)
+                            VideoListPage(matches, -1)
+                        }
+                        request.month.isNotBlank() -> api.getMonthTopBlocking(request.month, request.page, PAGE_SIZE)
+                        request.sort.startsWith(TAG_PREFIX) ->
+                            VideoListPage(api.getVideosByTagBlocking(request.sort.removePrefix(TAG_PREFIX), request.page, PAGE_SIZE, request.tagSort), -1)
+                        request.sort.startsWith(AUTHOR_PREFIX) ->
+                            VideoListPage(api.getAuthorVideosBlocking(request.sort.removePrefix(AUTHOR_PREFIX), request.page, PAGE_SIZE), -1)
+                        else -> api.getVideoListPageBlocking(request.sort, page = request.page, limit = PAGE_SIZE)
                     }
-                    request.month.isNotBlank() -> api.getMonthTopBlocking(request.month, request.page, PAGE_SIZE)
-                    request.sort.startsWith(TAG_PREFIX) ->
-                        VideoListPage(api.getVideosByTagBlocking(request.sort.removePrefix(TAG_PREFIX), request.page, PAGE_SIZE, request.tagSort), -1)
-                    request.sort.startsWith(AUTHOR_PREFIX) ->
-                        VideoListPage(api.getAuthorVideosBlocking(request.sort.removePrefix(AUTHOR_PREFIX), request.page, PAGE_SIZE), -1)
-                    else -> api.getVideoListPageBlocking(request.sort, page = request.page, limit = PAGE_SIZE)
                 }
             }
         }
-        // One stalled ranking endpoint used to hold the whole cold start; a request that
-        // misses the budget is treated like the failures this merge already tolerates.
-        sources.forEach { (request, future) ->
-            val remaining = deadline - System.nanoTime()
-            val response = runCatching {
-                when {
-                    future.isDone -> future.get()
-                    remaining > 0L -> future.get(remaining, TimeUnit.NANOSECONDS)
-                    else -> null
+        // Wait in completion order, then merge in ranking order. Give slower sources
+        // a grace period once several independent pages can already fill the first screen.
+        var waiting = sources.size
+        var until = deadline
+        var usefulPages = 0
+        val candidates = HashSet<String>()
+        while (waiting > 0 && !scope.cancelled) {
+            val remaining = until - System.nanoTime()
+            if (remaining <= 0L) break
+            val done = completed.poll(minOf(remaining, TimeUnit.MILLISECONDS.toNanos(100)), TimeUnit.NANOSECONDS)
+                ?: continue
+            waiting--
+            val page = runCatching { done.get() }.getOrNull() ?: continue
+            if (page.videos.isEmpty()) continue
+            usefulPages++
+            if (candidates.size < PAGE_SIZE) {
+                for (video in page.videos) {
+                    if (!profile.isMuted(video)) candidates += video.id
+                    if (candidates.size >= PAGE_SIZE) break
                 }
             }
+            if (usefulPages >= 3 && candidates.size >= PAGE_SIZE && waiting <= sources.size / 2) {
+                until = minOf(until, System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(SOURCE_GRACE_MS))
+            }
+        }
+        if (waiting > 0 && !scope.cancelled) lastFailure = java.util.concurrent.TimeoutException()
+        sources.forEach { (_, future) -> if (!future.isDone) future.cancel(true) }
+        if (scope.cancelled) return
+        sources.forEach { (request, future) ->
+            if (future.isCancelled) return@forEach
+            val response = runCatching { future.get() }
                 .onFailure { lastFailure = (it as? java.util.concurrent.ExecutionException)?.cause ?: it }
                 .getOrNull() ?: return@forEach
             if (request.month.isNotBlank()) {
@@ -520,7 +566,6 @@ class RecommendationEngine(
                 }
             }
         }
-        sources.forEach { (_, future) -> if (!future.isDone) future.cancel(true) }
     }
 
     private fun rank(merged: Map<String, RecommendationCandidate>): List<VideoItem> = ranker.rank(merged)
@@ -624,6 +669,7 @@ class RecommendationEngine(
     fun close() {
         followListeners.remove(followListener)
         accountListeners.remove(accountListener)
+        cancelPending()
         io.shutdownNow()
         followingIo.shutdownNow()
     }
@@ -729,6 +775,9 @@ class RecommendationEngine(
         const val MAX_EXTRA_ROUNDS = 3
         private const val MAX_FOLLOWING_PAGES = 40
         private const val FOLLOWING_TTL_MS = 6L * 60L * 60L * 1000L
+        private const val SOURCE_GRACE_MS = 550L
+        private const val OPTIONAL_WAIT_MS = 350L
+        private const val REFILL_WAIT_MS = 1_500L
         private const val DEFAULT_LIST_BUDGET_MS = 9_000L
     }
 }

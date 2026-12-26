@@ -3,10 +3,6 @@ name: Build APK
 on:
   push:
     branches: [main]
-    paths-ignore:
-      - 'web/**'
-      - 'README.md'
-      - '.github/workflows/pages.yml'
   pull_request:
     branches: [main]
   workflow_dispatch:

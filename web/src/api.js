@@ -3,7 +3,7 @@ const image = 'https://i.iwara.tv/image/'
 const enc = encodeURIComponent
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 let renewal
-export const account = JSON.parse(sessionStorage.getItem('iflow.auth') || '{}')
+export const account = JSON.parse(globalThis.sessionStorage?.getItem('iflow.auth') || '{}')
 export function logout() {
   sessionStorage.removeItem('iflow.auth')
   for (const key of Object.keys(account)) delete account[key]

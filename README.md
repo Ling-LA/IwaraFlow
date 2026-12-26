@@ -1,8 +1,16 @@
 # IwaraFlow
 
-Android 原生的 Iwara 竖屏短视频流播放器，提供类似短视频 App 的连续浏览体验。
+[**打开网页版**](https://ling-la.github.io/IwaraFlow/) · [下载 Android 版](https://github.com/Ling-LA/IwaraFlow/releases/latest) · [网页版使用说明](web/README.md)
 
-## 0.20.1 更新
+IwaraFlow 是一款连续浏览 Iwara 视频的播放器。网页版在电脑上采用大屏播放器与侧栏队列，在手机上支持竖滑切换。浏览器若无法直连 Iwara，请查看[连接助手说明](web/README.md#连接-iwara)。
+
+## 网页版更新
+
+- 在 GitHub Pages 上提供在线播放器。电脑端可在视频下方发送弹幕，在右侧查看作者和连播列表。
+- 网页版编译使用 Android 的 Kotlin 推荐排序、兴趣学习与多语言搜索代码。浏览器按账号保存独立的观看历史和兴趣数据。
+- 保留浏览器下载，网页版不提供本地视频导入和播放。
+
+## Android 0.20.1 更新
 
 - 「发现」页的「最新」移到左侧，「人气」移到右侧。两个按钮各占半屏，文字和选中下划线在各自区域内居中。
 - 推荐首屏优先展示已验证可播放的视频，减少个别榜单或视频响应过慢造成的等待。切换页面时会取消过期的列表请求和视频预检。
@@ -11,7 +19,7 @@ Android 原生的 Iwara 竖屏短视频流播放器，提供类似短视频 App 
 
 [查看历史更新记录](CHANGELOG.md)
 
-## 功能
+## Android 版功能
 
 ### 视频流
 

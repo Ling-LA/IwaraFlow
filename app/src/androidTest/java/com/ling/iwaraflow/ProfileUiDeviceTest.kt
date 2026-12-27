@@ -268,7 +268,8 @@ class ProfileUiDeviceTest {
         try {
             main {
                 (field(activity, "api").get(activity) as IwaraApi).close()
-                val page = activity.layoutInflater.inflate(R.layout.activity_main, null) as android.widget.FrameLayout
+                val page = android.widget.FrameLayout(activity)
+                activity.layoutInflater.inflate(R.layout.activity_main, page, true)
                 page.removeView(page.findViewById(R.id.pager))
                 page.findViewById<View>(R.id.loading).visibility = View.GONE
                 item = activity.layoutInflater.inflate(R.layout.item_video, page, false)

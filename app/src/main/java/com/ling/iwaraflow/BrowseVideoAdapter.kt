@@ -16,17 +16,25 @@ import coil.load
 
 /** Metadata-only cards: browsing a category never starts a player or records watch feedback. */
 internal class BrowseVideoAdapter(private val onOpen: (VideoItem) -> Unit) : RecyclerView.Adapter<BrowseVideoAdapter.Holder>() {
-    private val items = ArrayList<VideoItem>()
+    private var items = emptyList<VideoItem>()
 
-    fun submit(videos: List<VideoItem>) { items.clear(); items.addAll(videos); notifyDataSetChanged() }
+    fun submit(videos: List<VideoItem>, refreshMetadata: Boolean = false) {
+        val previous = items
+        items = videos.toList()
+        updateCards(previous, items, 0, refreshMetadata)
+    }
     fun likeChanged(id: String) {
         val index = items.indexOfFirst { it.id == id }
-        if (index >= 0) notifyItemChanged(index)
+        if (index >= 0) notifyItemChanged(index, CardMetadata)
     }
 
     override fun getItemCount() = items.size
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = Holder(parent)
     override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(items[position])
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === CardMetadata }) holder.bindMetadata(items[position])
+        else holder.bind(items[position])
+    }
     override fun onViewRecycled(holder: Holder) { holder.cover.dispose(); super.onViewRecycled(holder) }
 
     inner class Holder(parent: ViewGroup) : RecyclerView.ViewHolder(LinearLayout(parent.context)) {
@@ -74,17 +82,21 @@ internal class BrowseVideoAdapter(private val onOpen: (VideoItem) -> Unit) : Rec
             }
         }
 
-        fun bind(item: VideoItem) {
+        fun bindMetadata(item: VideoItem) {
             title.text = item.title
             author.text = "@${item.author}"
             likes.text = "${if (item.liked) "♥" else "♡"} ${count(item.likes)}"
             likes.setTextColor(if (item.liked) 0xFFE94C77.toInt() else UiPalette.resolve(context, 0xFF607D93.toInt()))
             date.text = if (item.createdAt > 0) java.time.Instant.ofEpochMilli(item.createdAt)
                 .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else UiText.text(R.string.ui_c1f771715787, "上传日期未知")
+            itemView.contentDescription = UiText.text(R.string.ui_7b4c33b73b03, "%1\$s，%2\$s，%3\$s 赞", item.title, item.author, item.likes)
+        }
+
+        fun bind(item: VideoItem) {
+            bindMetadata(item)
             cover.load(item.thumbnailUrl.takeIf { it.isNotBlank() }) {
                 crossfade(false); placeholder(R.drawable.bg_avatar_placeholder); error(R.drawable.bg_avatar_placeholder)
             }
-            itemView.contentDescription = UiText.text(R.string.ui_7b4c33b73b03, "%1\$s，%2\$s，%3\$s 赞", item.title, item.author, item.likes)
             itemView.setOnClickListener { onOpen(item) }
         }
     }

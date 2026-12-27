@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#000000">
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
 
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/pager"
@@ -96,7 +93,7 @@
             android:layout_width="50dp"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="⌕"
+            android:text="@string/symbol_search"
             android:textColor="#FFFFFFFF"
             android:textSize="27sp" />
 
@@ -105,7 +102,7 @@
             android:layout_width="50dp"
             android:layout_height="match_parent"
             android:gravity="center"
-            android:text="⋮"
+            android:text="@string/symbol_more"
             android:textColor="#FFFFFFFF"
             android:textSize="29sp" />
     </LinearLayout>
@@ -160,4 +157,4 @@
 
     <!-- 评论面板放最后，盖在视频流和顶栏之上；高度由代码按视频画面算。 -->
     <include layout="@layout/view_comments_panel" />
-</FrameLayout>
+</merge>

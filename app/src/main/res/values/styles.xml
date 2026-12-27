@@ -1,6 +1,7 @@
 <resources>
     <style name="Theme.IwaraFlow" parent="Theme.AppCompat.DayNight.NoActionBar">
         <item name="android:fontFamily">sans</item>
+        <item name="android:windowBackground">@color/page_background</item>
         <item name="android:windowActionModeOverlay">true</item>
         <item name="android:windowFullscreen">true</item>
         <item name="android:windowNoTitle">true</item>
@@ -12,6 +13,10 @@
         <item name="buttonBarPositiveButtonStyle">@style/IwaraFlow.DialogButton.Text</item>
         <item name="buttonBarNegativeButtonStyle">@style/IwaraFlow.DialogButton.Text</item>
         <item name="buttonBarNeutralButtonStyle">@style/IwaraFlow.DialogButton.Text</item>
+    </style>
+
+    <style name="Theme.IwaraFlow.Playback" parent="Theme.IwaraFlow">
+        <item name="android:windowBackground">@android:color/black</item>
     </style>
 
     <!-- A non-floating transparent window can draw the sheet behind system navigation. -->

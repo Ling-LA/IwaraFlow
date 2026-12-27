@@ -30,9 +30,14 @@ internal class FollowingFeedAdapter(
     private var frequent = false
     private var signedIn = false
 
-    fun submit(items: List<VideoItem>, follows: List<IwaraAuthor>, views: Map<String, Int>, loggedIn: Boolean) {
+    fun submit(items: List<VideoItem>, follows: List<IwaraAuthor>, views: Map<String, Int>, loggedIn: Boolean,
+               refreshMetadata: Boolean = false) {
+        val previous = videos
+        val oldCount = itemCount
+        val oldCreators = creators
+        val oldFrequent = frequent
         signedIn = loggedIn
-        videos = items.toList()
+        videos = if (signedIn) items.toList() else emptyList()
         val authors = LinkedHashMap<String, IwaraAuthor>()
         for (video in videos) {
             if (video.authorId.isNotBlank()) authors.putIfAbsent(video.authorId, video.creator())
@@ -44,12 +49,18 @@ internal class FollowingFeedAdapter(
         val watched = ranked.filter { (views[it.id] ?: 0) > 0 }
         frequent = watched.size >= 3
         creators = (if (frequent) watched else ranked).take(20)
-        notifyDataSetChanged()
+        if (oldCount == 0 || !signedIn) {
+            replaceRange(oldCount, itemCount)
+            return
+        }
+        val headerChanged = oldCreators != creators || oldFrequent != frequent
+        if (headerChanged) notifyItemChanged(0)
+        updateCards(previous, videos, 1, refreshMetadata || headerChanged)
     }
 
     fun likeChanged(id: String) {
         val index = videos.indexOfFirst { it.id == id }
-        if (index >= 0) notifyItemChanged(index + 1)
+        if (index >= 0) notifyItemChanged(index + 1, CardMetadata)
     }
 
     override fun getItemCount() = if (signedIn) videos.size + 1 else 0
@@ -62,6 +73,12 @@ internal class FollowingFeedAdapter(
             is Header -> holder.bind()
             is Post -> holder.bind(videos[position - 1])
         }
+    }
+
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int, payloads: MutableList<Any>) {
+        if (holder is Post && payloads.isNotEmpty() && payloads.all { it === CardMetadata }) {
+            holder.bindMetadata(videos[position - 1])
+        } else onBindViewHolder(holder, position)
     }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
@@ -204,14 +221,13 @@ internal class FollowingFeedAdapter(
             })
         }
 
-        fun bind(item: VideoItem) {
+        fun bindMetadata(item: VideoItem) {
             name.text = item.author
             time.text = CommentListAdapter.relativeTime(item.createdAt)
             time.visibility = if (time.text.isEmpty()) View.GONE else View.VISIBLE
             AvatarImages.bind(face, item.authorAvatarUrl.ifBlank { creators.find { it.id == item.authorId }?.avatarUrl.orEmpty() })
             authorRow.setOnClickListener { onAuthor(item.creator()) }
             title.text = item.title
-            cover.load(item.thumbnailUrl.takeIf { it.isNotBlank() }) { crossfade(false) }
             cover.contentDescription = item.title
             cover.setOnClickListener { onVideo(item) }
             title.setOnClickListener { onVideo(item) }
@@ -224,6 +240,11 @@ internal class FollowingFeedAdapter(
                 if (item.liked) R.drawable.ic_heart_rounded else R.drawable.ic_heart_rounded_outline, 0, 0, 0)
             like.compoundDrawableTintList = like.textColors
             like.setOnClickListener { onLike(item) }
+        }
+
+        fun bind(item: VideoItem) {
+            bindMetadata(item)
+            cover.load(item.thumbnailUrl.takeIf { it.isNotBlank() }) { crossfade(false) }
         }
     }
 }

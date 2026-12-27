@@ -66,7 +66,7 @@
         android:layout_width="24dp"
         android:layout_height="match_parent"
         android:gravity="center"
-        android:text="›"
+        android:text="@string/symbol_next"
         android:textColor="@color/page_secondary"
         android:textSize="26sp" />
 </LinearLayout>

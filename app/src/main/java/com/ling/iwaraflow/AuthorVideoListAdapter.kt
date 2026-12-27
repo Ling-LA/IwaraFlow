@@ -6,6 +6,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
+import coil.dispose
 import coil.load
 
 class AuthorVideoListAdapter(
@@ -21,6 +22,19 @@ class AuthorVideoListAdapter(
 
     override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(items[position])
 
+    // Keep a late probe from repainting a new page that happens to contain the same id.
+    internal fun availabilityChanged(item: VideoItem) {
+        val index = items.indexOfFirst { it === item }
+        if (index >= 0) notifyItemChanged(index, AVAILABILITY)
+    }
+
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === AVAILABILITY }) holder.bindAvailability(items[position])
+        else holder.bind(items[position])
+    }
+
+    private companion object { val AVAILABILITY = Any() }
+
     inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
         private val title = view.findViewById<TextView>(R.id.videoTitle)
         private val meta = view.findViewById<TextView>(R.id.videoMeta)
@@ -30,13 +44,13 @@ class AuthorVideoListAdapter(
         private val thumbnail = view.findViewById<ImageView>(R.id.videoThumbnail)
 
         fun bind(item: VideoItem) {
-            title.text = item.title
             meta.text = UiText.text(R.string.ui_950155cb3e60, "%1\$s 播放  ·  %2\$s 赞\n上传于 ", formatCount(item.views), formatCount(item.likes)) +
                 if (item.createdAt > 0L) java.time.Instant.ofEpochMilli(item.createdAt)
                     .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else UiText.text(R.string.ui_a3f1cde9f177, "未知日期")
             tags.text = item.tags.take(5).joinToString("  ") { "#$it" }
 
             icon.visibility = View.VISIBLE
+            thumbnail.dispose()
             thumbnail.setImageDrawable(null)
             if (item.thumbnailUrl.isNotBlank()) {
                 thumbnail.load(item.thumbnailUrl) {
@@ -48,8 +62,13 @@ class AuthorVideoListAdapter(
                 }
             }
 
-            val reason = PlaybackProblem.from(item.playbackIssue)
             itemView.setOnClickListener { onClick(item) }
+            bindAvailability(item)
+        }
+
+        fun bindAvailability(item: VideoItem) {
+            if (title.text != item.title) title.text = item.title
+            val reason = PlaybackProblem.from(item.playbackIssue)
             if (reason == null) {
                 issue.visibility = View.GONE
                 itemView.alpha = 1f

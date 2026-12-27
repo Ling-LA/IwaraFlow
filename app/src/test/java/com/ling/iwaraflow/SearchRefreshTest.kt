@@ -29,6 +29,20 @@ class SearchRefreshTest {
     }
     data class Request(val word: String, val page: Int, val sort: String, val respond: (Result<List<VideoItem>>) -> Unit)
 
+    @Test fun accessibleSearchKeepsTheTypedQuery() {
+        val controller = freshActivity()
+        try {
+            val activity = controller.get()
+            val input = activity.findViewById<android.widget.EditText>(R.id.searchInput)
+            val hint = activity.getString(R.string.ui_3f0bdd710851)
+            assertEquals(hint, input.createAccessibilityNodeInfo().hintText.toString())
+            input.setText("piano")
+            val node = input.createAccessibilityNodeInfo()
+            assertEquals("piano", node.text.toString())
+            assertNull(node.contentDescription)
+        } finally { controller.pause().stop().destroy() }
+    }
+
     @Suppress("UNCHECKED_CAST")
     @Test fun refreshPreservesCriteriaRestartsPagesAndRejectsOldReplies() {
         RuntimeEnvironment.getApplication().getSharedPreferences(AppPrefs.FILE, 0).edit().clear().commit()
@@ -39,7 +53,7 @@ class SearchRefreshTest {
             (field(activity, "api").get(activity) as IwaraApi).close(); field(activity, "api").set(activity, api)
             (field(activity, "gate").get(activity) as PlayableVideoGate).close(); field(activity, "gate").set(activity, gate)
             doAnswer { call -> (call.arguments[3] as (List<VideoItem>) -> Unit)(call.arguments[0] as List<VideoItem>); null }
-                .`when`(gate).preview(anyList(), anyString(), any<() -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
+                .`when`(gate).preview(anyList(), anyString(), any<(VideoItem) -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
             doAnswer { call -> requests += Request(call.arguments[0] as String, call.arguments[1] as Int, call.arguments[3] as String,
                 call.arguments[4] as (Result<List<VideoItem>>) -> Unit); null }
                 .`when`(api).searchVideos(anyString(), anyInt(), anyInt(), anyString(), any<(Result<List<VideoItem>>) -> Unit>() ?: {})

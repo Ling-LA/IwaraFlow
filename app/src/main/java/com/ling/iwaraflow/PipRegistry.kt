@@ -16,6 +16,22 @@ import java.lang.ref.WeakReference
 object PipRegistry {
     @Volatile private var pipActivity: WeakReference<Activity>? = null
 
+    /** Enter explicitly so sharing and switching to an internal page do not trigger auto-PiP. */
+    internal fun params(aspect: Float?, viewport: android.graphics.Rect?): android.app.PictureInPictureParams {
+        val ratio = aspect?.takeIf { it.isFinite() && it > 0f }?.coerceIn(1f / 2.35f, 2.35f)
+        val size = if (ratio == null) android.util.Rational(16, 9)
+            else android.util.Rational(kotlin.math.round(ratio * 10000).toInt(), 10000)
+        val builder = android.app.PictureInPictureParams.Builder().setAspectRatio(size)
+        if (viewport != null && !viewport.isEmpty) {
+            val source = android.graphics.Rect(viewport)
+            val width = minOf(source.width(), (source.height() * size.toFloat()).toInt().coerceAtLeast(1))
+            val height = minOf(source.height(), (source.width() / size.toFloat()).toInt().coerceAtLeast(1))
+            source.inset((source.width() - width) / 2, (source.height() - height) / 2)
+            builder.setSourceRectHint(source)
+        }
+        return builder.build()
+    }
+
     /** 进小窗之前就登记，主页被顶上来的那一刻就能查到。 */
     fun enter(activity: Activity) {
         pipActivity = WeakReference(activity)

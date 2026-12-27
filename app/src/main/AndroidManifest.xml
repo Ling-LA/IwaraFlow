@@ -30,7 +30,8 @@
         android:fullBackupContent="@xml/backup_rules"
         android:usesCleartextTraffic="false"
         android:theme="@style/Theme.IwaraFlow"
-        android:label="IwaraFlow"
+        android:label="@string/app_name"
+        android:supportsRtl="false"
         android:icon="@mipmap/ic_launcher"
         android:roundIcon="@mipmap/ic_launcher_round">
 
@@ -85,6 +86,7 @@
             android:exported="false" />
         <activity
             android:name=".MainActivityV3"
+            android:theme="@style/Theme.IwaraFlow.Playback"
             android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
@@ -96,12 +98,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <intent-filter>
+            <intent-filter android:autoVerify="false">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="https" android:host="www.iwara.tv" />
-                <data android:scheme="https" android:host="iwara.tv" />
+                <data android:scheme="https" />
+                <data android:host="www.iwara.tv" />
+                <data android:host="iwara.tv" />
             </intent-filter>
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />

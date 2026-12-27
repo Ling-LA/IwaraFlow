@@ -36,7 +36,7 @@ class PlayableVideoGate(
     }
 
     /** Result metadata is immediately usable; only the visible head is probed in the background. */
-    fun preview(items: List<VideoItem>, quality: String, changed: () -> Unit = {}, callback: (List<VideoItem>) -> Unit) {
+    fun preview(items: List<VideoItem>, quality: String, changed: (VideoItem) -> Unit = {}, callback: (List<VideoItem>) -> Unit) {
         if (closed) return
         items.forEach { item -> cached(cacheKey(item, quality))?.let { apply(item, it) } }
         callback(items)
@@ -52,8 +52,9 @@ class PlayableVideoGate(
                     if (result != null && !scope.cancelled && !closed) {
                         android.os.Handler(android.os.Looper.getMainLooper()).post {
                             if (!scope.cancelled && !closed) {
-                                cached(cacheKey(result.second, quality))?.let { apply(items[result.first], it) }
-                                changed()
+                                val target = items[result.first]
+                                cached(cacheKey(result.second, quality))?.let { apply(target, it) }
+                                changed(target)
                             }
                         }
                     }

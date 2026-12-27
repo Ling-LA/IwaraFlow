@@ -80,7 +80,7 @@ class MediaPreloadCache(context: Context) {
 
     fun prefetchFull(url: String, primary: Boolean = true) {
         if (MediaCacheIdentity.isCacheOnly(url)) return
-        if (closed || !url.startsWith("https://") || !hasDiskRoom() || (NetworkProfile.isMetered(appContext) && !budget.allowed())) return
+        if (closed || !url.startsWith("https://")) return
         val previous = jobs[url]
         if (previous != null) {
             previous.primary = primary
@@ -99,6 +99,10 @@ class MediaPreloadCache(context: Context) {
         initExecutor.execute prepare@{
         if (closed || job.cancelled || desiredUrls?.contains(url) == false) { jobs.remove(url, job); return@prepare }
         val state = runCatching { shared }.getOrElse { jobs.remove(url, job); return@prepare }
+        if (!state.space.canWrite() || (NetworkProfile.isMetered(appContext) && !budget.allowed())) {
+            jobs.remove(url, job)
+            return@prepare
+        }
         state.evictor.owners.compute(ownerId) { _, keys -> keys.orEmpty() + MediaCacheIdentity.key(url) }
         state.executor.execute {
             var sampleAt = android.os.SystemClock.elapsedRealtime()
@@ -120,7 +124,7 @@ class MediaPreloadCache(context: Context) {
                     job.progress = Progress(length, contiguous, measuredRate)
                     if (cached >= prefs.cacheBudgetMb.toLong() * 1024 * 1024 ||
                         (metered && !budget.allowed())) throw BudgetReached()
-                    if (job.cancelled || closed || !hasDiskRoom()) throw java.io.InterruptedIOException()
+                    if (job.cancelled || closed || !state.space.canWrite(added)) throw java.io.InterruptedIOException()
                     if (!job.primary && added > 0) {
                         // Leave most bandwidth to the currently prioritized video.
                         throttleBytes += added
@@ -128,7 +132,7 @@ class MediaPreloadCache(context: Context) {
                         val limit = (primaryRate / 4).coerceIn(128 * 1024L, 2 * 1024 * 1024L)
                         var aheadMs = throttleBytes * 1000 / limit - (now - throttleStart)
                         while (aheadMs > 0 && !job.primary) {
-                            if (job.cancelled || closed || !hasDiskRoom()) throw java.io.InterruptedIOException()
+                            if (job.cancelled || closed || !state.space.canWrite()) throw java.io.InterruptedIOException()
                             Thread.sleep(aheadMs.coerceAtMost(200))
                             aheadMs = throttleBytes * 1000 / limit - (android.os.SystemClock.elapsedRealtime() - throttleStart)
                         }
@@ -178,7 +182,6 @@ class MediaPreloadCache(context: Context) {
     private val cacheOnlyMediaSourceFactory by lazy { DefaultMediaSourceFactory(androidx.media3.datasource.DataSource.Factory {
         shared.cacheOnlyFactory.createDataSource()
     }) }
-    private fun hasDiskRoom(): Boolean = appContext.cacheDir.usableSpace > MIN_FREE_BYTES
     fun applyBudget() {
         initExecutor.execute {
             runCatching { shared }.getOrNull()?.let {
@@ -209,11 +212,7 @@ class MediaPreloadCache(context: Context) {
         if (MediaCacheIdentity.isCacheOnly(url)) return cacheOnlyMediaSourceFactory.createMediaSource(MediaItem.fromUri(url))
         if (!pending.isDone) return uncachedFactory.createMediaSource(MediaItem.fromUri(url))
         return runCatching {
-            val factory = when {
-                MediaCacheIdentity.isCacheOnly(url) -> DefaultMediaSourceFactory(shared.cacheOnlyFactory)
-                hasDiskRoom() -> shared.mediaSourceFactory
-                else -> DefaultMediaSourceFactory(shared.readOnlyCacheFactory)
-            }
+            val factory = if (MediaCacheIdentity.isCacheOnly(url)) cacheOnlyMediaSourceFactory else shared.mediaSourceFactory
             factory.createMediaSource(MediaItem.fromUri(url))
         }
             .getOrElse {
@@ -228,15 +227,17 @@ class MediaPreloadCache(context: Context) {
     /** Cache only the beginning of a video so the next swipe can start immediately. */
     fun prefetch(url: String, bytes: Long) {
         if (closed || MediaCacheIdentity.isCacheOnly(url)) return
-        val state = shared
-        state.executor.execute {
-            runCatching {
-                val dataSpec = DataSpec.Builder()
-                    .setUri(url)
-                    .setPosition(0)
-                    .setLength(bytes)
-                    .build()
-                CacheWriter(state.preloadCacheFactory.createDataSourceForDownloading(), dataSpec, null, null).cache()
+        initExecutor.execute prepare@{
+            if (closed) return@prepare
+            val state = runCatching { shared }.getOrNull() ?: return@prepare
+            state.executor.execute {
+                runCatching {
+                    if (closed || !state.space.canWrite() || MediaCacheIdentity.isCacheOnly(url)) return@runCatching
+                    val dataSpec = DataSpec.Builder().setUri(url).setPosition(0).setLength(bytes).build()
+                    CacheWriter(state.preloadCacheFactory.createDataSourceForDownloading(), dataSpec, null) { _, _, added ->
+                        if (closed || !state.space.canWrite(added)) throw java.io.InterruptedIOException()
+                    }.cache()
+                }
             }
         }
     }
@@ -255,7 +256,28 @@ class MediaPreloadCache(context: Context) {
         }
     }
 
+    /** Shared between both transfers. Count newly downloaded bytes against the last measurement
+     * so reaching the safety margin forces another check even during a burst. */
+    internal class SpaceGuard(private val now: () -> Long, private val freeBytes: () -> Long) {
+        private var checkedAt = -1L
+        private var available = 0L
+        private var written = 0L
+
+        @Synchronized fun canWrite(added: Long = 0): Boolean {
+            val time = now()
+            written += added.coerceAtLeast(0)
+            if (checkedAt < 0 || time - checkedAt >= 1_000L || written >= 4L * 1024 * 1024 ||
+                (available > MIN_FREE_BYTES && written >= available - MIN_FREE_BYTES)) {
+                available = runCatching { freeBytes() }.getOrDefault(0L)
+                checkedAt = time
+                written = 0L
+            }
+            return available > MIN_FREE_BYTES
+        }
+    }
+
     private class SharedState(
+        val space: SpaceGuard,
         val cache: SimpleCache,
         val databaseProvider: StandaloneDatabaseProvider,
         val evictor: ActiveVideoCacheEvictor,
@@ -319,19 +341,27 @@ class MediaPreloadCache(context: Context) {
                 })
                 .setUpstreamDataSourceFactory(upstreamFactory(preload = true))
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+            // The reserve refers to real free space, not space Android could reclaim by
+            // deleting other caches. Probe from the downloader or playback loader only.
+            val directory = context.cacheDir
+            val space = SpaceGuard(android.os.SystemClock::elapsedRealtime) { directory.usableSpace }
+            val readOnly = CacheDataSource.Factory()
+                .setCache(cache)
+                .setCacheKeyFactory { spec -> spec.key ?: MediaCacheIdentity.key(spec.uri.toString()) }
+                .setUpstreamDataSourceFactory(upstreamFactory())
+                .setCacheWriteDataSinkFactory(null)
+                .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             val created = SharedState(
+                space = space,
                 cache = cache,
                 databaseProvider = databaseProvider,
                 evictor = evictor,
                 cacheFactory = cacheFactory,
                 preloadCacheFactory = preloadCacheFactory,
-                mediaSourceFactory = DefaultMediaSourceFactory(cacheFactory),
-                readOnlyCacheFactory = CacheDataSource.Factory()
-                    .setCache(cache)
-                    .setCacheKeyFactory { spec -> spec.key ?: MediaCacheIdentity.key(spec.uri.toString()) }
-                    .setUpstreamDataSourceFactory(upstreamFactory())
-                    .setCacheWriteDataSinkFactory(null)
-                    .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR),
+                mediaSourceFactory = DefaultMediaSourceFactory(androidx.media3.datasource.DataSource.Factory {
+                    (if (space.canWrite()) cacheFactory else readOnly).createDataSource()
+                }),
+                readOnlyCacheFactory = readOnly,
                 cacheOnlyFactory = CacheDataSource.Factory()
                     .setCache(cache)
                     .setCacheKeyFactory { spec -> spec.key ?: MediaCacheIdentity.key(spec.uri.toString()) }

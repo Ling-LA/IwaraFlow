@@ -3,7 +3,6 @@ package com.ling.iwaraflow
 import android.Manifest
 import android.app.AlertDialog
 import android.app.DownloadManager
-import android.app.PictureInPictureParams
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -12,7 +11,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.util.Rational
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowInsets
@@ -465,7 +463,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             if (id == null) {
                 checkFollowingAccount()
                 browseStates.values.forEach { it.items.forEach(prefs.likeStates::apply) }
-                if (showingBrowseGrid) submitCards()
+                if (showingBrowseGrid) submitCards(refreshMetadata = true)
             } else {
                 browseStates.values.forEach { state -> state.items.firstOrNull { it.id == id }?.let(prefs.likeStates::apply) }
                 if (showingBrowseGrid) {
@@ -489,10 +487,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
     }
 
-    private fun submitCards() {
+    private fun submitCards(refreshMetadata: Boolean = false) {
         val state = browseStates[mode] ?: return
-        if (mode == "following") followingCards.submit(state.items, followingAuthors, recentViews, followingScope != null)
-        else browseCards.submit(state.items)
+        if (mode == "following") followingCards.submit(state.items, followingAuthors, recentViews, followingScope != null, refreshMetadata)
+        else browseCards.submit(state.items, refreshMetadata)
     }
 
     private fun likeFollowingVideo(item: VideoItem) {
@@ -622,7 +620,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             browseGrid.setPadding(inset, inset, inset, dp(16))
         }
         state.items.forEach(prefs.likeStates::apply)
-        submitCards()
+        submitCards(refreshMetadata = true)
         val layout = browseGrid.layoutManager as GridLayoutManager
         state.viewport?.let(layout::onRestoreInstanceState) ?: layout.scrollToPositionWithOffset(0, 0)
         loading.visibility = View.GONE
@@ -1708,13 +1706,11 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         exitFullscreenOnBack.isEnabled = enabled
     }
 
-    private fun pipParams(): PictureInPictureParams =
-        PictureInPictureParams.Builder().setAspectRatio(Rational(16, 9)).build()
 
     private fun enterPip() {
         if (FloatingVideoService.open(this, adapter)) return
         comments.close()
-        try { enterPictureInPictureMode(pipParams()) }
+        try { enterPictureInPictureMode(adapter.pictureInPictureParams()) }
         catch (e: Exception) { Toast.makeText(this, UiText.text(R.string.ui_ee4539270861, "画中画启动失败：%1\$s", e.message), Toast.LENGTH_SHORT).show() }
     }
 

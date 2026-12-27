@@ -106,12 +106,16 @@ class VideoAdapter(
 
     fun replace(newItems: List<VideoItem>) {
         if (released) return
+        val previous = items.size
         cancelIdlePreload()
         holders.toList().forEach { it.release() }
+        val updated = newItems.map(likeStates::apply)
         items.clear()
-        items.addAll(newItems.map(likeStates::apply))
+        items.addAll(updated)
         activePosition = if (items.isEmpty()) RecyclerView.NO_POSITION else 0
-        notifyDataSetChanged()
+        // A complete session replacement releases all players, including any retained id.
+        // ViewPager2 must bind its active holder again, even if the first video is unchanged.
+        if (previous == 0 || items.isEmpty()) replaceRange(previous, items.size) else notifyDataSetChanged()
     }
 
     fun append(newItems: List<VideoItem>) {
@@ -274,6 +278,13 @@ class VideoAdapter(
     fun activeVideoAspect(): Float? = holders.firstOrNull {
         it.bindingAdapterPosition == activePosition
     }?.videoAspect()
+
+    internal fun pictureInPictureParams(): android.app.PictureInPictureParams {
+        val holder = holders.firstOrNull { it.bindingAdapterPosition == activePosition && it.itemView.isShown }
+        val bounds = android.graphics.Rect()
+        val visible = holder?.itemView?.findViewById<View>(R.id.playerView)?.getGlobalVisibleRect(bounds) == true
+        return PipRegistry.params(holder?.videoAspect(), bounds.takeIf { visible })
+    }
 
     fun isActivePlaying(): Boolean = holders.any {
         it.bindingAdapterPosition == activePosition && it.isPlaying()
@@ -1699,7 +1710,7 @@ class VideoAdapter(
             }
             for (skip in listOf(skipBack, skipForward)) {
                 square(skip, if (compact) buttonSize else dp(44))
-                square((skip as ViewGroup).getChildAt(0), dp(if (compact) 22 else 28))
+                square((skip as ViewGroup).getChildAt(0), dp(if (compact) 28 else 34))
             }
             square(pauseIndicator, if (compact) buttonSize else dp(40))
             val params = pauseIndicator.layoutParams as ViewGroup.MarginLayoutParams

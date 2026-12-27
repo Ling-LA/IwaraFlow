@@ -15,6 +15,7 @@ import android.widget.TextView
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
+import java.lang.ref.WeakReference
 import androidx.media3.common.Player
 import androidx.media3.common.PlaybackException
 import androidx.media3.exoplayer.ExoPlayer
@@ -53,7 +54,7 @@ class FloatingVideoService : Service() {
             .setContentTitle("IwaraFlow 小窗播放").setContentText(intent.getStringExtra("title"))
             .setContentIntent(pending).setOngoing(true).build())
         releaseWindow()
-        closed = false; instance = this
+        closed = false; running = WeakReference(this)
         videoId = intent.getStringExtra("id").orEmpty()
         playbackUrl = url; preferredQuality = intent.getStringExtra("quality") ?: AppPrefs(this).defaultQuality
         recoveryAttempts = 0; recovering = false
@@ -221,17 +222,22 @@ class FloatingVideoService : Service() {
     // In that case Android only restores focus and never calls its onResume again.
     private fun finishReturnOnFocus() {
         val owner = sourceActivity?.get() ?: return
-        val adapter = (owner as? PlaybackGuideHost)?.playbackGuideAdapter ?: return
         val decor = owner.window.decorView
+        val source = WeakReference(owner)
+        val target = WeakReference(decor)
         fun resumeIfFocused() {
-            if (instance === this && !owner.isDestroyed && !owner.isFinishing && owner.hasWindowFocus() &&
+            val activity = source.get() ?: return
+            val adapter = (activity as? PlaybackGuideHost)?.playbackGuideAdapter ?: return
+            if (instance === this && !activity.isDestroyed && !activity.isFinishing && activity.hasWindowFocus() &&
                 adapter.activeItem()?.id == videoId) adapter.resumeActive()
         }
         clearReturnListener?.invoke()
-        val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused -> if (focused) decor.post { resumeIfFocused() } }
+        val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
+            if (focused) target.get()?.post { resumeIfFocused() }
+        }
         decor.viewTreeObserver.addOnWindowFocusChangeListener(listener)
         clearReturnListener = {
-            if (decor.viewTreeObserver.isAlive) decor.viewTreeObserver.removeOnWindowFocusChangeListener(listener)
+            target.get()?.viewTreeObserver?.takeIf { it.isAlive }?.removeOnWindowFocusChangeListener(listener)
         }
         decor.post { resumeIfFocused() }
     }
@@ -252,15 +258,17 @@ class FloatingVideoService : Service() {
         player?.release(); player = null
         cache?.close(); cache = null
         window?.let { runCatching { (getSystemService(WINDOW_SERVICE) as WindowManager).removeView(it) } }; window = null
-        if (instance === this) instance = null
+        if (instance === this) running = null
     }
     override fun onDestroy() { if (!closed) savePosition(); releaseWindow(); super.onDestroy() }
     data class PlaybackState(val videoId: String, val positionMs: Long, val playWhenReady: Boolean)
 
     companion object {
         private const val CHANNEL = "floating_video"
-        private var instance: FloatingVideoService? = null
-        private var sourceActivity: java.lang.ref.WeakReference<Activity>? = null
+        // The framework owns the running Service. Navigation only needs a temporary lookup.
+        private var running: WeakReference<FloatingVideoService>? = null
+        internal val instance: FloatingVideoService? get() = running?.get()
+        private var sourceActivity: WeakReference<Activity>? = null
         private var lastPlayback: PlaybackState? = null
         fun restorePlayback(videoId: String?): PlaybackState? {
             instance?.let { it.savePosition(); it.releaseWindow(); it.stopSelf() }
@@ -281,7 +289,7 @@ class FloatingVideoService : Service() {
                 .putExtra("return", Intent(activity.intent).setClass(activity, activity.javaClass))
             return runCatching {
                 activity.startForegroundService(intent)
-                sourceActivity = java.lang.ref.WeakReference(activity)
+                sourceActivity = WeakReference(activity)
                 adapter.pauseAll(); activity.moveTaskToBack(true); true
             }.getOrDefault(false)
         }

@@ -1,6 +1,8 @@
 package com.ling.iwaraflow
 
 import android.content.Context
+import android.app.Application
+import android.content.res.Resources
 import android.content.res.Configuration
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
@@ -12,13 +14,13 @@ object AppLanguage {
     val codes = listOf("zh-CN", "en", "ja", "ko")
     val names = listOf("简体中文", "English", "日本語", "한국어")
     private const val KEY = "ui_language"
-    @Volatile private var app: Context? = null
-    @Volatile private var localized: Context? = null
+    @Volatile private var app: Application? = null
+    @Volatile private var localized: Resources? = null
     @Volatile var current: String = "zh-CN"
         private set
 
     fun initialize(context: Context) {
-        app = context.applicationContext
+        app = context.applicationContext as Application
         val stored = context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).getString(KEY, "zh-CN")
         val system = if (Build.VERSION.SDK_INT >= 33)
             context.getSystemService(android.app.LocaleManager::class.java)?.applicationLocales?.toLanguageTags() else null
@@ -31,7 +33,7 @@ object AppLanguage {
         context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).edit().putString(KEY, current).apply()
         localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
             setLocale(Locale.forLanguageTag(current))
-        })
+        }).resources
         if (Build.VERSION.SDK_INT >= 33) {
             val manager = context.getSystemService(android.app.LocaleManager::class.java)
             val locales = android.os.LocaleList.forLanguageTags(current)
@@ -39,7 +41,7 @@ object AppLanguage {
         } else AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(current))
     }
 
-    internal fun resources() = localized?.resources
+    internal fun resources() = localized
 }
 
 /** All callers refer to a resource ID; the source fallback also supports pure JVM model tests. */

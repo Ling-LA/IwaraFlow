@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/page_background">
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
 
     <LinearLayout
         android:id="@+id/searchListPage"
@@ -52,7 +49,7 @@
                     android:layout_weight="1"
                     android:background="@drawable/bg_input"
                     android:hint="@string/ui_e80ec77de098"
-                    android:contentDescription="@string/ui_3f0bdd710851"
+                    android:importantForAutofill="no"
                     android:imeOptions="actionSearch"
                     android:inputType="text"
                     android:paddingStart="14dp"
@@ -273,4 +270,4 @@
 
         <include layout="@layout/view_comments_panel" />
     </FrameLayout>
-</FrameLayout>
+</merge>

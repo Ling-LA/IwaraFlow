@@ -89,9 +89,8 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="4dp"
                 android:includeFontPadding="false"
-                android:text="15"
                 android:textColor="#FFFFFFFF"
-                android:textSize="8sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </FrameLayout>
 
@@ -128,9 +127,8 @@
                 android:layout_gravity="center"
                 android:layout_marginTop="4dp"
                 android:includeFontPadding="false"
-                android:text="15"
                 android:textColor="#FFFFFFFF"
-                android:textSize="8sp"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </FrameLayout>
     </LinearLayout>

@@ -27,6 +27,20 @@ class PlaylistStoreTest {
         AppPrefs(context).accountId = "account-a"
         assertEquals(setOf("one"), store.memberships("video"))
     }
+    @Test fun previewUsesOnlyCurrentAccountsFirstThreeItems() {
+        val store = PlaylistStore(context)
+        val owner = store.snapshot()
+        val folder = PlaylistFolder("folder", "旅行", 5)
+        val videos = (1..5).map { item.copy(id = "sample-$it") }
+        assertFalse(store.hasPreviewPage(folder.id, owner))
+        store.cachePage(owner, 0, PlaylistVideoPage(folder, videos, videos.size, false))
+        assertTrue(store.hasPreviewPage(folder.id, owner))
+        assertEquals(videos.take(3).map { it.id }, store.previews(folder.id).map { it.id })
+        AppPrefs(context).accountId = "account-b"
+        assertFalse(store.hasPreviewPage(folder.id, store.snapshot()))
+        assertTrue(store.previews(folder.id).isEmpty())
+        assertFalse(store.setMigrationTarget(owner, folder.id))
+    }
     @Test fun removingOneFolderRetainsOtherMembershipAndDeletedFolderIsCleared() {
         val store = PlaylistStore(context); val s = store.snapshot()
         val one = PlaylistFolder("one", "旅行"); val two = PlaylistFolder("two", "稍后")

@@ -9,7 +9,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.Uri
-import android.os.Build
 import android.os.Environment
 import android.provider.Settings
 import android.view.Gravity
@@ -368,8 +367,11 @@ class UpdateManager(private val activity: Activity) {
         val uri = downloadedUri ?: return
         if (!canInstallPackages()) {
             Toast.makeText(activity, UiText.text(R.string.ui_7a0d6770fbec, "请允许 IwaraFlow 安装未知应用，然后返回继续安装"), Toast.LENGTH_LONG).show()
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            try {
                 activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
+            } catch (error: RuntimeException) {
+                // Some OEMs remove or block this settings page. Keep the APK for a manual retry.
+                Toast.makeText(activity, UiText.text(R.string.ui_76d186fdd702, "无法打开安装程序：%1\$s", IwaraApi.explainError(error)), Toast.LENGTH_LONG).show()
             }
             return
         }
@@ -405,7 +407,7 @@ class UpdateManager(private val activity: Activity) {
     }
 
     private fun canInstallPackages(): Boolean =
-        Build.VERSION.SDK_INT < Build.VERSION_CODES.O || activity.packageManager.canRequestPackageInstalls()
+        activity.packageManager.canRequestPackageInstalls()
 
     private fun currentVersionName(): String = try {
         @Suppress("DEPRECATION")

@@ -132,11 +132,19 @@ class PlaylistStore(context: Context) {
         PlaylistVideoPage(parseFolder(root.getJSONObject("folder")), (0 until rows.length()).map { video(rows.getJSONObject(it)) },
             root.getInt("total"), root.getBoolean("more"), offline = true)
     }.getOrNull()
-    fun previews(folder: String): List<VideoItem> = page(folder, 0)?.items.orEmpty().take(3)
+    // Folder updates only need to detect invalidation. Avoid decoding every video of every
+    // cached first page on the main thread when a single playlist changes.
+    internal fun hasPreviewPage(folder: String, owner: Snapshot): Boolean = prefs.contains(key(owner, "page:$folder:0"))
+
+    fun previews(folder: String): List<VideoItem> = runCatching {
+        val raw = prefs.getString(key(snapshot(), "page:$folder:0"), null) ?: return emptyList()
+        val rows = JSONObject(raw).getJSONArray("items")
+        List(minOf(3, rows.length())) { video(rows.getJSONObject(it)) }
+    }.getOrDefault(emptyList())
     fun migrationOwner() = prefs.getString("migration_owner", "").orEmpty()
     fun migrationTarget(s: Snapshot) = prefs.getString(key(s, "migration_target"), "").orEmpty()
-    fun setMigrationTarget(s: Snapshot, id: String): Unit = synchronized(lock) {
-        if (current(s)) prefs.edit().putString(key(s, "migration_target"), id).commit()
+    fun setMigrationTarget(s: Snapshot, id: String): Boolean = synchronized(lock) {
+        current(s) && prefs.edit().putString(key(s, "migration_target"), id).commit()
     }
     fun claimMigration(s: Snapshot): Boolean = synchronized(lock) {
         if (!current(s)) return false

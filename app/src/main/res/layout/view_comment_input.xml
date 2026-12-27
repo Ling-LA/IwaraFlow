@@ -27,6 +27,8 @@
         android:layout_height="wrap_content"
         android:background="@drawable/bg_reply_toggle"
         android:gravity="top|start"
+        android:hint="@string/ui_72a70e767e8c"
+        android:importantForAutofill="no"
         android:imeOptions="flagNoExtractUi"
         android:inputType="textMultiLine|textCapSentences"
         android:maxLines="6"

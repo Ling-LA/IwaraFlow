@@ -24,6 +24,7 @@ class CommentListAdapter(
     /** 列表里的一行：顶层评论或者展开出来的回复。 */
     internal class Row(val comment: IwaraComment, val depth: Int)
 
+    private val TRANSLATION = Any()
     private val rows = ArrayList<Row>()
     /** 已展开回复的顶层评论 id → 回复条数，用来收起时知道删几行。 */
     private val expanded = HashMap<String, Int>()
@@ -46,14 +47,15 @@ class CommentListAdapter(
             if (field == value) return
             field = value
             if (!value) cancelTranslations()
-            if (value) notifyDataSetChanged()
+            if (value && rows.isNotEmpty()) notifyItemRangeChanged(0, rows.size, TRANSLATION)
         }
 
     fun replaceAll(comments: List<IwaraComment>) {
         cancelTranslations()
+        val previous = rows.size
         rows.clear(); expanded.clear(); loading.clear(); translations.clear()
         comments.forEach { rows += Row(it, 0) }
-        notifyDataSetChanged()
+        replaceRange(previous, rows.size)
     }
 
     fun append(comments: List<IwaraComment>) {
@@ -91,6 +93,11 @@ class CommentListAdapter(
         Holder(LayoutInflater.from(parent.context).inflate(R.layout.item_comment, parent, false))
 
     override fun onBindViewHolder(holder: Holder, position: Int) = holder.bind(rows[position])
+
+    override fun onBindViewHolder(holder: Holder, position: Int, payloads: MutableList<Any>) {
+        if (payloads.isNotEmpty() && payloads.all { it === TRANSLATION }) holder.bindTranslation(rows[position].comment)
+        else holder.bind(rows[position])
+    }
 
     private fun toggleReplies(parent: IwaraComment) {
         val id = parent.id
@@ -139,7 +146,7 @@ class CommentListAdapter(
                 onFailure = { Translator.State.Failed(Translator.explain(it)) }
             )
             val index = rows.indexOfFirst { keyOf(it.comment) == key }
-            if (index >= 0) notifyItemChanged(index)
+            if (index >= 0) notifyItemChanged(index, TRANSLATION)
         }
         if (translationRequests.containsKey(key)) translationRequests[key] = request
     }
@@ -149,7 +156,7 @@ class CommentListAdapter(
         val state = translations[key] as? Translator.State.Done ?: return
         translations[key] = state.copy(showOriginal = !state.showOriginal)
         val index = rows.indexOfFirst { keyOf(it.comment) == key }
-        if (index >= 0) notifyItemChanged(index)
+        if (index >= 0) notifyItemChanged(index, TRANSLATION)
     }
 
     inner class Holder(view: View) : RecyclerView.ViewHolder(view) {
@@ -194,7 +201,7 @@ class CommentListAdapter(
             }
         }
 
-        private fun bindTranslation(c: IwaraComment) {
+        internal fun bindTranslation(c: IwaraComment) {
             body.text = c.body
             translate.setOnClickListener(null)
             if (!Translator.needsTranslation(c.body)) {

@@ -24,8 +24,7 @@ class FloatingPlayerDeviceTest {
     private fun shell(command: String) {
         ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
     }
-    private fun instance(): FloatingVideoService? = FloatingVideoService::class.java.getDeclaredField("instance")
-        .apply { isAccessible = true }.get(null) as? FloatingVideoService
+    private fun instance(): FloatingVideoService? = FloatingVideoService.instance
     private fun field(service: FloatingVideoService, name: String): Any? = service.javaClass.getDeclaredField(name)
         .apply { isAccessible = true }.get(service)
 

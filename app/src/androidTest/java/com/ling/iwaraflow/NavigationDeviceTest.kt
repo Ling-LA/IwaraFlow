@@ -490,8 +490,7 @@ class NavigationDeviceTest {
         fun shell(command: String) {
             ParcelFileDescriptor.AutoCloseInputStream(instrumentation.uiAutomation.executeShellCommand(command)).use { it.readBytes() }
         }
-        fun floating() = FloatingVideoService::class.java.getDeclaredField("instance")
-            .apply { isAccessible = true }.get(null) as? FloatingVideoService
+        fun floating() = FloatingVideoService.instance
         app.registerActivityLifecycleCallbacks(callbacks)
         val home = instrumentation.startActivitySync(Intent(app, MainActivityV3::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as MainActivityV3
         var settings: Activity? = null

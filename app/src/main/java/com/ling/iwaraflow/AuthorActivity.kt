@@ -46,6 +46,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     private val works = mutableListOf<VideoItem>()
     /** 还有几批作品的可播放验证在后台跑，只用来写状态栏那行字。 */
     private var verifying = 0
+    private var worksGeneration = 0
 
     /**
      * 可以进播放流的作品：**还没验到的也算**。
@@ -170,7 +171,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
             works += restored.items
             worksBaseOffset = PagePlaybackState.start(savedInstanceState!!)
             page = PagePlaybackState.end(savedInstanceState!!) / pageSize
-            listAdapter.notifyDataSetChanged()
+            listAdapter.notifyItemRangeInserted(0, restored.items.size)
             if (savedInstanceState.getBoolean("page_in_feed")) openWork(works[restored.currentIndex])
             else listView.scrollToPosition(restored.currentIndex)
         }
@@ -229,6 +230,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun loadNextPage() {
         val a = author ?: return
         if (loadingPage || noMore || a.id.isBlank() || exiting) return
+        val generation = worksGeneration
         loadingPage = true
         statusView.text = if (works.isEmpty()) UiText.text(R.string.ui_cd3659d6617b, "正在加载作者作品…") else UiText.text(R.string.ui_1ec13d220714, "正在加载更多作品…")
         api.getAuthorVideoPage(a.id, page, pageSize) { result ->
@@ -237,7 +239,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                 val raw = batch.videos
                 if (raw.isEmpty()) {
                     runOnUiThread {
-                        if (isFinishing || isDestroyed || exiting) return@runOnUiThread
+                        if (isFinishing || isDestroyed || exiting || generation != worksGeneration) return@runOnUiThread
                         loadingPage = false
                         noMore = true
                         if (inFeed) rebuildFeedKeepingCurrent()
@@ -249,18 +251,20 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                 // 以前要等整页 36 条全部“解析源 + 探测”完才进列表，弱网上点进作者页
                 // 要干等好几秒。验证改到后台跑，跑完再刷新这一批卡片上的不可播放标记。
                 runOnUiThread {
-                    if (isFinishing || isDestroyed || exiting) return@runOnUiThread
+                    if (isFinishing || isDestroyed || exiting || generation != worksGeneration) return@runOnUiThread
                     val start = works.size
-                    val fresh = raw.distinctBy { it.id }.filter { incoming -> works.none { it.id == incoming.id } }
+                    val existing = works.mapTo(HashSet()) { it.id }
+                    val fresh = raw.filter { existing.add(it.id) }
                     works += fresh
                     val current = if (inFeed) works.indexOfFirst { it.id == feedAdapter.items.getOrNull(pager.currentItem)?.id }
                         else (listView.layoutManager as? LinearLayoutManager)?.findFirstVisibleItemPosition() ?: 0
                     val remove = minOf((works.size - 2000).coerceAtLeast(0), (current - 80).coerceAtLeast(0))
                     if (remove > 0) {
                         works.subList(0, remove).clear(); worksBaseOffset += remove
-                        listAdapter.notifyDataSetChanged()
+                        listAdapter.notifyItemRangeRemoved(0, remove)
+                        if (fresh.isNotEmpty()) listAdapter.notifyItemRangeInserted(start - remove, fresh.size)
                         if (!inFeed) listView.scrollToPosition(current - remove)
-                    } else listAdapter.notifyItemRangeInserted(start, fresh.size)
+                    } else if (fresh.isNotEmpty()) listAdapter.notifyItemRangeInserted(start, fresh.size)
                     page++
                     noMore = fresh.isEmpty() || (batch.total >= 0 && worksBaseOffset + works.size >= batch.total)
                     loadingPage = false
@@ -276,16 +280,18 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                     gate.inspectAll(fresh, prefs.defaultQuality) { checked ->
                         if (isFinishing || isDestroyed || exiting) return@inspectAll
                         runOnUiThread {
-                            if (isFinishing || isDestroyed || exiting) return@runOnUiThread
-                            checked.forEach { verified ->
-                                fresh.firstOrNull { it.id == verified.id }?.apply {
-                                    playbackIssue = verified.playbackIssue; sources = verified.sources
-                                    streamUrl = verified.streamUrl; selectedQuality = verified.selectedQuality
-                                }
+                            if (isFinishing || isDestroyed || exiting || generation != worksGeneration) return@runOnUiThread
+                            val results = checked.associateBy { it.id }
+                            fresh.forEach { item ->
+                                val verified = results[item.id] ?: return@forEach
+                                val changed = item.playbackIssue != verified.playbackIssue
+                                item.playbackIssue = verified.playbackIssue
+                                item.sources = verified.sources
+                                item.streamUrl = verified.streamUrl
+                                item.selectedQuality = verified.selectedQuality
+                                if (changed) listAdapter.availabilityChanged(item)
                             }
                             verifying = (verifying - 1).coerceAtLeast(0)
-                            // inspectAll 改的就是列表里那几个对象，重新绑定一次就能看到标记。
-                            listAdapter.notifyDataSetChanged()
                             if (inFeed) rebuildFeedKeepingCurrent()
                             updateStatus()
                         }
@@ -293,7 +299,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                 }
             }.onFailure {
                 runOnUiThread {
-                    if (isFinishing || isDestroyed || exiting) return@runOnUiThread
+                    if (isFinishing || isDestroyed || exiting || generation != worksGeneration) return@runOnUiThread
                     loadingPage = false
                     statusView.text = UiText.text(R.string.ui_0ec1e618fb3b, "作品加载失败：%1\$s", IwaraApi.explainError(it))
                 }
@@ -340,7 +346,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                 PlaybackProblem.from(item.playbackIssue)?.let { Toast.makeText(this, it.label, Toast.LENGTH_SHORT).show() }
                 return
             }
-            listAdapter.notifyDataSetChanged()
+            listAdapter.availabilityChanged(item)
             updateStatus()
         }
         val list = playableWorks()
@@ -495,7 +501,12 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     }
 
     private fun refreshWorksAfterRelationshipChange() {
-        works.clear(); verifying = 0; listAdapter.notifyDataSetChanged(); feedAdapter.replace(emptyList())
+        worksGeneration++
+        val previous = works.size
+        works.clear()
+        verifying = 0
+        if (previous > 0) listAdapter.notifyItemRangeRemoved(0, previous)
+        feedAdapter.replace(emptyList())
         page = 0; worksBaseOffset = 0; noMore = false; loadingPage = false; loadNextPage()
     }
 
@@ -568,8 +579,6 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
         }
     }
 
-    private fun pipParams(): android.app.PictureInPictureParams =
-        android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()
 
     private fun enterPip() {
         if (FloatingVideoService.open(this, feedAdapter)) return
@@ -577,7 +586,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
         comments.close()
         // 先登记再进：系统把本页挪进独立任务时主页会被顶上来，那一刻它就得知道有小窗。
         PipRegistry.enter(this)
-        val entered = runCatching { enterPictureInPictureMode(pipParams()) }.getOrDefault(false)
+        val entered = runCatching { enterPictureInPictureMode(feedAdapter.pictureInPictureParams()) }.getOrDefault(false)
         if (!entered) {
             PipRegistry.leave(this)
             Toast.makeText(this, UiText.text(R.string.ui_e8412d85bb3e, "画中画启动失败"), Toast.LENGTH_SHORT).show()

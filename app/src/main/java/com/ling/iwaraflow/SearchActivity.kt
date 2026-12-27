@@ -191,6 +191,16 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
             loadNextPage(currentTab)
         }
         input = findViewById(R.id.searchInput)
+        // Keep the short visual hint, but announce the complete search scope without
+        // replacing the editable text or masking the user's current query.
+        input.accessibilityDelegate = object : View.AccessibilityDelegate() {
+            override fun onInitializeAccessibilityNodeInfo(host: View, info: android.view.accessibility.AccessibilityNodeInfo) {
+                super.onInitializeAccessibilityNodeInfo(host, info)
+                val description = getString(R.string.ui_3f0bdd710851)
+                info.hintText = description
+                if (info.isShowingHintText) info.text = description
+            }
+        }
         tabViews = mapOf(
             Tab.VIDEOS to findViewById<TextView>(R.id.tabVideos),
             Tab.TAGS to findViewById<TextView>(R.id.tabTags),
@@ -385,15 +395,23 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         authorPlan = SearchQuery.literal(trimmed)
         val start = searchPlan.seeds
         queries = start
-        videoTab.reset(start); tagTab.reset(start); authorTab.reset(authorPlan.seeds)
-        videoAdapter.notifyDataSetChanged()
-        tagAdapter.notifyDataSetChanged()
-        authorAdapter.notifyDataSetChanged()
+        resetResults(start)
         feedTab = null
         feedAdapter.replace(emptyList())
         loadNextPage(currentTab)
         updateStatus()
         if (!originalOnly && currentTab != Tab.AUTHORS) expandQuery(trimmed)
+    }
+
+    private fun resetResults(words: List<String>, authors: Boolean = true) {
+        fun reset(state: TabState, adapter: RecyclerView.Adapter<*>, seeds: List<String>) {
+            val previous = adapter.itemCount
+            state.reset(seeds)
+            if (previous > 0) adapter.notifyItemRangeRemoved(0, previous)
+        }
+        reset(videoTab, videoAdapter, words)
+        reset(tagTab, tagAdapter, words)
+        if (authors) reset(authorTab, authorAdapter, authorPlan.seeds)
     }
 
     /** Reload submitted search criteria without re-translating or recording another interest action. */
@@ -404,8 +422,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         api.cancelPendingRequests(); gate.cancelPending()
         refreshingTab = currentTab; refreshingSerial = querySerial
         refreshLayout.isRefreshing = true
-        videoTab.reset(queries); tagTab.reset(queries); authorTab.reset(authorPlan.seeds)
-        videoAdapter.notifyDataSetChanged(); tagAdapter.notifyDataSetChanged(); authorAdapter.notifyDataSetChanged()
+        resetResults(queries)
         feedTab = null; feedAdapter.replace(emptyList())
         resultList.scrollToPosition(0)
         loadNextPage(currentTab)
@@ -578,9 +595,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         // 几种写法（中英日韩）保持不变，只是各自从第一页按新排序重新翻。
         authorTab.variants.forEach { it.loading = false }
         val words = queries.ifEmpty { listOf(query) }
-        videoTab.reset(words); tagTab.reset(words)
-        videoAdapter.notifyDataSetChanged()
-        tagAdapter.notifyDataSetChanged()
+        resetResults(words, authors = false)
         feedTab = null
         feedAdapter.replace(emptyList())
         resultList.scrollToPosition(0)
@@ -603,6 +618,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         val currentId = if (inFeed && feedTab == tab) feedAdapter.items.getOrNull(pager.currentItem)?.id else null
         val keep = if (inFeed && feedTab == tab) feedAdapter.items.map { it.id }.toSet() else emptySet()
         val snapshot = state.loaded.toList()
+        val previous = state.items.toList()
         val serial = querySerial
         val render = ++state.renderSerial
         val key = sortKey; val descending = sortDescending; val exclude = prefs.searchExcludeSeen
@@ -610,6 +626,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
             val statuses = runCatching { history.loadStatuses(snapshot.map { it.id }) }
                 .getOrDefault(VideoStatuses(emptySet(), emptySet()))
             val sorted = SearchSort.sorted(snapshot.filter { !exclude || it.id !in statuses.seen || it.id in keep }, key, descending)
+            val changes = sortedPageDiff(previous, sorted) { it.id }
             runOnUiThread {
                 if (isStale(serial) || render != state.renderSerial) return@runOnUiThread
                 val lm = resultList.layoutManager as? LinearLayoutManager
@@ -620,7 +637,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
                 state.items.clear(); state.items += sorted
                 state.playable.clear(); state.playable += sorted.filter { it.playbackIssue == null }
                 if (currentTab == tab) {
-                    adapterFor(tab).notifyDataSetChanged()
+                    changes.dispatchUpdatesTo(adapterFor(tab))
                     val index = state.items.indexOfFirst { it.id == anchorId }
                     if (index >= 0) lm?.scrollToPositionWithOffset(index, top)
                 }
@@ -648,11 +665,11 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         if (tab == Tab.AUTHORS) loadAuthorPage() else loadVideoPage(tab)
     }
 
-    private fun refreshAvailability(state: VideoTab, tab: Tab, serial: Int) {
+    private fun refreshAvailability(state: VideoTab, tab: Tab, serial: Int, item: VideoItem) {
         if (isStale(serial)) return
         state.playable.clear()
         state.playable += state.items.filter { it.playbackIssue == null }
-        if (currentTab == tab) adapterFor(tab).notifyDataSetChanged()
+        if (currentTab == tab) adapterFor(tab).availabilityChanged(item)
         updateStatus()
     }
 
@@ -661,7 +678,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         val serial = querySerial
         val raw = synchronized(state.rawCandidates) { state.rawCandidates.values.toList() }
         val matched = raw.filter { if (tab == Tab.TAGS) plan.matchesTags(it.tags) else plan.matchesTitle(it.title) }
-        gate.preview(matched, prefs.defaultQuality, changed = { refreshAvailability(state, tab, serial) }) { checked -> runOnUiThread {
+        gate.preview(matched, prefs.defaultQuality, changed = { refreshAvailability(state, tab, serial, it) }) { checked -> runOnUiThread {
             if (isStale(serial) || searchPlan != plan) return@runOnUiThread
             val merged = (state.loaded + checked).distinctBy { it.id }.filter {
                 if (tab == Tab.TAGS) plan.matchesTags(it.tags) else plan.matchesTitle(it.title)
@@ -700,7 +717,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
                     val matched = raw.filter {
                         if (tab == Tab.TAGS) searchPlan.matchesTags(it.tags) else searchPlan.matchesTitle(it.title)
                     }
-                    gate.preview(matched, prefs.defaultQuality, changed = { refreshAvailability(state, tab, serial) }) { checked ->
+                    gate.preview(matched, prefs.defaultQuality, changed = { refreshAvailability(state, tab, serial, it) }) { checked ->
                         if (isStale(serial)) return@preview
                         runOnUiThread {
                             if (isStale(serial)) return@runOnUiThread
@@ -761,9 +778,15 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
                     if (state.loaded.size > 2000) state.loaded.subList(0, state.loaded.size - 2000).clear()
                     if (state.seenIds.size > 5000) { state.seenIds.clear(); state.seenIds.addAll(state.loaded.map { it.id }) }
                     // 作者名固定按关注数多的优先：每来一页都把整份结果重排。
-                    state.items.clear()
-                    state.items += SearchSort.sortedAuthors(state.loaded)
-                    if (currentTab == Tab.AUTHORS) authorAdapter.notifyDataSetChanged()
+                    if (fresh.isNotEmpty()) {
+                        val sorted = SearchSort.sortedAuthors(state.loaded)
+                        val changes = if (currentTab == Tab.AUTHORS) sortedPageDiff(state.items.toList(), sorted) {
+                            it.id.ifBlank { it.username }
+                        } else null
+                        state.items.clear()
+                        state.items += sorted
+                        changes?.dispatchUpdatesTo(authorAdapter)
+                    }
                     variant.page += 1
                     variant.noMore = users.size < pageSize
                     state.chain = if (fresh.isEmpty()) state.chain + 1 else 0
@@ -844,7 +867,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
                 PlaybackProblem.from(item.playbackIssue)?.let { Toast.makeText(this, it.label, Toast.LENGTH_SHORT).show() }
                 return
             }
-            refreshAvailability(state, tab, querySerial)
+            refreshAvailability(state, tab, querySerial, item)
         }
         val index = state.playable.indexOfFirst { it.id == item.id }
         // 从搜索结果里点开的：比刷到的更能说明兴趣。
@@ -1008,8 +1031,6 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         }
     }
 
-    private fun pipParams(): android.app.PictureInPictureParams =
-        android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()
 
     private fun enterPip() {
         if (FloatingVideoService.open(this, feedAdapter)) return
@@ -1017,7 +1038,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         comments.close()
         // 先登记再进：系统把本页挪进独立任务时主页会被顶上来，那一刻它就得知道有小窗。
         PipRegistry.enter(this)
-        val entered = runCatching { enterPictureInPictureMode(pipParams()) }.getOrDefault(false)
+        val entered = runCatching { enterPictureInPictureMode(feedAdapter.pictureInPictureParams()) }.getOrDefault(false)
         if (!entered) {
             PipRegistry.leave(this)
             Toast.makeText(this, UiText.text(R.string.ui_e8412d85bb3e, "画中画启动失败"), Toast.LENGTH_SHORT).show()

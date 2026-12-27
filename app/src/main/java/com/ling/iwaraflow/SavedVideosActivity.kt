@@ -231,13 +231,20 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
         })
     }
 
+    private fun clearRows() {
+        val count = items.size
+        items.clear()
+        downloads.clear()
+        if (count > 0) adapter.notifyItemRangeRemoved(0, count)
+    }
+
     /** An old account's public playlist must never become the new account's saved library. */
     private fun currentPlaylistPage(): Boolean {
         if (kind != KIND_PLAYLIST) return true
         if (playlistPageSession?.let(playlistFavorites.store::current) == true) return true
         if (!closed) {
             closed = true; listSerial++; listLoading = false
-            items.clear(); adapter.notifyDataSetChanged()
+            clearRows()
             if (::comments.isInitialized) comments.close()
             if (::feedAdapter.isInitialized) feedAdapter.suspendPlayback()
             playlistFavorites.close()
@@ -262,7 +269,8 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
                 if (closed || !currentPlaylistPage() || serial != listSerial) return@runOnUiThread
                 listLoading = false
                 result.onSuccess { (page, entries, downloaded) ->
-                    val from = if (reset) 0 else items.size
+                    val previous = items.size
+                    val from = if (reset) 0 else previous
                     if (reset) { items.clear(); downloads.clear() }
                     entries.forEach { downloads[it.item.id] = it }
                     val known = items.mapTo(HashSet()) { it.id }
@@ -270,7 +278,8 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
                     items += added
                     listOffset = offset + page.items.size
                     listTotal = page.total
-                    if (reset) adapter.notifyDataSetChanged() else adapter.notifyItemRangeInserted(from, added.size)
+                    if (reset) adapter.replaceRange(previous, added.size)
+                    else if (added.isNotEmpty()) adapter.notifyItemRangeInserted(from, added.size)
                     if (inFeed && !reset) feedAdapter.append(added.map { it.copy() })
                     findViewById<TextView>(R.id.savedSubtitle).text = if (downloaded) downloadsSubtitle()
                         else UiText.text(R.string.ui_b15546463b1f, "共 %1\$s 条 · 已加载 %2\$s 条", page.total, items.size) + if (items.size < page.total) UiText.text(R.string.ui_b42c236a7065, " · 下滑继续") else ""
@@ -308,7 +317,7 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
                     }
                 }.onFailure {
                     if (kind == KIND_PLAYLIST && it is PlaylistHttpException && it.status in setOf(400, 401, 403, 404)) {
-                        items.clear(); adapter.notifyDataSetChanged(); listTotal = 0
+                        clearRows(); listTotal = 0
                     }
                     findViewById<TextView>(R.id.savedSubtitle).apply {
                         text = UiText.text(R.string.ui_db092fa9115c, "读取失败，点击重试"); setOnClickListener { loadLibraryPage(reset) }
@@ -561,15 +570,13 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
         }
     }
 
-    private fun pipParams(): android.app.PictureInPictureParams =
-        android.app.PictureInPictureParams.Builder().setAspectRatio(android.util.Rational(16, 9)).build()
 
     private fun enterPip() {
         if (FloatingVideoService.open(this, feedAdapter)) return
         if (!inFeed || closed) return
         comments.close()
         PipRegistry.enter(this)
-        val entered = runCatching { enterPictureInPictureMode(pipParams()) }.getOrDefault(false)
+        val entered = runCatching { enterPictureInPictureMode(feedAdapter.pictureInPictureParams()) }.getOrDefault(false)
         if (!entered) {
             PipRegistry.leave(this)
             Toast.makeText(this, UiText.text(R.string.ui_e8412d85bb3e, "画中画启动失败"), Toast.LENGTH_SHORT).show()

@@ -97,7 +97,7 @@ class PlaybackPolishTest {
             doAnswer { call ->
                 val rows = call.arguments[0] as List<VideoItem>
                 (call.arguments[3] as (List<VideoItem>) -> Unit)(rows); null
-            }.`when`(gate).preview(anyList(), anyString(), any<() -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
+            }.`when`(gate).preview(anyList(), anyString(), any<(VideoItem) -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
             doAnswer { call ->
                 val page = call.arguments[1] as Int; pages += page
                 val rows = if (page == 0) (0 until 24).map { VideoItem("page-seen-$it", "animation", "", emptyList(), 1) }

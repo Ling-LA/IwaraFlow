@@ -5,7 +5,6 @@ import android.app.Dialog
 import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -33,8 +32,7 @@ class CommentInputDialog(
 
     init {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val view = LayoutInflater.from(activity).inflate(R.layout.view_comment_input, null)
-        setContentView(view)
+        setContentView(R.layout.view_comment_input)
         setCanceledOnTouchOutside(true)
         window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -48,17 +46,17 @@ class CommentInputDialog(
                     WindowManager.LayoutParams.SOFT_INPUT_STATE_ALWAYS_VISIBLE
             )
         }
-        val target = view.findViewById<TextView>(R.id.inputReplyTarget)
+        val target = requireViewById<TextView>(R.id.inputReplyTarget)
         if (replyTo.isNullOrBlank()) target.visibility = View.GONE
         else { target.visibility = View.VISIBLE; target.text = replyTo }
 
-        field = view.findViewById(R.id.inputField)
+        field = requireViewById(R.id.inputField)
         field.hint = hint ?: if (replyTo.isNullOrBlank()) UiText.text(R.string.ui_72a70e767e8c, "说点什么…") else UiText.text(R.string.ui_c2b8ba5cc9f1, "回复 %1\$s", replyTo)
         field.setText(draft)
         field.setSelection(draft.length)
         field.requestFocus()
 
-        view.findViewById<View>(R.id.inputSend).setOnClickListener { submit() }
+        requireViewById<View>(R.id.inputSend).setOnClickListener { submit() }
         setOnDismissListener { onDraft(field.text.toString()) }
     }
 

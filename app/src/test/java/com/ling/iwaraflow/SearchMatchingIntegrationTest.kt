@@ -30,7 +30,7 @@ class SearchMatchingIntegrationTest {
             inspected += items.map { it.id }
             (call.arguments[3] as (List<VideoItem>) -> Unit)(items)
             null
-        }.`when`(gate).preview(anyList(), anyString(), any<() -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
+        }.`when`(gate).preview(anyList(), anyString(), any<(VideoItem) -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
         doAnswer { call ->
             val rows = listOf(
                 VideoItem("match", "Clara 原神", "author", emptyList(), 0),

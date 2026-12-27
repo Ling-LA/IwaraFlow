@@ -12,10 +12,13 @@ android {
         applicationId = "com.ling.iwaraflow"
         minSdk = 28
         targetSdk = 36
-        versionCode = 118
-        versionName = "0.20.3"
+        versionCode = 119
+        versionName = "0.20.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
+
+    // All four languages must remain available offline when switching within a split install.
+    bundle { language { enableSplit = false } }
 
     buildTypes {
         create("qa") {

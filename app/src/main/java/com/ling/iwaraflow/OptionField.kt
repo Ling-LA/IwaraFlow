@@ -41,6 +41,10 @@ internal class OptionField(
     override fun performClick(): Boolean {
         if (!isEnabled || labels.isEmpty()) return false
         if (sheet?.isShowing != true) {
+            // Spinner.performClick would also open the stock picker. Emit the standard
+            // accessibility event and sound once for our custom single-choice dialog.
+            playSoundEffect(android.view.SoundEffectConstants.CLICK)
+            sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_CLICKED)
             sheet = showOptions(context, context.getString(titleRes), labels, selectedItemPosition) {
                 setSelection(it)
             }.also { it.setOnDismissListener { sheet = null } }

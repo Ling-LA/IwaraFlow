@@ -78,7 +78,10 @@ class SecureSessionStore(context: Context) {
 
     fun putSecretDurable(name: String, value: String?): Boolean {
         val store = prefs() ?: return false
-        return if (value == null) store.edit().remove(name).commit() else store.edit().putString(name, value).commit()
+        // Checkpoint callers need the disk result before continuing an upload or restoring playback.
+        val edit = store.edit()
+        if (value == null) edit.remove(name) else edit.putString(name, value)
+        return edit.commit()
     }
 
     var refreshToken: String?

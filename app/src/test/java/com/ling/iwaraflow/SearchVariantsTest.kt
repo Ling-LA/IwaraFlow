@@ -43,7 +43,7 @@ class SearchVariantsTest {
         doAnswer { call ->
             (call.arguments[3] as (List<VideoItem>) -> Unit)(call.arguments[0] as List<VideoItem>)
             null
-        }.`when`(gate).preview(anyList(), anyString(), any<() -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
+        }.`when`(gate).preview(anyList(), anyString(), any<(VideoItem) -> Unit>() ?: {}, any<(List<VideoItem>) -> Unit>() ?: {})
         doAnswer { call ->
             val word = call.arguments[0] as String; val page = call.arguments[1] as Int
             requests += word to page

@@ -79,22 +79,35 @@ class PlaylistFoldersActivity : AppCompatActivity() {
     }
     override fun onResume() { super.onResume(); if (::favorites.isInitialized) { favorites.migrateLegacyIfNeeded(); reload() } }
     private fun updateFolders(rows: List<PlaylistFolder>) {
-        val account = favorites.store.snapshot().account
-        if (account != previewAccount) {
-            previewAccount = account; previewRequested.clear(); previewState.clear()
+        val owner = favorites.store.snapshot()
+        val switched = owner.account != previewAccount
+        if (switched) {
+            previewAccount = owner.account
+            previewRequested.clear()
+            previewState.clear()
+            previewLoading.clear()
         }
+        val dirty = hashSetOf<String>()
         val ids = rows.mapTo(HashSet()) { it.id }
         previewRequested.retainAll(ids); previewState.keys.retainAll(ids)
         rows.forEach { folder ->
-            val cached = favorites.store.page(folder.id, 0)
-            val previous = previewState.put(folder.id, folder.count to (cached != null))
+            val cached = favorites.store.hasPreviewPage(folder.id, owner)
+            val previous = previewState.put(folder.id, folder.count to cached)
             // Writes invalidate page 0. Counts can also change during a metadata refresh.
             // Invalidate an attempt only for that change, never for another unrelated store
             // notification: a failed preview must not cause an endless retry/rebind loop.
-            if (previous != null && (previous.first != folder.count || (previous.second && cached == null)) &&
-                (cached == null || cached.folder.count != folder.count)) previewRequested.remove(folder.id)
+            if (previous != null && (previous.first != folder.count || (previous.second && !cached))) {
+                if (!cached || favorites.store.page(folder.id, 0, owner)?.folder?.count != folder.count)
+                    previewRequested.remove(folder.id)
+            }
+            if (folder.count > 0 && folder.id !in previewRequested && folder.id !in previewLoading)
+                dirty += folder.id
         }
-        folders = rows; cards.notifyDataSetChanged()
+        val changes = sortedPageDiff(folders, rows, { old, new ->
+            !switched && old == new && new.id !in dirty
+        }) { it.id }
+        folders = rows
+        changes.dispatchUpdatesTo(cards)
     }
     private fun reload() {
         if (closed || importing) return
@@ -167,12 +180,12 @@ class PlaylistFoldersActivity : AppCompatActivity() {
                 // cached previews remain on screen while their official contents are refreshed.
                 if (shouldLoad) {
                     previewRequested.add(folder.id); previewLoading.add(folder.id)
+                    val owner = previewAccount
                     favorites.getFolderPage(folder.id, 0) {
+                        if (closed || owner != previewAccount || owner != favorites.store.snapshot().account) return@getFolderPage
                         previewLoading.remove(folder.id)
-                        if (!closed) {
-                            val index = folders.indexOfFirst { value -> value.id == folder.id }
-                            if (index >= 0) notifyItemChanged(index)
-                        }
+                        val index = folders.indexOfFirst { value -> value.id == folder.id }
+                        if (index >= 0) notifyItemChanged(index)
                     }
                 }
             }

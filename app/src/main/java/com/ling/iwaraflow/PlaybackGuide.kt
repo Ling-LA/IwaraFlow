@@ -111,36 +111,40 @@ object PlaybackGuide {
         private data class Chrome(val surface: RectF?, val navigation: RectF?, val actions: RectF?, val info: RectF?, val controls: List<RectF>, val normal: Boolean)
         private var chrome = Chrome(null, null, null, null, emptyList(), true)
         internal val portraitArea = RectF()
-        internal var labelAreas = emptyList<RectF>()
-            private set
-        private var portraitSurface = RectF()
+        internal val labelAreas = List(3) { RectF() }
+        private val bands = List(3) { RectF() }
+        private val portraitSurface = RectF()
+        private val shortLabels = listOf(UiText.text(R.string.ui_fa94dd94c403, "长按上方：不感兴趣"), UiText.text(R.string.ui_d0691b69fa0f, "中间 1.5 秒：点赞＋收藏＋关注"), UiText.text(R.string.ui_afe21c0ac2c6, "长按下方：2× 加速"))
+        private val labels = listOf(UiText.text(R.string.ui_d9c58bb9a20d, "⊘\n长按上方空白画面\n不感兴趣选项"), UiText.text(R.string.ui_e0c8de16cd05, "三连\n按住中间 1.5 秒\n点赞＋收藏＋关注"), UiText.text(R.string.ui_57cedd176893, "≫\n长按下方空白画面\n2× 加速 · 松开恢复"))
+        private val origin = IntArray(2)
+        private val position = IntArray(2)
+        private val visible = Rect()
         private var headingTop = 0
         private var footerTop = 0
         private var topInset = 0
         private var bottomInset = 0
-        private val geometryListener = android.view.ViewTreeObserver.OnPreDrawListener {
+        private val geometryListener = android.view.ViewTreeObserver.OnGlobalLayoutListener {
             val next = readChrome()
             if (next != chrome) { chrome = next; requestLayout(); invalidate() }
-            true
         }
         override fun onAttachedToWindow() {
             super.onAttachedToWindow()
-            viewTreeObserver.addOnPreDrawListener(geometryListener)
+            chrome = readChrome()
+            viewTreeObserver.addOnGlobalLayoutListener(geometryListener)
         }
         override fun onDetachedFromWindow() {
             details?.dismiss()
             details = null
-            if (viewTreeObserver.isAlive) viewTreeObserver.removeOnPreDrawListener(geometryListener)
+            if (viewTreeObserver.isAlive) viewTreeObserver.removeOnGlobalLayoutListener(geometryListener)
             super.onDetachedFromWindow()
         }
         private fun readChrome(): Chrome {
             val decor = activity.window.decorView
-            val origin = IntArray(2).also(decor::getLocationOnScreen)
+            decor.getLocationOnScreen(origin)
             fun bounds(view: View?): RectF? {
                 if (view == null || !view.isShown || view.width <= 0 || view.height <= 0) return null
-                val visible = Rect()
                 if (!view.getGlobalVisibleRect(visible)) return null
-                val position = IntArray(2).also(view::getLocationOnScreen)
+                view.getLocationOnScreen(position)
                 return RectF((position[0]-origin[0]).toFloat(), (position[1]-origin[1]).toFloat(),
                     (position[0]-origin[0]+view.width).toFloat(), (position[1]-origin[1]+view.height).toFloat())
             }
@@ -151,7 +155,7 @@ object PlaybackGuide {
                 else if (view is ViewGroup) repeat(view.childCount) { collect(view.getChildAt(it)) }
             }
             collect(decor)
-            val item = items.maxByOrNull { v -> Rect().let { if (v.getGlobalVisibleRect(it)) it.width().toLong()*it.height() else 0L } }
+            val item = items.maxByOrNull { v -> if (v.getGlobalVisibleRect(visible)) visible.width().toLong()*visible.height() else 0L }
             val nav = listOf(R.id.topBar, R.id.feedBack, R.id.searchFeedBack, R.id.savedFeedBack)
                 .mapNotNull { bounds(decor.findViewById(it)) }.maxByOrNull { it.bottom }
             val controls = listOf(R.id.pauseControls, R.id.pauseTopRow, R.id.pauseSeekBar, R.id.fullscreenSocial).mapNotNull { bounds(item?.findViewById(it)) }
@@ -208,12 +212,11 @@ object PlaybackGuide {
             topInset = insets?.top ?: 0; bottomInset = insets?.bottom ?: 0
             footer.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(148), MeasureSpec.AT_MOST))
             footerTop = h - bottomInset - footer.measuredHeight
-            chrome = readChrome()
             if (horizontal) {
                 controlCaption.visibility = View.GONE
                 headingTop = topInset + dp(8)
                 heading.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY), MeasureSpec.makeMeasureSpec(dp(50), MeasureSpec.EXACTLY))
-                labelAreas = List(3) { i -> RectF(i*w/3f, (headingTop+dp(50)).toFloat(), (i+1)*w/3f, footerTop.toFloat()) }
+                for (i in 0..2) labelAreas[i].set(i*w/3f, (headingTop+dp(50)).toFloat(), (i+1)*w/3f, footerTop.toFloat())
                 zones.forEachIndexed { i, zone ->
                     zone.textSize = 15f; zone.setLineSpacing(5*density, 1f)
                     zone.measure(MeasureSpec.makeMeasureSpec(labelAreas[i].width().toInt(), MeasureSpec.EXACTLY),
@@ -221,7 +224,9 @@ object PlaybackGuide {
                 }
                 return
             }
-            portraitSurface = chrome.surface ?: RectF(0f, topInset.toFloat(), w.toFloat(), (h-bottomInset).toFloat())
+            val surface = chrome.surface
+            if (surface == null) portraitSurface.set(0f, topInset.toFloat(), w.toFloat(), (h-bottomInset).toFloat())
+            else portraitSurface.set(surface)
             headingTop = maxOf(topInset, chrome.navigation?.bottom?.toInt() ?: topInset) + dp(8)
             val right = if (chrome.normal) chrome.actions?.left ?: (w-dp(76)).toFloat() else w.toFloat()
             portraitArea.set(portraitSurface.left+dp(12), (headingTop+dp(50)).toFloat(), right-dp(10),
@@ -231,16 +236,15 @@ object PlaybackGuide {
             controlCaption.visibility = if (chrome.normal) View.VISIBLE else View.GONE
             controlCaption.measure(MeasureSpec.makeMeasureSpec((w-right).toInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
                 MeasureSpec.makeMeasureSpec(dp(52), MeasureSpec.EXACTLY))
-            val obstacles = chrome.controls.map { RectF(it).apply { inset(-dp(4).toFloat(), -dp(4).toFloat()) } }
-            labelAreas = PlaybackGuideLayout.verticalBands(portraitSurface).map {
-                PlaybackGuideLayout.clearLabelArea(it, portraitArea, obstacles).apply { if (height() > dp(8)) inset(0f, dp(4).toFloat()) }
-            }
+            val gap = dp(4).toFloat()
+            PlaybackGuideLayout.verticalBands(portraitSurface, bands)
             zones.forEachIndexed { i, zone ->
-                val r = labelAreas[i]
+                val r = PlaybackGuideLayout.clearLabelArea(bands[i], portraitArea, chrome.controls, labelAreas[i], gap)
+                if (r.height() > 2 * gap) r.inset(0f, gap)
                 val compact = r.height() < dp(86) || r.width() < dp(220)
                 zone.textSize = if (compact) 12f else 15f; zone.setLineSpacing(2*density, 1f)
-                zone.text = if (r.height() < dp(60)) listOf(UiText.text(R.string.ui_fa94dd94c403, "长按上方：不感兴趣"), UiText.text(R.string.ui_d0691b69fa0f, "中间 1.5 秒：点赞＋收藏＋关注"), UiText.text(R.string.ui_afe21c0ac2c6, "长按下方：2× 加速"))[i]
-                    else listOf(UiText.text(R.string.ui_d9c58bb9a20d, "⊘\n长按上方空白画面\n不感兴趣选项"), UiText.text(R.string.ui_e0c8de16cd05, "三连\n按住中间 1.5 秒\n点赞＋收藏＋关注"), UiText.text(R.string.ui_57cedd176893, "≫\n长按下方空白画面\n2× 加速 · 松开恢复"))[i]
+                val label = if (r.height() < dp(60)) shortLabels[i] else labels[i]
+                if (zone.text != label) zone.text = label
                 zone.measure(MeasureSpec.makeMeasureSpec(r.width().toInt().coerceAtLeast(0), MeasureSpec.EXACTLY),
                     MeasureSpec.makeMeasureSpec(r.height().toInt().coerceAtLeast(0), MeasureSpec.EXACTLY))
             }

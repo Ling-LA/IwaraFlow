@@ -12,7 +12,6 @@ import android.graphics.Color
 import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.view.Gravity
-import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.Window
@@ -86,8 +85,7 @@ object SharePanel {
         if (activity.isFinishing || activity.isDestroyed) return
         val dialog = Dialog(activity)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
-        val view = LayoutInflater.from(activity).inflate(R.layout.view_share_panel, null)
-        dialog.setContentView(view)
+        dialog.setContentView(R.layout.view_share_panel)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
             setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
@@ -97,7 +95,7 @@ object SharePanel {
             setDimAmount(0.3f)
         }
 
-        val row = view.findViewById<LinearLayout>(R.id.shareTargets)
+        val row = dialog.requireViewById<LinearLayout>(R.id.shareTargets)
         val targets = targets(activity, text, subject)
         val density = activity.resources.displayMetrics.density
         targets.forEach { target ->
@@ -123,9 +121,9 @@ object SharePanel {
                 } else open(target.intent)
             })
         }
-        if (targets.isEmpty()) view.findViewById<View>(R.id.shareEmpty).visibility = View.VISIBLE
+        if (targets.isEmpty()) dialog.requireViewById<View>(R.id.shareEmpty).visibility = View.VISIBLE
 
-        view.findViewById<View>(R.id.shareCopy).setOnClickListener {
+        dialog.requireViewById<View>(R.id.shareCopy).setOnClickListener {
             (activity.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
                 ?.setPrimaryClip(ClipData.newPlainText(subject, text).apply {
                     description.extras = android.os.PersistableBundle().apply {
@@ -135,12 +133,12 @@ object SharePanel {
             Toast.makeText(activity, UiText.text(R.string.ui_6ce7dfa5ecf5, "链接已复制"), Toast.LENGTH_SHORT).show()
             dialog.dismiss()
         }
-        view.findViewById<View>(R.id.shareMore).setOnClickListener {
+        dialog.requireViewById<View>(R.id.shareMore).setOnClickListener {
             dialog.dismiss()
             runCatching { launch(Intent.createChooser(sendIntent(text, subject), chooserTitle)) }
                 .onFailure { Toast.makeText(activity, UiText.text(R.string.ui_14c08712a70e, "没有可用的分享应用"), Toast.LENGTH_SHORT).show() }
         }
-        view.findViewById<View>(R.id.shareCancel).setOnClickListener { dialog.dismiss() }
+        dialog.requireViewById<View>(R.id.shareCancel).setOnClickListener { dialog.dismiss() }
         dialog.show()
     }
 

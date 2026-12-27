@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 
 class AppPrefs(context: Context) {
@@ -16,83 +17,83 @@ class AppPrefs(context: Context) {
 
     var autoOpenClipboardLinks: Boolean
         get() = prefs.getBoolean("auto_open_clipboard_links", true)
-        set(value) = prefs.edit().putBoolean("auto_open_clipboard_links", value).apply()
+        set(value) = prefs.edit { putBoolean("auto_open_clipboard_links", value) }
 
     internal var handledClipboardLink: String
         get() = prefs.getString("handled_clipboard_link", "").orEmpty()
-        set(value) = prefs.edit().putString("handled_clipboard_link", value).apply()
+        set(value) = prefs.edit { putString("handled_clipboard_link", value) }
 
     internal var inspectedClipboardTimestamp: Long
         get() = prefs.getLong("inspected_clipboard_timestamp", 0L)
-        set(value) = prefs.edit().putLong("inspected_clipboard_timestamp", value).apply()
+        set(value) = prefs.edit { putLong("inspected_clipboard_timestamp", value) }
 
     var preloadOnMetered: Boolean
         get() = prefs.getBoolean("preload_metered", false)
-        set(value) = prefs.edit().putBoolean("preload_metered", value).apply()
+        set(value) = prefs.edit { putBoolean("preload_metered", value) }
     var isolateInterests: Boolean
         get() = prefs.getBoolean("isolate_interests", true)
         set(value) {
             if (value != isolateInterests) WarmRecommendationStore.clear(appContext)
-            prefs.edit().putBoolean("isolate_interests", value).apply()
+            prefs.edit { putBoolean("isolate_interests", value) }
         }
 
     var isolateLibrary: Boolean
         get() = prefs.getBoolean("isolate_library", false)
         set(value) {
             if (value != isolateLibrary) WarmRecommendationStore.clear(appContext)
-            prefs.edit().putBoolean("isolate_library", value).apply()
+            prefs.edit { putBoolean("isolate_library", value) }
         }
     var cacheBudgetMb: Int
         get() = prefs.getInt("cache_budget_mb", 2048).coerceIn(256, 8192)
-        set(value) = prefs.edit().putInt("cache_budget_mb", value.coerceIn(256, 8192)).apply()
+        set(value) = prefs.edit { putInt("cache_budget_mb", value.coerceIn(256, 8192)) }
     var meteredPreloadMb: Int
         get() = prefs.getInt("metered_preload_mb", 0).coerceIn(0, 2048)
-        set(value) = prefs.edit().putInt("metered_preload_mb", value.coerceIn(0, 2048)).apply()
+        set(value) = prefs.edit { putInt("metered_preload_mb", value.coerceIn(0, 2048)) }
 
     var privateBrowsing: Boolean
         get() = prefs.getBoolean("private_browsing", false)
         set(value) {
-            prefs.edit().putBoolean("private_browsing", value).apply()
+            prefs.edit { putBoolean("private_browsing", value) }
             if (value) WarmRecommendationStore.clear(appContext)
         }
     var danmakuDensity: Int
         get() = prefs.getInt("danmaku_density", 3).coerceIn(1, 6)
-        set(value) = prefs.edit().putInt("danmaku_density", value.coerceIn(1, 6)).apply()
+        set(value) = prefs.edit { putInt("danmaku_density", value.coerceIn(1, 6)) }
 
     var preloadNext: Boolean
         get() = prefs.getBoolean("preload_next", true)
-        set(value) = prefs.edit().putBoolean("preload_next", value).apply()
+        set(value) = prefs.edit { putBoolean("preload_next", value) }
 
     var searchExcludeSeen: Boolean
         get() = prefs.getBoolean("search_exclude_seen", false)
-        set(value) = prefs.edit().putBoolean("search_exclude_seen", value).apply()
+        set(value) = prefs.edit { putBoolean("search_exclude_seen", value) }
 
     var aiSearchMatching: Boolean
         get() = prefs.getBoolean("ai_search_matching", false)
-        set(value) = prefs.edit().putBoolean("ai_search_matching", value).apply()
+        set(value) = prefs.edit { putBoolean("ai_search_matching", value) }
     var translateDanmaku: Boolean
         get() = prefs.getBoolean("danmaku_translate", false)
-        set(value) = prefs.edit().putBoolean("danmaku_translate", value).apply()
+        set(value) = prefs.edit { putBoolean("danmaku_translate", value) }
 
     var danmakuEnabled: Boolean
         get() = prefs.getBoolean("danmaku_enabled", true)
-        set(value) = prefs.edit().putBoolean("danmaku_enabled", value).apply()
+        set(value) = prefs.edit { putBoolean("danmaku_enabled", value) }
     var danmakuSize: Int
         get() = prefs.getInt("danmaku_size", 18).coerceIn(12, 32)
-        set(value) = prefs.edit().putInt("danmaku_size", value.coerceIn(12, 32)).apply()
+        set(value) = prefs.edit { putInt("danmaku_size", value.coerceIn(12, 32)) }
     var danmakuOpacity: Int
         get() = prefs.getInt("danmaku_opacity", 80).coerceIn(20, 100)
-        set(value) = prefs.edit().putInt("danmaku_opacity", value.coerceIn(20, 100)).apply()
+        set(value) = prefs.edit { putInt("danmaku_opacity", value.coerceIn(20, 100)) }
     var danmakuDuration: Int
         get() = prefs.getInt("danmaku_duration", 10).coerceIn(4, 20)
-        set(value) = prefs.edit().putInt("danmaku_duration", value.coerceIn(4, 20)).apply()
+        set(value) = prefs.edit { putInt("danmaku_duration", value.coerceIn(4, 20)) }
     var danmakuRegion: Int
         get() = prefs.getInt("danmaku_region", 0).coerceIn(0, 2)
-        set(value) = prefs.edit().putInt("danmaku_region", value.coerceIn(0, 2)).apply()
+        set(value) = prefs.edit { putInt("danmaku_region", value.coerceIn(0, 2)) }
 
     var skipSeen: Boolean
         get() = prefs.getBoolean("skip_seen", true)
-        set(value) = prefs.edit().putBoolean("skip_seen", value).apply()
+        set(value) = prefs.edit { putBoolean("skip_seen", value) }
 
     /**
      * 「最新 / 流行 / 人气」三个榜单页也排除已看视频。
@@ -102,7 +103,7 @@ class AppPrefs(context: Context) {
      */
     var skipSeenEverywhere: Boolean
         get() = prefs.getBoolean("skip_seen_everywhere", false)
-        set(value) = prefs.edit().putBoolean("skip_seen_everywhere", value).apply()
+        set(value) = prefs.edit { putBoolean("skip_seen_everywhere", value) }
 
     /**
      * 推荐调试信息：简介面板里在“推荐理由”下面写清这条视频的分是怎么来的
@@ -111,25 +112,25 @@ class AppPrefs(context: Context) {
      */
     var recommendDebug: Boolean
         get() = prefs.getBoolean("recommend_debug", false)
-        set(value) = prefs.edit().putBoolean("recommend_debug", value).apply()
+        set(value) = prefs.edit { putBoolean("recommend_debug", value) }
 
     /** 推荐里每多少条穿插一条老片，0 = 关闭。 */
     var classicsEvery: Int
         get() = prefs.getInt("classics_every", RecommendationEngine.DEFAULT_CLASSICS_EVERY)
-        set(value) = prefs.edit().putInt("classics_every", value.coerceAtLeast(0)).apply()
+        set(value) = prefs.edit { putInt("classics_every", value.coerceAtLeast(0)) }
 
     var defaultQuality: String
         get() = prefs.getString("default_quality", "highest") ?: "highest"
-        set(value) = prefs.edit().putString("default_quality", value).apply()
+        set(value) = prefs.edit { putString("default_quality", value) }
 
     var autoNext: Boolean
         get() = prefs.getBoolean("auto_next", true)
-        set(value) = prefs.edit().putBoolean("auto_next", value).apply()
+        set(value) = prefs.edit { putBoolean("auto_next", value) }
 
     /** 上次把 Iwara 官方点赞完整同步到“已看”的时间。 */
     var likedSyncAt: Long
         get() = prefs.getLong("liked_sync_at", 0L)
-        set(value) = prefs.edit().putLong("liked_sync_at", value).apply()
+        set(value) = prefs.edit { putLong("liked_sync_at", value) }
 
     /**
      * 当前登录的 Iwara 账号 id（公开 id，不是密钥，所以放普通偏好）。
@@ -142,7 +143,7 @@ class AppPrefs(context: Context) {
         get() = prefs.getString(KEY_ACCOUNT_ID, "").orEmpty()
         set(value) {
             if (value != accountId) WarmRecommendationStore.clear(appContext)
-            prefs.edit().putString(KEY_ACCOUNT_ID, value).apply()
+            prefs.edit { putString(KEY_ACCOUNT_ID, value) }
         }
 
     /**
@@ -151,17 +152,17 @@ class AppPrefs(context: Context) {
      */
     var tapToPause: Boolean
         get() = prefs.getBoolean("tap_to_pause", true)
-        set(value) = prefs.edit().putBoolean("tap_to_pause", value).apply()
+        set(value) = prefs.edit { putBoolean("tap_to_pause", value) }
 
     /** 暂停时是否显示播放三角。 */
     var showPauseIndicator: Boolean
         get() = prefs.getBoolean("show_pause_indicator", true)
-        set(value) = prefs.edit().putBoolean("show_pause_indicator", value).apply()
+        set(value) = prefs.edit { putBoolean("show_pause_indicator", value) }
 
     /** 暂停控制行里前进 / 后退一次跳多少秒。 */
     var skipSeconds: Int
         get() = prefs.getInt("skip_seconds", DEFAULT_SKIP_SECONDS).coerceIn(1, 600)
-        set(value) = prefs.edit().putInt("skip_seconds", value.coerceIn(1, 600)).apply()
+        set(value) = prefs.edit { putInt("skip_seconds", value.coerceIn(1, 600)) }
 
     /** 翻译服务配置，见 [TranslationConfig]。密钥部分走加密存储。 */
     var translation: TranslationConfig
@@ -186,20 +187,20 @@ class AppPrefs(context: Context) {
             secrets.putSecret(SecureSessionStore.KEY_TRANSLATION_KEY, value.key)
             secrets.putSecret(SecureSessionStore.KEY_TRANSLATION_APP_ID, value.appId)
             secrets.putSecret(SecureSessionStore.KEY_TRANSLATION_HEADERS, value.customHeaders)
-            prefs.edit()
-                .putString("tr_provider", value.provider)
-                .putString("tr_region", value.region)
-                .putString("tr_endpoint", value.endpoint)
-                .putString("tr_custom_method", value.customMethod)
-                .putString("tr_custom_body", value.customBody)
-                .putString("tr_custom_result_path", value.customResultPath)
-                .putString("tr_custom_lang_path", value.customLangPath)
-                .putString("tr_model", value.model)
-                .putString("tr_ai_vendor", value.aiVendor)
+            prefs.edit {
+                putString("tr_provider", value.provider)
+                putString("tr_region", value.region)
+                putString("tr_endpoint", value.endpoint)
+                putString("tr_custom_method", value.customMethod)
+                putString("tr_custom_body", value.customBody)
+                putString("tr_custom_result_path", value.customResultPath)
+                putString("tr_custom_lang_path", value.customLangPath)
+                putString("tr_model", value.model)
+                putString("tr_ai_vendor", value.aiVendor)
                 // 老版本把密钥写在这里，迁移之后一并清掉。
-                .remove("tr_key").remove("tr_app_id").remove("tr_custom_headers")
-                .putBoolean(SECRETS_MIGRATED, true)
-                .apply()
+                remove("tr_key").remove("tr_app_id").remove("tr_custom_headers")
+                putBoolean(SECRETS_MIGRATED, true)
+            }
         }
 
     /** 从老版本升上来：把普通 SharedPreferences 里的密钥搬进加密存储，再把明文删掉。 */
@@ -211,10 +212,10 @@ class AppPrefs(context: Context) {
             SecureSessionStore.KEY_TRANSLATION_HEADERS to prefs.getString("tr_custom_headers", "").orEmpty()
         )
         legacy.forEach { (name, value) -> if (value.isNotEmpty()) secrets.putSecret(name, value) }
-        prefs.edit()
-            .remove("tr_key").remove("tr_app_id").remove("tr_custom_headers")
-            .putBoolean(SECRETS_MIGRATED, true)
-            .apply()
+        prefs.edit {
+            remove("tr_key").remove("tr_app_id").remove("tr_custom_headers")
+            putBoolean(SECRETS_MIGRATED, true)
+        }
     }
 
     companion object {
@@ -230,18 +231,18 @@ class AppPrefs(context: Context) {
     /** 手动代理。类型是 [NetworkProxy.TYPE_NONE] / TYPE_HTTP / TYPE_SOCKS。 */
     var proxyType: String
         get() = prefs.getString("proxy_type", NetworkProxy.TYPE_NONE) ?: NetworkProxy.TYPE_NONE
-        set(value) = prefs.edit().putString("proxy_type", value).apply()
+        set(value) = prefs.edit { putString("proxy_type", value) }
 
     var proxyHost: String
         get() = prefs.getString("proxy_host", "") ?: ""
-        set(value) = prefs.edit().putString("proxy_host", value.trim()).apply()
+        set(value) = prefs.edit { putString("proxy_host", value.trim()) }
 
     var proxyPort: Int
         get() = prefs.getInt("proxy_port", 0)
-        set(value) = prefs.edit().putInt("proxy_port", value).apply()
+        set(value) = prefs.edit { putInt("proxy_port", value) }
 
     var autoPip: Boolean
         get() = prefs.getBoolean("auto_pip", true)
-        set(value) = prefs.edit().putBoolean("auto_pip", value).apply()
+        set(value) = prefs.edit { putBoolean("auto_pip", value) }
 
 }

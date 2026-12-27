@@ -1,17 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@color/page_header"
-    android:paddingHorizontal="18dp"
-    android:paddingTop="8dp"
-    android:paddingBottom="16dp">
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        style="@style/ProfileSection"
+        android:paddingTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -32,13 +25,13 @@
             android:layout_height="1dp"
             android:layout_weight="1" />
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/authorShare"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
             android:background="?attr/selectableItemBackgroundBorderless"
-            android:drawableStart="@drawable/ic_share"
-            android:drawableTint="@color/page_accent"
+            app:drawableStartCompat="@drawable/ic_share"
+            app:drawableTint="@color/page_accent"
             android:drawablePadding="6dp"
             android:gravity="center_vertical"
             android:paddingStart="8dp"
@@ -50,9 +43,8 @@
     </LinearLayout>
 
     <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
+        style="@style/ProfileSection"
+        android:paddingTop="8dp"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -97,9 +89,8 @@
 
     <TextView
         android:id="@+id/authorDescription"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
+        style="@style/ProfileSection"
+        android:paddingTop="10dp"
         android:ellipsize="end"
         android:lineSpacingExtra="2dp"
         android:maxLines="3"
@@ -109,9 +100,9 @@
 
     <LinearLayout
         android:id="@+id/profileActions"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
+        style="@style/ProfileSection"
+        android:paddingVertical="16dp"
+        android:baselineAligned="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
@@ -129,10 +120,9 @@
         <Button
             android:id="@+id/donateButton"
             style="@style/ProfileAction"
-            android:layout_width="wrap_content"
-            android:layout_weight="0"
+            android:layout_weight="0.9"
             android:layout_marginStart="8dp"
-            android:paddingHorizontal="18dp"
+            android:paddingHorizontal="8dp"
             android:background="@drawable/bg_profile_primary"
             android:drawableStart="@drawable/ic_wura_gift"
             android:drawablePadding="6dp"
@@ -148,4 +138,4 @@
             android:text="@string/ui_9385bfefca58"
             android:visibility="gone" />
     </LinearLayout>
-</LinearLayout>
+</merge>

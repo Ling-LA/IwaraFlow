@@ -8,7 +8,6 @@ import android.net.Uri
 import android.os.SystemClock
 import android.view.View
 import android.view.ViewGroup
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
@@ -147,8 +146,8 @@ class Release019DeviceTest {
                 val page = activity!!
                 main {
                     val all = views(page.window.decorView)
-                    val spinner = all.filterIsInstance<Spinner>().first()
-                    assertEquals(AppLanguage.names, (0 until spinner.count).map { spinner.getItemAtPosition(it).toString() })
+                    val spinner = all.filterIsInstance<OptionField>().single { it.titleRes == R.string.ui_3d13868593ae }
+                    assertEquals(AppLanguage.names, spinner.labels)
                     spinner.setSelection(index)
                     val save = UiText.text(R.string.ui_a3030bf8f16d, "保存")
                     all.filterIsInstance<TextView>().first { it.text.toString() == save }.performClick()
@@ -159,8 +158,9 @@ class Release019DeviceTest {
                 test.waitForIdleSync()
                 val reopened = activity!!
                 main {
-                    val first = views(reopened.window.decorView).filterIsInstance<Spinner>().first()
+                    val first = views(reopened.window.decorView).filterIsInstance<OptionField>().single { it.titleRes == R.string.ui_3d13868593ae }
                     assertEquals(index, first.selectedItemPosition)
+                    assertEquals(AppLanguage.names[index], first.text.toString())
                     assertEquals(code.substringBefore('-'), reopened.resources.configuration.locales[0].language)
                     assertEquals(UiText.text(R.string.ui_44ce7ae909bb, "搜索"), reopened.getString(R.string.ui_44ce7ae909bb))
                     assertEquals(code, Translator.targetLanguage)

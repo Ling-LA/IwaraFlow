@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 
@@ -28,7 +29,7 @@ internal class PreloadBudget(context: Context) {
     }
     fun flush() = synchronized(lock) {
         val now = current()
-        store.edit().putString("day", now.day).putLong("bytes", now.bytes).apply()
+        store.edit { putString("day", now.day).putLong("bytes", now.bytes) }
         now.pending = 0
     }
     private data class Usage(val day: String, var bytes: Long, var pending: Long = 0)

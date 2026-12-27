@@ -65,7 +65,7 @@ internal class DonationDialog(private val activity: Activity, private val api: I
         panel.addView(amount)
         panel.addView(message)
         val sheet = AlertDialog.Builder(activity).setTitle(R.string.donate)
-            .setMessage(activity.getString(R.string.donation_summary, recipientLabel, offer.balance))
+            .setMessage(activity.getString(R.string.donation_summary, recipientLabel, offer.balance.wuraNumber()))
             .setView(ScrollView(activity).apply { addView(panel) })
             .setNegativeButton(android.R.string.cancel, null)
             .setPositiveButton(R.string.donation_review, null).create()
@@ -80,7 +80,7 @@ internal class DonationDialog(private val activity: Activity, private val api: I
             }
             val note = message.text.toString().trim()
             val confirm = AlertDialog.Builder(activity).setTitle(R.string.donation_review)
-                .setMessage(activity.getString(R.string.donation_confirm, value, recipientLabel, offer.balance - value) +
+                .setMessage(activity.getString(R.string.donation_confirm, value.wuraNumber(), recipientLabel, (offer.balance - value).wuraNumber()) +
                     if (note.isBlank()) "" else "\n\n$note")
                 .setNegativeButton(android.R.string.cancel, null)
                 .setPositiveButton(R.string.donation_send, null).create()
@@ -98,7 +98,7 @@ internal class DonationDialog(private val activity: Activity, private val api: I
                     dialog = null
                     confirm.dismiss()
                     if (result.isSuccess) Toast.makeText(activity,
-                        activity.getString(R.string.donation_success, value, recipientLabel), Toast.LENGTH_LONG).show()
+                        activity.getString(R.string.donation_success, value.wuraNumber(), recipientLabel), Toast.LENGTH_LONG).show()
                     finish(result.exceptionOrNull())
                 } }
             }

@@ -84,8 +84,8 @@ internal class BrowseVideoAdapter(private val onOpen: (VideoItem) -> Unit) : Rec
 
         fun bindMetadata(item: VideoItem) {
             title.text = item.title
-            author.text = "@${item.author}"
-            likes.text = "${if (item.liked) "♥" else "♡"} ${count(item.likes)}"
+            author.text = UiText.handle(item.author)
+            likes.text = UiText.heart(item.liked, count(item.likes))
             likes.setTextColor(if (item.liked) 0xFFE94C77.toInt() else UiPalette.resolve(context, 0xFF607D93.toInt()))
             date.text = if (item.createdAt > 0) java.time.Instant.ofEpochMilli(item.createdAt)
                 .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else UiText.text(R.string.ui_c1f771715787, "上传日期未知")

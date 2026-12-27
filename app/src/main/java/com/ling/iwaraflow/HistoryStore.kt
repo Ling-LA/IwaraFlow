@@ -1,5 +1,7 @@
 package com.ling.iwaraflow
 
+import androidx.core.database.sqlite.transaction
+import androidx.core.content.edit
 import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
@@ -57,7 +59,7 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
         "system_interest_adjustments" + interestScope().let { if (it.isBlank()) "" else "_$it" }, Context.MODE_PRIVATE)
     private val interestMetadata = context.getSharedPreferences("interest_metadata", Context.MODE_PRIVATE)
     val interestRevision: Long get() = interestMetadata.getLong("revision", 0L)
-    private fun notifyInterestChanged() { interestMetadata.edit().putLong("revision", interestRevision + 1L).apply() }
+    private fun notifyInterestChanged() { interestMetadata.edit { putLong("revision", interestRevision + 1L) } }
 
     fun systemTagMultipliers(): Map<String, Double> = systemAdjustments.all.mapNotNull { (key, value) ->
         (value as? Float)?.let { key to it.toDouble().coerceIn(0.0, 1.5) }
@@ -65,7 +67,7 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
 
     fun setSystemTagMultiplier(tag: String, multiplier: Double) {
         require(multiplier.isFinite() && multiplier in 0.0..1.5)
-        systemAdjustments.edit().putFloat(SearchQuery.canonicalTag(tag), multiplier.toFloat()).apply()
+        systemAdjustments.edit { putFloat(SearchQuery.canonicalTag(tag), multiplier.toFloat()) }
         notifyInterestChanged()
     }
 
@@ -384,8 +386,7 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
                 "interactions", arrayOf("author", "tags", "weight", "created_at", "author_id", "action"),
                 null, null, null, null, "created_at DESC", PROFILE_ROWS.toString()
             ).use { c ->
-                db.beginTransaction()
-                try {
+                db.transaction {
                     while (c.moveToNext()) {
                         val action = c.getString(5)
                         if (!countsTowardLongTerm(action)) continue
@@ -396,9 +397,6 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
                             splitTags(c.getString(1)), weight, now
                         )
                     }
-                    db.setTransactionSuccessful()
-                } finally {
-                    db.endTransaction()
                 }
             }
         }
@@ -432,12 +430,8 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
             }
         }
         if (rows.isEmpty()) return
-        db.beginTransaction()
-        try {
+        db.transaction {
             rows.forEach { insertMute(db, it.type, it.key, it.at, it.alias) }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -676,12 +670,8 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
         val ids = videoIds.filter { it.isNotBlank() }
         if (ids.isEmpty()) return
         val db = libraryDatabase
-        db.beginTransaction()
-        try {
+        db.transaction {
             ids.forEach { id -> insertSeen(db, id, timestamp, account) }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
     }
 
@@ -701,23 +691,21 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
     @Synchronized
     fun setLocalFavorite(item: VideoItem, enabled: Boolean) {
         val db = libraryDatabase
-        db.beginTransaction()
-        try {
-        if (enabled) {
-            val values = ContentValues().apply {
-                put("video_id", item.id)
-                put("title", item.title)
-                put("author", item.author)
-                put("tags", item.tags.joinToString("\u001F"))
-                put("created_at", System.currentTimeMillis())
+        db.transaction {
+            if (enabled) {
+                val values = ContentValues().apply {
+                    put("video_id", item.id)
+                    put("title", item.title)
+                    put("author", item.author)
+                    put("tags", item.tags.joinToString("\u001F"))
+                    put("created_at", System.currentTimeMillis())
+                }
+                check(db.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "favorite write failed" }
+                markSeen(item.id)
+            } else {
+                db.delete("favorites", "video_id=?", arrayOf(item.id))
             }
-            check(db.insertWithOnConflict("favorites", null, values, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "favorite write failed" }
-            markSeen(item.id)
-        } else {
-            db.delete("favorites", "video_id=?", arrayOf(item.id))
         }
-        db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
         item.localFavorite = enabled
     }
 
@@ -770,26 +758,24 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
         val now = System.currentTimeMillis()
         val db = interestDatabase
         if (!weight.isFinite()) return
-        db.beginTransaction()
-        try {
-        // Repeated toggles / replays of one video cannot farm the same signal indefinitely.
-        val recent = db.rawQuery("SELECT COUNT(*) FROM interactions WHERE video_id=? AND action=? AND created_at>?",
-            arrayOf(item.id, action, (now - 86_400_000L).toString())).use { it.moveToFirst(); it.getInt(0) }
-        if (recent >= 3) {
-            if (action !in setOf("like", "unlike", "favorite", "unfavorite")) return
-            // Keep the latest toggle visible even after the daily learning cap.
-            db.execSQL("DELETE FROM interactions WHERE id=(SELECT id FROM interactions WHERE video_id=? AND action=? " +
-                "ORDER BY created_at DESC, id DESC LIMIT 1)", arrayOf(item.id, action))
+        db.transaction {
+            // Repeated toggles / replays of one video cannot farm the same signal indefinitely.
+            val recent = db.rawQuery("SELECT COUNT(*) FROM interactions WHERE video_id=? AND action=? AND created_at>?",
+                arrayOf(item.id, action, (now - 86_400_000L).toString())).use { it.moveToFirst(); it.getInt(0) }
+            if (recent >= 3) {
+                if (action !in setOf("like", "unlike", "favorite", "unfavorite")) return
+                // Keep the latest toggle visible even after the daily learning cap.
+                db.execSQL("DELETE FROM interactions WHERE id=(SELECT id FROM interactions WHERE video_id=? AND action=? " +
+                    "ORDER BY created_at DESC, id DESC LIMIT 1)", arrayOf(item.id, action))
+            }
+            val boundedWeight = weight.coerceIn(-3.0, 3.0)
+            db.insertOrThrow("interactions", null, interactionValues(item, action, boundedWeight, now))
+            // 同一笔行为还要累加进长期画像，见 [PREFERENCE_TABLE]。
+            if (recent < 3 && countsTowardLongTerm(action)) {
+                applyPreferenceDeltas(db, item.author, item.authorId, item.tags, boundedWeight, now)
+            }
+            trimInteractions()
         }
-        val boundedWeight = weight.coerceIn(-3.0, 3.0)
-        db.insertOrThrow("interactions", null, interactionValues(item, action, boundedWeight, now))
-        // 同一笔行为还要累加进长期画像，见 [PREFERENCE_TABLE]。
-        if (recent < 3 && countsTowardLongTerm(action)) {
-            applyPreferenceDeltas(db, item.author, item.authorId, item.tags, boundedWeight, now)
-        }
-        trimInteractions()
-        db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
     }
 
     // ------------------------------------------------------------------ 长期口味聚合
@@ -912,8 +898,7 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
         val db = interestDatabase
         val now = System.currentTimeMillis()
         var added = 0
-        db.beginTransaction()
-        try {
+        db.transaction {
             items.forEach { item ->
                 if (item.id.isBlank()) return@forEach
                 val exists = db.query(
@@ -926,9 +911,6 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
                     interactionValues(item, ACTION_CLOUD_LIKE, CLOUD_LIKE_WEIGHT, now, accountId))
                 added++
             }
-            db.setTransactionSuccessful()
-        } finally {
-            db.endTransaction()
         }
         if (added > 0) trimInteractions(added)
         return added
@@ -1044,16 +1026,14 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
                     while (c.moveToNext()) titles[c.getString(0)] = c.getString(1)
                 }
             }
-            db.beginTransaction()
-            try {
+            db.transaction {
                 for ((id, title) in titles) {
                     val features = ContentInterest.features(VideoItem(id, title, "", emptyList(), 0)).title
                     db.execSQL("UPDATE interactions SET title_features=? WHERE video_id=? AND title_features='' AND id<=?",
                         arrayOf(features.joinToString("\u001f"), id, cutoff))
                 }
                 db.execSQL("DELETE FROM legacy_text_repair")
-                db.setTransactionSuccessful()
-            } finally { db.endTransaction() }
+            }
         }
         checkedTextRepairs += scope
     }
@@ -1198,8 +1178,7 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
         val tag = SearchQuery.canonicalTag(raw)
         require(tag.isNotBlank() && tag.length <= 100 && tag.none { it.isISOControl() || it in ",，、;；" })
         val db = interestDatabase
-        db.beginTransaction()
-        try {
+        db.transaction {
             if (preference == 0) {
                 db.delete("manual_tag_preferences", "tag=?", arrayOf(tag))
             } else {
@@ -1210,8 +1189,7 @@ class HistoryStore(context: Context, private val profileFile: String? = null) : 
                     put("tag", tag); put("preference", preference)
                 }, SQLiteDatabase.CONFLICT_REPLACE) != -1L) { "manual preference write failed" }
             }
-            db.setTransactionSuccessful()
-        } finally { db.endTransaction() }
+        }
         notifyInterestChanged()
     }
 

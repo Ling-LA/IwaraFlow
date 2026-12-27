@@ -7,12 +7,11 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.util.concurrent.Executors
 
-class FollowingActivity : AppCompatActivity() {
+class FollowingActivity : AdaptiveActivity() {
     private lateinit var api: IwaraApi
     private lateinit var listView: RecyclerView
     private lateinit var status: TextView

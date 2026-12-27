@@ -1,5 +1,8 @@
 package com.ling.iwaraflow
 
+import androidx.core.view.isVisible
+import androidx.core.graphics.drawable.toDrawable
+import androidx.core.net.toUri
 import android.Manifest
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -7,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
@@ -26,7 +28,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
@@ -35,7 +36,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 
-class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
+class MainActivityV3 : AdaptiveActivity(), PlaybackGuideHost {
     override val playbackGuideAdapter: VideoAdapter get() = adapter
     override fun setPlaybackGuideFullscreen(enabled: Boolean) = setFullscreen(enabled)
     override fun preparePlaybackGuide(): (() -> Unit)? {
@@ -479,7 +480,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             header.topMargin = bottom
             discoverTabs.layoutParams = header
         }
-        val margin = bottom + if (discoverTabs.visibility == View.VISIBLE) header.height else 0
+        val margin = bottom + if (discoverTabs.isVisible) header.height else 0
         val layout = browseRefresh.layoutParams as FrameLayout.LayoutParams
         if (layout.topMargin != margin) {
             layout.topMargin = margin
@@ -576,7 +577,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                     setTypeface(null, if (isSelected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
                     setTextColor(getColor(if (isSelected) R.color.page_accent else R.color.page_secondary))
                     background = if (isSelected) android.graphics.drawable.LayerDrawable(arrayOf(
-                        android.graphics.drawable.ColorDrawable(getColor(R.color.page_accent))
+                        getColor(R.color.page_accent).toDrawable()
                     )).apply {
                         setLayerSize(0, dp(96), dp(3))
                         setLayerGravity(0, android.view.Gravity.BOTTOM or android.view.Gravity.CENTER_HORIZONTAL)
@@ -1650,7 +1651,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         try {
             val safeTitle = item.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(90).ifBlank { item.id }
             val safeQuality = source.name.replace(Regex("[^0-9A-Za-z_-]"), "_")
-            val request = DownloadManager.Request(Uri.parse(source.url)).setTitle(item.title).setDescription("IwaraFlow · ${source.name}")
+            val request = DownloadManager.Request(source.url.toUri()).setTitle(item.title).setDescription("IwaraFlow · ${source.name}")
                 .setMimeType("video/mp4").addRequestHeader("Referer", "https://www.iwara.tv/")
                 .addRequestHeader("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/152 Mobile Safari/537.36")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED).setAllowedOverMetered(true).setAllowedOverRoaming(false)

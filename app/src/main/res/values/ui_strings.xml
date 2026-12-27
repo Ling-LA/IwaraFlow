@@ -56,7 +56,6 @@
     <string name="ui_de32e20193ad" formatted="false">"知道了"</string>
     <string name="ui_a48323d55d7a" formatted="false">"视频名"</string>
     <string name="ui_68b61ae1eb6a" formatted="false">"+ 关注"</string>
-    <string name="ui_218ad937f0e8" formatted="false">"‹ 列表"</string>
     <string name="ui_29ebafb31c58" formatted="false">"‹  返回"</string>
     <string name="ui_67ffd99b0412" formatted="false">"上传任务"</string>
     <string name="ui_0b58562cdfb7" formatted="false">"上传视频"</string>
@@ -92,10 +91,8 @@
     <string name="ui_c7a4163933cf" formatted="false">"最早在前"</string>
     <string name="ui_c96ed7ec0b0b" formatted="false">"未知作者"</string>
     <string name="ui_a3f1cde9f177" formatted="false">"未知日期"</string>
-    <string name="ui_57e88a43ef2b" formatted="false">"本地文件"</string>
     <string name="ui_7f68ebad19ba" formatted="false">"检查更新"</string>
     <string name="ui_648de25583ea" formatted="false">"浏览历史"</string>
-    <string name="ui_647fef831b82" formatted="false">"画质\n"</string>
     <string name="ui_c081e766e32a" formatted="false">"留在此页"</string>
     <string name="ui_3f06ed8f8c38" formatted="false">"登录中…"</string>
     <string name="ui_12487befb4ba" formatted="false">"立即更新"</string>
@@ -110,7 +107,6 @@
     <string name="ui_42e7aafd24d1" formatted="false">"页面菜单"</string>
     <string name="ui_ececd4de66e3" formatted="false">"顺序 ↑"</string>
     <string name="ui_710895850bb2" formatted="false">"＋ 新建"</string>
-    <string name="ui_df88a551d6ef" formatted="false">"App 内"</string>
     <string name="ui_aea2b74c74bb" formatted="false">"\n链接："</string>
     <string name="ui_a3c7f74cf331" formatted="false">"✓ 已关注"</string>
     <string name="ui_f9af167c9a97" formatted="false">"不使用代理"</string>
@@ -145,7 +141,6 @@
     <string name="ui_63cbe931a70e" formatted="false">"上传正在进行"</string>
     <string name="ui_57942c0b33f8" formatted="false">"不再推荐 #"</string>
     <string name="ui_ef3685448f7d" formatted="false">"不再推荐 @"</string>
-    <string name="ui_ce1c1bccdb0f" formatted="false">"仅限好友观看"</string>
     <string name="ui_81c13adcedb3" formatted="false">"关注操作失败"</string>
     <string name="ui_bbfb08ea1c53" formatted="false">"关闭操作引导"</string>
     <string name="ui_5192a0b97944" formatted="false">"分享作者主页"</string>
@@ -166,7 +161,6 @@
     <string name="ui_8fc9e82f204e" formatted="false">"查看作者主页"</string>
     <string name="ui_b2ae77a39cf5" formatted="false">"查看横屏操作"</string>
     <string name="ui_db515e500dff" formatted="false">"查看竖屏操作"</string>
-    <string name="ui_e7baadf0d17d" formatted="false">"没有观看权限"</string>
     <string name="ui_4e4e6dfdeeae" formatted="false">"清除浏览历史"</string>
     <string name="ui_553c9535d247" formatted="false">"点赞同步失败"</string>
     <string name="ui_61d8c577a53a" formatted="false">"用浏览器打开"</string>
@@ -195,7 +189,6 @@
     <string name="ui_e8412d85bb3e" formatted="false">"画中画启动失败"</string>
     <string name="ui_0e1922d93995" formatted="false">"画质\n%1$s"</string>
     <string name="ui_5a0deb23adec" formatted="false">"系统画像已重置"</string>
-    <string name="ui_069595f2690c" formatted="false">"视频仍在处理中"</string>
     <string name="ui_cea38c59a2c2" formatted="false">"评论 %1$s"</string>
     <string name="ui_5ef923104036" formatted="false">"该作者没有资料"</string>
     <string name="ui_3503f69d93f0" formatted="false">"该用户没有作品"</string>
@@ -231,7 +224,6 @@
     <string name="ui_535b7b5781f3" formatted="false">"确认未发布，重试"</string>
     <string name="ui_8ffd1cf3935f" formatted="false">"视频缓存容量上限"</string>
     <string name="ui_6e457c5f7922" formatted="false">"请输入邮箱和密码"</string>
-    <string name="ui_cfe98ea9b83e" formatted="false">"返回视频卡片列表"</string>
     <string name="ui_655e10b86d49" formatted="false">"还没有下载过视频"</string>
     <string name="ui_87435e888146" formatted="false">"重置系统推荐画像"</string>
     <string name="ui_f8c598f6c605" formatted="false">" · 下滑继续加载"</string>
@@ -260,7 +252,6 @@
     <string name="ui_b95205038b3d" formatted="false">"点一下画面暂停播放"</string>
     <string name="ui_7d6ac6b0ff17" formatted="false">"确认投稿结果后重试"</string>
     <string name="ui_09f360f3582a" formatted="false">"粉丝 %1$s 位"</string>
-    <string name="ui_a3f914cfb631" formatted="false">"视频已删除或不存在"</string>
     <string name="ui_f0a92bef5aaf" formatted="false">"视频渲染与压缩指南"</string>
     <string name="ui_65930809a367" formatted="false">"该视频没有作者资料"</string>
     <string name="ui_db092fa9115c" formatted="false">"读取失败，点击重试"</string>
@@ -296,7 +287,6 @@
     <string name="ui_596d2e9a3477" formatted="false">"‹ 作者作品"</string>
     <string name="ui_70d50e02d541" formatted="false">"‹ 搜索结果"</string>
     <string name="ui_4ac755a6c355" formatted="false">"‹ 返回列表"</string>
-    <string name="ui_2e26a491185a" formatted="false">"\n推荐理由：%1$s"</string>
     <string name="ui_91f27b70ed44" formatted="false">"  ·  正在搜索…"</string>
     <string name="ui_df49756dd8f5" formatted="false">" · 本页 %1$s"</string>
     <string name="ui_95229c92b00d" formatted="false">" · 正在加载更多…"</string>
@@ -461,7 +451,6 @@
     <string name="ui_28aac9504243" formatted="false">"打开 IwaraFlow GitHub 项目"</string>
     <string name="ui_7bcc1d54db5a" formatted="false">"请输入有效的 Iwara 视频或作者主页链接"</string>
     <string name="ui_55956f8dbeb7" formatted="false">"  ·  %1$s 播放  ·  %2$s 赞"</string>
-    <string name="ui_950155cb3e60" formatted="false">"%1$s 播放  ·  %2$s 赞\n上传于 "</string>
     <string name="ui_ee32a5d9d91a" formatted="false">"≫\n长按%1$s\n2× 加速\n松开恢复正常速度"</string>
     <string name="ui_57cedd176893" formatted="false">"≫\n长按下方空白画面\n2× 加速 · 松开恢复"</string>
     <string name="ui_cf8e3f5a662f" formatted="false">"⊘\n长按%1$s\n不感兴趣\n选择视频、作者或标签"</string>
@@ -521,8 +510,6 @@
     <string name="ui_1af9d7d5c7ad" formatted="false">"将旧版本地收藏导入单独新建的默认公开收藏夹；已有官网分类与本地记录均保留，已处理或已移除的视频不会重复添加。"</string>
     <string name="ui_e2cd81196af2" formatted="false">"选择简介、评论和弹幕使用的翻译服务。默认的谷歌接口无需密钥，其他服务使用你填写的密钥。"</string>
     <string name="ui_1dfb60eeab60" formatted="false">"已有条目保留，新增条目会合并到本机。导入后可在我的收藏中点击“重试同步”，将旧收藏添加至官网。仅导入你信任的备份。"</string>
-    <string name="ui_da9ad30867ef" formatted="false">"密码只用于登录请求；登录 Token 使用 Android 加密存储。没有账号可点“注册”，在应用内打开官网注册页。"</string>
-    <string name="ui_6685ee9a5e62" formatted="false">"仅在空白画面长按；导航、按钮和底部信息区除外\n单击暂停 / 显示控件 · 双击点赞\n长按评论 0.5 秒：快捷发送弹幕评论"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4（H.264 / AAC），至少 20 秒；普通账号上限 300 MiB，Premium 600 MiB。最终以官网校验为准。"</string>
     <string name="ui_0b26dcb23527" formatted="false">"开启后，最新、流行和人气会跳过已看作品，遇到整页已看时会继续查找。"</string>
     <string name="ui_cef9b544ea3f" formatted="false">"老片指点赞很高、发布超过一年的作品，随机插在每一组里的任意位置。避免短时间刷太多把新片刷没、后面越刷越旧，也避免一直碰不到历史上的高质量作品。"</string>

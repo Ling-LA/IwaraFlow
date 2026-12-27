@@ -1,8 +1,8 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.annotation.SuppressLint
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.text.InputType
 import android.text.method.PasswordTransformationMethod
@@ -20,10 +20,9 @@ import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import java.util.concurrent.Executors
 
-class RegisterActivity : AppCompatActivity() {
+class RegisterActivity : AdaptiveActivity() {
     private val client = RegistrationClient()
     private val io = Executors.newSingleThreadExecutor()
     private lateinit var page: PageLayout
@@ -193,7 +192,7 @@ class RegisterActivity : AppCompatActivity() {
 }
 
 /** Optional fallback when the service requires its interactive web verification. */
-class WebRegistrationActivity : AppCompatActivity() {
+class WebRegistrationActivity : AdaptiveActivity() {
     private lateinit var web: WebView
 
     @SuppressLint("SetJavaScriptEnabled")
@@ -205,7 +204,7 @@ class WebRegistrationActivity : AppCompatActivity() {
         val status = findViewById<TextView>(R.id.registerStatus)
         findViewById<View>(R.id.registerBack).setOnClickListener { finish() }
         findViewById<View>(R.id.registerOpenBrowser).setOnClickListener {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(web.url ?: REGISTER_URL))) }
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, (web.url ?: REGISTER_URL).toUri())) }
         }
         web.settings.apply {
             allowFileAccess = false

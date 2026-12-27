@@ -54,7 +54,6 @@
 知道了	Got it	わかりました	알겠어요
 视频名	Title	動画名	영상 제목
 + 关注	+ Follow	+ フォロー	+ 팔로우
-‹ 列表	‹ List	‹ 一覧	‹ 목록
 ‹  返回	‹ Back	‹ 戻る	‹ 뒤로
 上传任务	Uploads	アップロードタスク	업로드 작업
 上传视频	Upload video	動画をアップロード	영상 업로드
@@ -90,10 +89,8 @@
 最早在前	Oldest first	古い順	오래된순
 未知作者	Unknown creator	投稿者不明	알 수 없는 제작자
 未知日期	Unknown date	日付不明	날짜 알 수 없음
-本地文件	Local file	ローカルファイル	로컬 파일
 检查更新	Check for updates	更新を確認	업데이트 확인
 浏览历史	Watch history	視聴履歴	시청 기록
-画质\n	Quality\n	画質\n	화질\n
 留在此页	Stay here	このページに留まる	이 페이지에 머물기
 登录中…	Logging in…	ログイン中…	로그인 중…
 立即更新	Update now	今すぐ更新	지금 업데이트
@@ -108,7 +105,6 @@
 页面菜单	Page menu	ページメニュー	페이지 메뉴
 顺序 ↑	Asc ↑	昇順 ↑	오름차순 ↑
 ＋ 新建	＋ New	＋ 新規	＋ 새로 만들기
-App 内	In app	アプリ内	앱 내부
 \n链接：	\nLink: 	\nリンク：	\n링크:\u0020
 ✓ 已关注	✓ Following	✓ フォロー中	✓ 팔로우 중
 不使用代理	No proxy	プロキシなし	프록시 사용 안 함
@@ -143,7 +139,6 @@ GET 请求	GET request	GET リクエスト	GET 요청
 上传正在进行	Upload in progress	アップロード中	업로드 진행 중
 不再推荐 #	Hide tag #	タグを非表示 #	태그 숨기기 #
 不再推荐 @	Hide creator @	投稿者を非表示 @	제작자 숨기기 @
-仅限好友观看	Only friends can watch	友達のみ視聴可能	친구만 시청 가능
 关注操作失败	Could not update follow status	フォロー操作に失敗しました	팔로우 변경 실패
 关闭操作引导	Close guide	ガイドを閉じる	조작 안내 닫기
 分享作者主页	Share creator profile	投稿者のプロフィールを共有	제작자 프로필 공유
@@ -164,7 +159,6 @@ GET 请求	GET request	GET リクエスト	GET 요청
 查看作者主页	View creator profile	投稿者のプロフィールを見る	제작자 프로필 보기
 查看横屏操作	Landscape guide	横画面の操作を見る	가로 화면 안내
 查看竖屏操作	Portrait guide	縦画面の操作を見る	세로 화면 안내
-没有观看权限	Access denied	視聴権限がありません	시청 권한 없음
 清除浏览历史	Clear watch history	視聴履歴を消去	시청 기록 삭제
 点赞同步失败	Like sync failed	いいねの同期に失敗しました	좋아요 동기화 실패
 用浏览器打开	Open in browser	ブラウザで開く	브라우저에서 열기
@@ -193,7 +187,6 @@ POST 请求	POST request	POST リクエスト	POST 요청
 画中画启动失败	Picture-in-picture failed	ピクチャーインピクチャーの起動に失敗しました	화면 속 화면 실행 실패
 画质\n%1$s	Quality\n%1$s	画質\n%1$s	화질\n%1$s
 系统画像已重置	Learned interests reset	学習した興味をリセットしました	학습된 관심사 초기화됨
-视频仍在处理中	Video is still processing	動画を処理中です	영상 처리 중
 评论 %1$s	Comments %1$s	コメント %1$s	댓글 %1$s
 该作者没有资料	No creator profile	投稿者の情報はありません	제작자 정보 없음
 该用户没有作品	This user has no videos	このユーザーには作品がありません	이 사용자의 작품 없음
@@ -229,7 +222,6 @@ Iwara 邮箱	Iwara email	Iwara メールアドレス	Iwara 이메일
 确认未发布，重试	Not published — retry	未投稿を確認して再試行	미게시 확인 후 재시도
 视频缓存容量上限	Video cache limit	動画キャッシュの上限	영상 캐시 한도
 请输入邮箱和密码	Enter email and password	メールアドレスとパスワードを入力してください	이메일과 비밀번호를 입력하세요
-返回视频卡片列表	Back to video cards	動画カード一覧に戻る	영상 카드 목록으로
 还没有下载过视频	No downloads yet	ダウンロードした動画はありません	다운로드한 영상 없음
 重置系统推荐画像	Reset learned interests	学習した興味をリセット	학습된 추천 관심사 초기화
  · 下滑继续加载	 · Scroll to load more	 · スクロールしてさらに読み込む	 · 스크롤하여 더 불러오기
@@ -258,7 +250,6 @@ SOCKS5 代理	SOCKS5 proxy	SOCKS5 プロキシ	SOCKS5 프록시
 点一下画面暂停播放	Tap video to pause	画面をタップして一時停止	화면을 한 번 탭하여 일시 정지
 确认投稿结果后重试	Check publishing status before retrying	投稿結果を確認してから再試行	게시 결과 확인 후 재시도
 粉丝 %1$s 位	%1$s followers	フォロワー %1$s 人	팔로워 %1$s명
-视频已删除或不存在	Video deleted or unavailable	動画が削除されたか存在しません	영상이 삭제되었거나 없음
 视频渲染与压缩指南	Rendering and encoding guide	レンダリングと圧縮ガイド	렌더링 및 압축 안내
 该视频没有作者资料	Creator profile unavailable for this video	この動画の投稿者情報がありません	이 영상의 제작자 정보 없음
 读取失败，点击重试	Failed to load. Tap to retry.	読み込み失敗。タップして再試行	로딩 실패. 탭하여 재시도
@@ -294,7 +285,6 @@ SOCKS5 代理	SOCKS5 proxy	SOCKS5 プロキシ	SOCKS5 프록시
 ‹ 作者作品	‹ Creator videos	‹ 投稿者の作品	‹ 제작자 작품
 ‹ 搜索结果	‹ Search results	‹ 検索結果	‹ 검색 결과
 ‹ 返回列表	‹ Back to list	‹ 一覧に戻る	‹ 목록으로
-\n推荐理由：%1$s	\nRecommended because: %1$s	\nおすすめの理由：%1$s	\n추천 이유: %1$s
   ·  正在搜索…	  ·  Searching…	  ·  検索中…	  ·  검색 중…
  · 本页 %1$s	 · %1$s on this page	 · このページ %1$s 件	 · 이 페이지 %1$s개
  · 正在加载更多…	 · Loading more…	 · 追加読み込み中…	 · 추가 로딩 중…
@@ -459,7 +449,6 @@ AI 建议匹配词，请在调整匹配词中核对	AI-suggested terms; review t
 打开 IwaraFlow GitHub 项目	Open IwaraFlow on GitHub	IwaraFlow の GitHub を開く	IwaraFlow GitHub 프로젝트 열기
 请输入有效的 Iwara 视频或作者主页链接	Enter a valid Iwara video or profile link	有効な Iwara 動画またはプロフィールのリンクを入力してください	유효한 Iwara 영상 또는 프로필 링크를 입력하세요
   ·  %1$s 播放  ·  %2$s 赞	  ·  %1$s views  ·  %2$s likes	  ·  %1$s 回再生  ·  %2$s いいね	  ·  조회 %1$s회  ·  좋아요 %2$s개
-%1$s 播放  ·  %2$s 赞\n上传于 	%1$s views  ·  %2$s likes\nUploaded 	%1$s 回再生  ·  %2$s いいね\n投稿日 	조회 %1$s회  ·  좋아요 %2$s개\n업로드\u0020
 ≫\n长按%1$s\n2× 加速\n松开恢复正常速度	≫\nHold %1$s\n2× speed\nRelease to restore speed	≫\n%1$sを長押し\n2 倍速\n離すと元の速度に戻る	≫\n%1$s 길게 누르기\n2배속\n손을 떼면 원래 속도로
 ≫\n长按下方空白画面\n2× 加速 · 松开恢复	≫\nHold the empty bottom area\n2× speed · Release to restore	≫\n下部の空白部分を長押し\n2 倍速 · 離すと戻る	≫\n하단 빈 화면 길게 누르기\n2배속 · 떼면 복원
 ⊘\n长按%1$s\n不感兴趣\n选择视频、作者或标签	⊘\nHold %1$s\nNot interested\nChoose video, creator or tag	⊘\n%1$sを長押し\n興味なし\n動画・投稿者・タグを選択	⊘\n%1$s 길게 누르기\n관심 없음\n영상, 제작자 또는 태그 선택
@@ -519,8 +508,6 @@ Iwara 在部分地区无法直连。代理工具只开了本地端口、没开 V
 将旧版本地收藏导入单独新建的默认公开收藏夹；已有官网分类与本地记录均保留，已处理或已移除的视频不会重复添加。	Imports legacy favorites into a separate new public default collection. Existing official collections and local records remain; handled or removed videos are not re-added.	旧お気に入りを新しい既定の公開コレクションにインポートします。既存の公式分類とローカル記録は保持し、処理済み・削除済み動画は再追加しません。	이전 즐겨찾기를 별도로 새로 만든 기본 공개 보관함으로 가져옵니다. 기존 공식 분류와 로컬 기록은 유지하며 처리되거나 제거된 영상은 다시 추가하지 않습니다.
 选择简介、评论和弹幕使用的翻译服务。默认的谷歌接口无需密钥，其他服务使用你填写的密钥。	Choose the translation service for descriptions, comments and danmaku. Google works without a key. Other services use your own keys.	概要、コメント、弾幕の翻訳サービスを選択します。Google はキー不要です。他のサービスには自分のキーを設定してください。	소개, 댓글, 탄막에 사용할 번역 서비스를 선택하세요. Google은 키 없이 사용할 수 있습니다. 다른 서비스는 본인의 키를 사용합니다.
 已有条目保留，新增条目会合并到本机。导入后可在我的收藏中点击“重试同步”，将旧收藏添加至官网。仅导入你信任的备份。	Existing entries are kept and new ones merged locally. Use Retry sync in My collections to upload legacy favorites. Import trusted backups only.	既存項目を保持し、新規項目を端末に統合します。マイコレクションの「同期を再試行」で旧お気に入りを公式サイトへ追加できます。信頼できるバックアップのみ使用してください。	기존 항목은 유지하고 새 항목을 기기에 병합합니다. 내 보관함에서 동기화 재시도로 이전 즐겨찾기를 공식 사이트에 추가하세요. 신뢰하는 백업만 가져오세요.
-密码只用于登录请求；登录 Token 使用 Android 加密存储。没有账号可点“注册”，在应用内打开官网注册页。	Your password is used only to log in; tokens use Android encrypted storage. Tap Sign up to open official registration.	パスワードはログインにのみ使用し、トークンは Android の暗号化ストレージに保存します。「登録」で公式登録ページを開きます。	비밀번호는 로그인 요청에만 사용하며 토큰은 Android 암호화 저장소에 보관합니다. 가입을 누르면 공식 가입 페이지가 열립니다.
-仅在空白画面长按；导航、按钮和底部信息区除外\n单击暂停 / 显示控件 · 双击点赞\n长按评论 0.5 秒：快捷发送弹幕评论	Hold only empty video areas, outside buttons and info\nTap: pause / controls · Double tap: like\nHold Comments 0.5s to send danmaku	ボタン・情報欄以外の空白部分を長押し\nタップ：一時停止 / 操作表示 · ダブルタップ：いいね\nコメントを 0.5 秒長押しで弾幕送信	버튼과 정보 영역을 제외한 빈 화면만 길게 누르세요\n탭: 일시 정지 / 컨트롤 · 두 번 탭: 좋아요\n댓글 0.5초 길게 누르기: 탄막 보내기
 MP4（H.264 / AAC），至少 20 秒；普通账号上限 300 MiB，Premium 600 MiB。最终以官网校验为准。	MP4 (H.264 / AAC), at least 20 seconds. Limits: 300 MiB standard, 600 MiB Premium. Official validation takes precedence.	MP4（H.264 / AAC）、20 秒以上。通常 300 MiB、Premium 600 MiB まで。最終的には公式の検証に従います。	MP4 (H.264 / AAC), 최소 20초. 일반 300 MiB, Premium 600 MiB 제한. 최종 기준은 공식 검증에 따릅니다.
 开启后，最新、流行和人气会跳过已看作品，遇到整页已看时会继续查找。	Skip watched videos in Latest, Trending and Popular. Fully watched pages are skipped automatically.	最新・トレンド・人気で視聴済みの動画を除外し、全件視聴済みのページは自動でスキップします。	최신, 트렌딩, 인기에서 본 영상을 제외합니다. 모두 시청한 페이지는 자동으로 건너뜁니다.
 老片指点赞很高、发布超过一年的作品，随机插在每一组里的任意位置。避免短时间刷太多把新片刷没、后面越刷越旧，也避免一直碰不到历史上的高质量作品。	Classics are highly liked videos over a year old, inserted randomly within each group to balance recent and older quality videos.	過去の作品は公開から 1 年以上経った高評価動画です。各グループ内にランダムに挿入し、新旧の良作をバランスよく表示します。	이전 작품은 1년 이상 된 좋아요가 많은 영상입니다. 그룹마다 무작위로 배치하여 최근 영상과 이전 우수 작품의 균형을 맞춥니다.

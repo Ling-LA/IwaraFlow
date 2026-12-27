@@ -4,7 +4,7 @@ import android.content.Intent
 import android.os.Bundle
 import androidx.appcompat.app.AppCompatActivity
 
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : AdaptiveActivity() {
     private lateinit var updates: UpdateManager
     private var interestsChanged = false
     private val interests = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
@@ -14,9 +14,9 @@ class SettingsActivity : AppCompatActivity() {
         }
     }
 
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
-        interestsChanged = state?.getBoolean("interests_changed") == true
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        interestsChanged = savedInstanceState?.getBoolean("interests_changed") == true
         if (interestsChanged) setResult(RESULT_OK, Intent().putExtra("interests_changed", true))
         updates = UpdateManager(this)
         SettingsDialogController(this, AppPrefs(this), { intent.getStringExtra("mode") ?: "recommend" }, {},
@@ -46,8 +46,8 @@ class SettingsActivity : AppCompatActivity() {
 
 class InterestActivity : AppCompatActivity() {
     private lateinit var history: HistoryStore
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         history = HistoryStore(this)
         InterestManager.show(this, history) { setResult(RESULT_OK) }
     }

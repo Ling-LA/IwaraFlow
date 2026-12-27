@@ -1,5 +1,7 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
+import androidx.core.content.edit
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.DownloadManager
@@ -74,7 +76,7 @@ class UpdateManager(private val activity: Activity) {
         val now = System.currentTimeMillis()
         val last = prefs.getLong("last_auto_check", 0L)
         if (now - last < AUTO_CHECK_INTERVAL_MS) return
-        prefs.edit().putLong("last_auto_check", now).apply()
+        prefs.edit { putLong("last_auto_check", now) }
         check(manual = false)
     }
 
@@ -306,7 +308,7 @@ class UpdateManager(private val activity: Activity) {
             val updateFile = updateApkFile()
             updateFile.parentFile?.mkdirs()
             if (updateFile.exists()) updateFile.delete()
-            val request = DownloadManager.Request(Uri.parse(release.apkUrl))
+            val request = DownloadManager.Request(release.apkUrl.toUri())
                 .setTitle("IwaraFlow v${release.version}")
                 .setDescription(UiText.text(R.string.ui_28038654bd2c, "正在下载应用更新"))
                 .setMimeType(APK_MIME)
@@ -317,7 +319,7 @@ class UpdateManager(private val activity: Activity) {
             val dm = activity.getSystemService(Context.DOWNLOAD_SERVICE) as DownloadManager
             downloadId = dm.enqueue(request)
             downloadedUri = null
-            prefs.edit().putLong(KEY_PENDING_DOWNLOAD_ID, downloadId).apply()
+            prefs.edit { putLong(KEY_PENDING_DOWNLOAD_ID, downloadId) }
             NavigationDiagnostics.note(activity, UiText.text(R.string.ui_d47be76e98e4, "更新包开始下载 v%1\$s", release.version))
             Toast.makeText(activity, UiText.text(R.string.ui_79eaf62d5f30, "更新包开始下载，完成后会自动打开安装界面"), Toast.LENGTH_LONG).show()
         } catch (e: Exception) {
@@ -368,7 +370,7 @@ class UpdateManager(private val activity: Activity) {
         if (!canInstallPackages()) {
             Toast.makeText(activity, UiText.text(R.string.ui_7a0d6770fbec, "请允许 IwaraFlow 安装未知应用，然后返回继续安装"), Toast.LENGTH_LONG).show()
             try {
-                activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${activity.packageName}")))
+                activity.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${activity.packageName}".toUri()))
             } catch (error: RuntimeException) {
                 // Some OEMs remove or block this settings page. Keep the APK for a manual retry.
                 Toast.makeText(activity, UiText.text(R.string.ui_76d186fdd702, "无法打开安装程序：%1\$s", IwaraApi.explainError(error)), Toast.LENGTH_LONG).show()
@@ -401,7 +403,7 @@ class UpdateManager(private val activity: Activity) {
     }
 
     private fun clearPendingDownload() {
-        prefs.edit().remove(KEY_PENDING_DOWNLOAD_ID).apply()
+        prefs.edit { remove(KEY_PENDING_DOWNLOAD_ID) }
         downloadId = -1L
         downloadedUri = null
     }

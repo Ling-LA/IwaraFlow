@@ -1,16 +1,15 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
-import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
@@ -21,7 +20,7 @@ import androidx.viewpager2.widget.ViewPager2
  * 滑到底提示没有更多；已下载的视频直接放本地文件，其它照常在线播放。
  * 播放页和作者作品页是同一套：评论、简介、小窗、分享、下载都在。
  */
-class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
+class SavedVideosActivity : AdaptiveActivity(), PlaybackGuideHost {
     override val playbackGuideAdapter: VideoAdapter get() = feedAdapter
     override fun setPlaybackGuideFullscreen(enabled: Boolean) = setFullscreen(enabled)
 
@@ -113,7 +112,7 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
             }
         }
         findViewById<TextView>(R.id.savedTitle).text = pageTitle()
-        findViewById<TextView>(R.id.savedFeedBack).text = "‹ ${pageTitle()}"
+        findViewById<TextView>(R.id.savedFeedBack).text = getString(R.string.back_to_page, pageTitle())
 
         feedAdapter = VideoAdapter(
             api = api,
@@ -333,7 +332,7 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
                     playlistOffline = page.offline
                     playlistTitle = page.folder.title
                     findViewById<TextView>(R.id.savedTitle).text = pageTitle()
-                    findViewById<TextView>(R.id.savedFeedBack).text = "‹ ${pageTitle()}"
+                    findViewById<TextView>(R.id.savedFeedBack).text = getString(R.string.back_to_page, pageTitle())
                     val total = if (page.hasMore) maxOf(page.total, offset + page.items.size + 1) else offset + page.items.size
                     page.items.forEach(prefs.likeStates::apply)
                     Triple(SavedLibrary.Page(page.items, total), emptyList(), false)
@@ -523,7 +522,7 @@ class SavedVideosActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun startDownload(item: VideoItem, source: VideoSource) {
         try {
             val fileName = item.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80) + "_${source.name}.mp4"
-            val request = DownloadManager.Request(Uri.parse(source.url))
+            val request = DownloadManager.Request(source.url.toUri())
                 .setTitle(item.title).setMimeType("video/mp4")
                 .addRequestHeader("Referer", "https://www.iwara.tv/")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

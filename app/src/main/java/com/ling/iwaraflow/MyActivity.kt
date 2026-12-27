@@ -132,7 +132,7 @@ class MyActivity : AppCompatActivity() {
     internal fun bindProfile(user: IwaraAuthor) {
         me = user
         findViewById<TextView>(R.id.authorName).text = user.name
-        findViewById<TextView>(R.id.authorUsername).text = "@${user.username}"
+        findViewById<TextView>(R.id.authorUsername).text = UiText.handle(user.username)
         findViewById<TextView>(R.id.authorDescription).apply {
             text = user.description.takeUnless { it.trim().equals("null", true) }.orEmpty()
             visibility = if (text.isBlank()) View.GONE else View.VISIBLE

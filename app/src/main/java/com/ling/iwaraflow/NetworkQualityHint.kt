@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.view.isVisible
 import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.text.SpannableString
@@ -34,7 +35,7 @@ internal class NetworkQualityHint(context: Context) : AppCompatTextView(context)
     fun networkStable(value: Boolean) {
         if (stable == value) return
         stable = value; removeCallbacks(dismiss)
-        if (stable && visibility == View.VISIBLE) postDelayed(dismiss, 3_000L)
+        if (stable && isVisible) postDelayed(dismiss, 3_000L)
     }
     fun hide() {
         removeCallbacks(dismiss)

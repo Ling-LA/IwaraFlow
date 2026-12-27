@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 import android.os.Handler
 import android.os.Looper
@@ -69,7 +70,7 @@ internal class WarmRecommendationStore(context: Context, private val now: () -> 
             if (revision != generation.get() || prefs.privateBrowsing || owner != prefs.accountId || scope != scope(prefs)) return@execute
             val text = if (rows.isEmpty()) null else JSONObject(payload).put("savedAt", now()).toString()
             val saved = runCatching { secrets.putSecretDurable(KEY, text) }.getOrDefault(false)
-            runCatching { flags.edit().putBoolean("available", saved && text != null).commit() }
+            runCatching { flags.edit(commit = true) { putBoolean("available", saved && text != null) } }
             if (!saved && lastPayload == payload && lastGeneration == revision) lastPayload = null
         }
     }
@@ -178,10 +179,10 @@ internal class WarmRecommendationStore(context: Context, private val now: () -> 
         fun clear(context: Context) {
             val app = context.applicationContext
             generation.incrementAndGet()
-            app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean("available", false).apply()
+            app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit { putBoolean("available", false) }
             worker.execute {
                 runCatching { SecureSessionStore(app).putSecretDurable(KEY, null) }
-                app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().putBoolean("available", false).commit()
+                app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit(commit = true) { putBoolean("available", false) }
             }
         }
     }

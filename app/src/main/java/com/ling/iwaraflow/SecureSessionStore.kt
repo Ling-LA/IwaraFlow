@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import androidx.security.crypto.EncryptedSharedPreferences
@@ -67,8 +68,9 @@ class SecureSessionStore(context: Context) {
         val store = target(name)
         if (store != null) {
             // 加密存储可用时只写它一处，内存那份根本用不上。
-            if (value.isNullOrEmpty()) store.edit().remove(name).apply()
-            else store.edit().putString(name, value).apply()
+            store.edit {
+                if (value.isNullOrEmpty()) remove(name) else putString(name, value)
+            }
             return
         }
         synchronized(memory) {
@@ -79,9 +81,9 @@ class SecureSessionStore(context: Context) {
     fun putSecretDurable(name: String, value: String?): Boolean {
         val store = prefs() ?: return false
         // Checkpoint callers need the disk result before continuing an upload or restoring playback.
-        val edit = store.edit()
-        if (value == null) edit.remove(name) else edit.putString(name, value)
-        return edit.commit()
+        return store.commitChanges {
+            if (value == null) remove(name) else putString(name, value)
+        }
     }
 
     var refreshToken: String?
@@ -98,8 +100,9 @@ class SecureSessionStore(context: Context) {
     internal fun activate(id: String, refresh: String, access: String, automatic: Boolean) = synchronized(accountLock) {
         clearAuthentication()
         temporary = !automatic || !isEncrypted()
-        appContext.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).edit()
-            .putBoolean(TEMPORARY_OWNER, temporary).apply()
+        appContext.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).edit {
+            putBoolean(TEMPORARY_OWNER, temporary)
+        }
         refreshToken = refresh
         accessToken = access
         putSecret("verified_user_id", id)
@@ -110,9 +113,7 @@ class SecureSessionStore(context: Context) {
     /** Explicitly remembered identities and translation credentials survive logout. */
     fun clearAuthentication() = synchronized(accountLock) {
         accountRevision++
-        prefs()?.edit()?.apply {
-            sessionKeys.forEach { remove(it) }
-        }?.apply()
+        prefs()?.edit { sessionKeys.forEach { remove(it) } }
         synchronized(memory) { sessionKeys.forEach { memory.remove(it) } }
         temporary = false
     }
@@ -120,7 +121,7 @@ class SecureSessionStore(context: Context) {
     fun clear() = synchronized(accountLock) {
         accountRevision++
         temporary = false
-        prefs()?.edit()?.clear()?.apply()
+        prefs()?.edit { clear() }
         synchronized(memory) { memory.clear() }
     }
 
@@ -134,7 +135,7 @@ class SecureSessionStore(context: Context) {
             val preferences = context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE)
             if (!preferences.getBoolean(TEMPORARY_OWNER, false)) return
             AppPrefs(context).apply { accountId = ""; likedSyncAt = 0L }
-            preferences.edit().remove(TEMPORARY_OWNER).apply()
+            preferences.edit { remove(TEMPORARY_OWNER) }
         }
 
         internal val accountLock = Any()

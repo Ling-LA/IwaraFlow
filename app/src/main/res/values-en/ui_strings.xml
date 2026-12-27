@@ -56,7 +56,6 @@
     <string name="ui_de32e20193ad" formatted="false">"Got it"</string>
     <string name="ui_a48323d55d7a" formatted="false">"Title"</string>
     <string name="ui_68b61ae1eb6a" formatted="false">"+ Follow"</string>
-    <string name="ui_218ad937f0e8" formatted="false">"‹ List"</string>
     <string name="ui_29ebafb31c58" formatted="false">"‹ Back"</string>
     <string name="ui_67ffd99b0412" formatted="false">"Uploads"</string>
     <string name="ui_0b58562cdfb7" formatted="false">"Upload video"</string>
@@ -92,10 +91,8 @@
     <string name="ui_c7a4163933cf" formatted="false">"Oldest first"</string>
     <string name="ui_c96ed7ec0b0b" formatted="false">"Unknown creator"</string>
     <string name="ui_a3f1cde9f177" formatted="false">"Unknown date"</string>
-    <string name="ui_57e88a43ef2b" formatted="false">"Local file"</string>
     <string name="ui_7f68ebad19ba" formatted="false">"Check for updates"</string>
     <string name="ui_648de25583ea" formatted="false">"Watch history"</string>
-    <string name="ui_647fef831b82" formatted="false">"Quality\n"</string>
     <string name="ui_c081e766e32a" formatted="false">"Stay here"</string>
     <string name="ui_3f06ed8f8c38" formatted="false">"Logging in…"</string>
     <string name="ui_12487befb4ba" formatted="false">"Update now"</string>
@@ -110,7 +107,6 @@
     <string name="ui_42e7aafd24d1" formatted="false">"Page menu"</string>
     <string name="ui_ececd4de66e3" formatted="false">"Asc ↑"</string>
     <string name="ui_710895850bb2" formatted="false">"＋ New"</string>
-    <string name="ui_df88a551d6ef" formatted="false">"In app"</string>
     <string name="ui_aea2b74c74bb" formatted="false">"\nLink: "</string>
     <string name="ui_a3c7f74cf331" formatted="false">"✓ Following"</string>
     <string name="ui_f9af167c9a97" formatted="false">"No proxy"</string>
@@ -145,7 +141,6 @@
     <string name="ui_63cbe931a70e" formatted="false">"Upload in progress"</string>
     <string name="ui_57942c0b33f8" formatted="false">"Hide tag #"</string>
     <string name="ui_ef3685448f7d" formatted="false">"Hide creator @"</string>
-    <string name="ui_ce1c1bccdb0f" formatted="false">"Only friends can watch"</string>
     <string name="ui_81c13adcedb3" formatted="false">"Could not update follow status"</string>
     <string name="ui_bbfb08ea1c53" formatted="false">"Close guide"</string>
     <string name="ui_5192a0b97944" formatted="false">"Share creator profile"</string>
@@ -166,7 +161,6 @@
     <string name="ui_8fc9e82f204e" formatted="false">"View creator profile"</string>
     <string name="ui_b2ae77a39cf5" formatted="false">"Landscape guide"</string>
     <string name="ui_db515e500dff" formatted="false">"Portrait guide"</string>
-    <string name="ui_e7baadf0d17d" formatted="false">"Access denied"</string>
     <string name="ui_4e4e6dfdeeae" formatted="false">"Clear watch history"</string>
     <string name="ui_553c9535d247" formatted="false">"Like sync failed"</string>
     <string name="ui_61d8c577a53a" formatted="false">"Open in browser"</string>
@@ -195,7 +189,6 @@
     <string name="ui_e8412d85bb3e" formatted="false">"Picture-in-picture failed"</string>
     <string name="ui_0e1922d93995" formatted="false">"Quality\n%1$s"</string>
     <string name="ui_5a0deb23adec" formatted="false">"Learned interests reset"</string>
-    <string name="ui_069595f2690c" formatted="false">"Video is still processing"</string>
     <string name="ui_cea38c59a2c2" formatted="false">"Comments %1$s"</string>
     <string name="ui_5ef923104036" formatted="false">"No creator profile"</string>
     <string name="ui_3503f69d93f0" formatted="false">"This user has no videos"</string>
@@ -231,7 +224,6 @@
     <string name="ui_535b7b5781f3" formatted="false">"Not published — retry"</string>
     <string name="ui_8ffd1cf3935f" formatted="false">"Video cache limit"</string>
     <string name="ui_6e457c5f7922" formatted="false">"Enter email and password"</string>
-    <string name="ui_cfe98ea9b83e" formatted="false">"Back to video cards"</string>
     <string name="ui_655e10b86d49" formatted="false">"No downloads yet"</string>
     <string name="ui_87435e888146" formatted="false">"Reset learned interests"</string>
     <string name="ui_f8c598f6c605" formatted="false">" · Scroll to load more"</string>
@@ -260,7 +252,6 @@
     <string name="ui_b95205038b3d" formatted="false">"Tap video to pause"</string>
     <string name="ui_7d6ac6b0ff17" formatted="false">"Check publishing status before retrying"</string>
     <string name="ui_09f360f3582a" formatted="false">"%1$s followers"</string>
-    <string name="ui_a3f914cfb631" formatted="false">"Video deleted or unavailable"</string>
     <string name="ui_f0a92bef5aaf" formatted="false">"Rendering and encoding guide"</string>
     <string name="ui_65930809a367" formatted="false">"Creator profile unavailable for this video"</string>
     <string name="ui_db092fa9115c" formatted="false">"Failed to load. Tap to retry."</string>
@@ -296,7 +287,6 @@
     <string name="ui_596d2e9a3477" formatted="false">"‹ Creator videos"</string>
     <string name="ui_70d50e02d541" formatted="false">"‹ Search results"</string>
     <string name="ui_4ac755a6c355" formatted="false">"‹ Back to list"</string>
-    <string name="ui_2e26a491185a" formatted="false">"\nRecommended because: %1$s"</string>
     <string name="ui_91f27b70ed44" formatted="false">"  ·  Searching…"</string>
     <string name="ui_df49756dd8f5" formatted="false">" · %1$s on this page"</string>
     <string name="ui_95229c92b00d" formatted="false">" · Loading more…"</string>
@@ -461,7 +451,6 @@
     <string name="ui_28aac9504243" formatted="false">"Open IwaraFlow on GitHub"</string>
     <string name="ui_7bcc1d54db5a" formatted="false">"Enter a valid Iwara video or profile link"</string>
     <string name="ui_55956f8dbeb7" formatted="false">"  ·  %1$s views  ·  %2$s likes"</string>
-    <string name="ui_950155cb3e60" formatted="false">"%1$s views  ·  %2$s likes\nUploaded "</string>
     <string name="ui_ee32a5d9d91a" formatted="false">"≫\nHold %1$s\n2× speed\nRelease to restore speed"</string>
     <string name="ui_57cedd176893" formatted="false">"≫\nHold the empty bottom area\n2× speed · Release to restore"</string>
     <string name="ui_cf8e3f5a662f" formatted="false">"⊘\nHold %1$s\nNot interested\nChoose video, creator or tag"</string>
@@ -521,8 +510,6 @@
     <string name="ui_1af9d7d5c7ad" formatted="false">"Imports legacy favorites into a separate new public default collection. Existing official collections and local records remain; handled or removed videos are not re-added."</string>
     <string name="ui_e2cd81196af2" formatted="false">"Choose the translation service for descriptions, comments and danmaku. Google works without a key. Other services use your own keys."</string>
     <string name="ui_1dfb60eeab60" formatted="false">"Existing entries are kept and new ones merged locally. Use Retry sync in My collections to upload legacy favorites. Import trusted backups only."</string>
-    <string name="ui_da9ad30867ef" formatted="false">"Your password is used only to log in; tokens use Android encrypted storage. Tap Sign up to open official registration."</string>
-    <string name="ui_6685ee9a5e62" formatted="false">"Hold only empty video areas, outside buttons and info\nTap: pause / controls · Double tap: like\nHold Comments 0.5s to send danmaku"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4 (H.264 / AAC), at least 20 seconds. Limits: 300 MiB standard, 600 MiB Premium. Official validation takes precedence."</string>
     <string name="ui_0b26dcb23527" formatted="false">"Skip watched videos in Latest, Trending and Popular. Fully watched pages are skipped automatically."</string>
     <string name="ui_cef9b544ea3f" formatted="false">"Classics are highly liked videos over a year old, inserted randomly within each group to balance recent and older quality videos."</string>

@@ -22,6 +22,11 @@ object PipRegistry {
         val size = if (ratio == null) android.util.Rational(16, 9)
             else android.util.Rational(kotlin.math.round(ratio * 10000).toInt(), 10000)
         val builder = android.app.PictureInPictureParams.Builder().setAspectRatio(size)
+        // The activity checks playback, sharing, in-app navigation and the overlay
+        // preference in onUserLeaveHint before explicitly entering system PiP.
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+            builder.setAutoEnterEnabled(false)
+        }
         if (viewport != null && !viewport.isEmpty) {
             val source = android.graphics.Rect(viewport)
             val width = minOf(source.width(), (source.height() * size.toFloat()).toInt().coerceAtLeast(1))

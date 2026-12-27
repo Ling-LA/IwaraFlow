@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONObject
@@ -24,7 +25,7 @@ class VideoLikeStore(context: Context) {
             .put("actionRevision", actionRevision ?: revision)
         count?.let { value.put("count", it.coerceAtLeast(0)) }
         // apply updates the process-wide preferences immediately and writes to disk off the UI thread.
-        preferences.edit().putLong("revision", revision).putString(key(account, id), value.toString()).apply()
+        preferences.edit { putLong("revision", revision).putString(key(account, id), value.toString()) }
     }
     fun apply(item: VideoItem): VideoItem = synchronized(lock) {
         val current = account
@@ -84,7 +85,7 @@ class VideoLikeStore(context: Context) {
             .map { it.removePrefix(prefix) }.filter { read(current, it)?.liked == true }.toSet()
     }
     fun markImported(snapshot: Snapshot) = synchronized(lock) {
-        if (isCurrent(snapshot) && snapshot.account.isNotBlank()) preferences.edit().putBoolean("imported:${snapshot.account}", true).apply()
+        if (isCurrent(snapshot) && snapshot.account.isNotBlank()) preferences.edit { putBoolean("imported:${snapshot.account}", true) }
     }
 
     fun listen(changed: (String?) -> Unit): java.io.Closeable {

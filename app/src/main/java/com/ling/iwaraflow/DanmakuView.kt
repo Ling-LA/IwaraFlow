@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.graphics.withClip
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
@@ -116,14 +117,14 @@ class DanmakuView(context: Context) : View(context) {
             val top = paddingTop + if (prefs.danmakuRegion == 1) available / 2 else 0
             val duration = prefs.danmakuDuration * 1000L
             val clock = (p.currentPosition - baseline).coerceAtLeast(0L)
-            canvas.save(); canvas.clipRect(0, paddingTop, width, height - paddingBottom)
-            timeline.frames(clock, lanes, duration).forEach { frame ->
-                val text = displayText(frame.comment.text)
-                val w = widths.getOrPut(text) { paint.measureText(text) }
-                canvas.drawText(text, horizontalPosition(width.toFloat(), w, frame.fraction),
-                    top + line * (frame.lane + 1), paint)
+            canvas.withClip(0, paddingTop, width, height - paddingBottom) {
+                timeline.frames(clock, lanes, duration).forEach { frame ->
+                    val text = displayText(frame.comment.text)
+                    val w = widths.getOrPut(text) { paint.measureText(text) }
+                    canvas.drawText(text, horizontalPosition(width.toFloat(), w, frame.fraction),
+                        top + line * (frame.lane + 1), paint)
+                }
             }
-            canvas.restore()
         }
         if (isAttachedToWindow && isShown && prefs.danmakuEnabled && timeline.hasRemaining() && p.isPlaying)
             postInvalidateOnAnimation()

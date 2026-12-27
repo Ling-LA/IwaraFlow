@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.app.Application
 import android.net.Uri
 import androidx.lifecycle.MutableLiveData
@@ -97,7 +98,7 @@ class UploadCoordinator private constructor(private val app: Application) {
                 if (items.isEmpty()) {
                     rulesStatus.postValue("官网规则暂不可用 · 点击重试")
                 } else {
-                    rulesPrefs.edit().putString("rules", response.toString()).apply()
+                    rulesPrefs.edit { putString("rules", response.toString()) }
                     rules.postValue(items)
                     rulesStatus.postValue("官网规则 · 共 ${items.size} 条，点击标题展开")
                 }

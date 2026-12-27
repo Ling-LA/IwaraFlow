@@ -2,10 +2,10 @@
 
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.app.*
 import android.content.Intent
 import android.graphics.PixelFormat
-import android.net.Uri
 import android.os.IBinder
 import android.provider.Settings
 import android.view.*
@@ -66,7 +66,16 @@ class FloatingVideoService : Service() {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
             PixelFormat.TRANSLUCENT).apply { gravity = Gravity.TOP or Gravity.START; x = dp(12); y = dp(100) }
-        val root = FrameLayout(this).apply {
+        val root = object : FrameLayout(this) {
+            override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+                // Observe the whole gesture without taking touch handling away from ImageButton.
+                if (event.actionMasked == MotionEvent.ACTION_DOWN) controls?.suspend()
+                val handled = super.dispatchTouchEvent(event)
+                if (event.actionMasked == MotionEvent.ACTION_UP || event.actionMasked == MotionEvent.ACTION_CANCEL ||
+                    (!handled && event.actionMasked == MotionEvent.ACTION_DOWN)) controls?.resume()
+                return handled
+            }
+        }.apply {
             background = GradientDrawable().apply { setColor(0xFF000000.toInt()); cornerRadius = dp(16).toFloat() }
             clipToOutline = true
         }
@@ -96,13 +105,6 @@ class FloatingVideoService : Service() {
             root.addView(this, FrameLayout.LayoutParams(dp(48), dp(48), gravity).apply { setMargins(dp(4), dp(4), dp(4), dp(4)) })
             buttons += this
             setOnClickListener { action() }
-            setOnTouchListener { _, event ->
-                when (event.actionMasked) {
-                    MotionEvent.ACTION_DOWN -> controls?.suspend()
-                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> controls?.resume()
-                }
-                false
-            }
         }
         control(R.drawable.ic_floating_return, "返回软件", Gravity.TOP or Gravity.START) {
             val reopen = returnIntent ?: return@control
@@ -150,7 +152,7 @@ class FloatingVideoService : Service() {
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX; downY = event.rawY; startX = params.x; startY = params.y
-                    dragging = false; controls?.suspend()
+                    dragging = false
                 }
                 MotionEvent.ACTION_MOVE -> {
                     if (kotlin.math.hypot(event.rawX - downX, event.rawY - downY) > slop) dragging = true
@@ -160,8 +162,7 @@ class FloatingVideoService : Service() {
                         runCatching { wm.updateViewLayout(root, params) }
                     }
                 }
-                MotionEvent.ACTION_UP -> { if (!dragging) video.performClick() else controls?.resume() }
-                MotionEvent.ACTION_CANCEL -> controls?.resume()
+                MotionEvent.ACTION_UP -> if (!dragging) video.performClick()
             }; true
         }
         try {
@@ -299,7 +300,7 @@ class FloatingVideoService : Service() {
             androidx.appcompat.app.AlertDialog.Builder(activity).setTitle("开启小窗播放")
                 .setMessage("允许悬浮窗后，小窗提供左上返回、右上关闭和底部播放暂停。授权后返回，再点击小窗即可。")
                 .setPositiveButton("去授权") { _, _ ->
-                    activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:${activity.packageName}")))
+                    activity.startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, "package:${activity.packageName}".toUri()))
                 }.setNeutralButton("使用系统画中画") { _, _ -> fallback() }.setNegativeButton("取消", null).show()
         }
     }

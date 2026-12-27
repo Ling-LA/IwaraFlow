@@ -24,7 +24,7 @@ object DanmakuSettings {
             textSize = 12f; setTextColor(UiPalette.resolve(context, 0xFF607D93.toInt()))
         })
         fun slider(title: String, min: Int, max: Int, value: Int, save: (Int) -> Unit) {
-            val label = TextView(context).apply { text = "$title：$value"; setPadding(0, 20, 0, 0) }
+            val label = TextView(context).apply { text = context.getString(R.string.danmaku_setting_value, title, value); setPadding(0, 20, 0, 0) }
             panel.addView(label)
             panel.addView(SeekBar(context).apply {
                 this.max = max - min; progress = value - min
@@ -32,7 +32,7 @@ object DanmakuSettings {
                     override fun onStartTrackingTouch(bar: SeekBar?) {}
                     override fun onStopTrackingTouch(bar: SeekBar?) {}
                     override fun onProgressChanged(bar: SeekBar?, progress: Int, user: Boolean) {
-                        if (user) { save(progress + min); label.text = "$title：${progress + min}" }
+                        if (user) { save(progress + min); label.text = context.getString(R.string.danmaku_setting_value, title, progress + min) }
                     }
                 })
             })
@@ -45,10 +45,7 @@ object DanmakuSettings {
         panel.addView(OptionField(context, R.string.ui_5ac9489c03e4,
             listOf(UiText.text(R.string.ui_f197cb63ea99, "上半屏"), UiText.text(R.string.ui_a07f31bfe4b1, "下半屏"), UiText.text(R.string.ui_22ea3f47fee8, "全屏"))).apply {
             setSelection(prefs.danmakuRegion)
-            onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-                override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-                override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: android.view.View?, position: Int, id: Long) { prefs.danmakuRegion = position }
-            }
+            onSelectionChanged = { prefs.danmakuRegion = it }
         })
         return ScrollView(context).apply { addView(panel) }
     }

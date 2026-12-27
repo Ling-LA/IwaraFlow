@@ -110,8 +110,29 @@ class SwipeTabsLayout @JvmOverloads constructor(
         return super.onInterceptTouchEvent(ev)
     }
 
-    override fun onTouchEvent(event: MotionEvent): Boolean {
-        if (!dragging) return super.onTouchEvent(event)
+    override fun onInitializeAccessibilityNodeInfo(info: android.view.accessibility.AccessibilityNodeInfo) {
+        super.onInitializeAccessibilityNodeInfo(info)
+        info.isScrollable = childCount > 1
+        if (currentPage > 0) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_BACKWARD)
+        if (currentPage < childCount - 1) info.addAction(android.view.accessibility.AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_FORWARD)
+    }
+
+    override fun performAccessibilityAction(action: Int, arguments: android.os.Bundle?): Boolean {
+        val target = when (action) {
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_FORWARD -> currentPage + 1
+            android.view.accessibility.AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD -> currentPage - 1
+            else -> return super.performAccessibilityAction(action, arguments)
+        }
+        if (!isEnabled || dragging || target !in 0 until childCount) return false
+        setPage(target, true)
+        sendAccessibilityEvent(android.view.accessibility.AccessibilityEvent.TYPE_VIEW_SCROLLED)
+        return true
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        // Leave taps, long presses and vertical scrolling to the child. The first horizontal
+        // move goes through ViewGroup too, so interception cancels the child's tap exactly once.
+        if (!dragging || event.actionMasked == MotionEvent.ACTION_DOWN) return super.dispatchTouchEvent(event)
         tracker?.addMovement(event)
         when (event.actionMasked) {
             MotionEvent.ACTION_MOVE -> applyOffset(clampOffset(event.x - downX))
@@ -134,6 +155,13 @@ class SwipeTabsLayout @JvmOverloads constructor(
             }
         }
         return true
+    }
+
+    override fun onDetachedFromWindow() {
+        releaseTracker()
+        dragging = false
+        parent?.requestDisallowInterceptTouchEvent(false)
+        super.onDetachedFromWindow()
     }
 
     /** 拖到头的那一侧不再跟手，免得把空白拉出来。 */

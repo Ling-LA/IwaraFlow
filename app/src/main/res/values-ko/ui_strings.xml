@@ -56,7 +56,6 @@
     <string name="ui_de32e20193ad" formatted="false">"알겠어요"</string>
     <string name="ui_a48323d55d7a" formatted="false">"영상 제목"</string>
     <string name="ui_68b61ae1eb6a" formatted="false">"+ 팔로우"</string>
-    <string name="ui_218ad937f0e8" formatted="false">"‹ 목록"</string>
     <string name="ui_29ebafb31c58" formatted="false">"‹ 뒤로"</string>
     <string name="ui_67ffd99b0412" formatted="false">"업로드 작업"</string>
     <string name="ui_0b58562cdfb7" formatted="false">"영상 업로드"</string>
@@ -92,10 +91,8 @@
     <string name="ui_c7a4163933cf" formatted="false">"오래된순"</string>
     <string name="ui_c96ed7ec0b0b" formatted="false">"알 수 없는 제작자"</string>
     <string name="ui_a3f1cde9f177" formatted="false">"날짜 알 수 없음"</string>
-    <string name="ui_57e88a43ef2b" formatted="false">"로컬 파일"</string>
     <string name="ui_7f68ebad19ba" formatted="false">"업데이트 확인"</string>
     <string name="ui_648de25583ea" formatted="false">"시청 기록"</string>
-    <string name="ui_647fef831b82" formatted="false">"화질\n"</string>
     <string name="ui_c081e766e32a" formatted="false">"이 페이지에 머물기"</string>
     <string name="ui_3f06ed8f8c38" formatted="false">"로그인 중…"</string>
     <string name="ui_12487befb4ba" formatted="false">"지금 업데이트"</string>
@@ -110,7 +107,6 @@
     <string name="ui_42e7aafd24d1" formatted="false">"페이지 메뉴"</string>
     <string name="ui_ececd4de66e3" formatted="false">"오름차순 ↑"</string>
     <string name="ui_710895850bb2" formatted="false">"＋ 새로 만들기"</string>
-    <string name="ui_df88a551d6ef" formatted="false">"앱 내부"</string>
     <string name="ui_aea2b74c74bb" formatted="false">"\n링크: "</string>
     <string name="ui_a3c7f74cf331" formatted="false">"✓ 팔로우 중"</string>
     <string name="ui_f9af167c9a97" formatted="false">"프록시 사용 안 함"</string>
@@ -145,7 +141,6 @@
     <string name="ui_63cbe931a70e" formatted="false">"업로드 진행 중"</string>
     <string name="ui_57942c0b33f8" formatted="false">"태그 숨기기 #"</string>
     <string name="ui_ef3685448f7d" formatted="false">"제작자 숨기기 @"</string>
-    <string name="ui_ce1c1bccdb0f" formatted="false">"친구만 시청 가능"</string>
     <string name="ui_81c13adcedb3" formatted="false">"팔로우 변경 실패"</string>
     <string name="ui_bbfb08ea1c53" formatted="false">"조작 안내 닫기"</string>
     <string name="ui_5192a0b97944" formatted="false">"제작자 프로필 공유"</string>
@@ -166,7 +161,6 @@
     <string name="ui_8fc9e82f204e" formatted="false">"제작자 프로필 보기"</string>
     <string name="ui_b2ae77a39cf5" formatted="false">"가로 화면 안내"</string>
     <string name="ui_db515e500dff" formatted="false">"세로 화면 안내"</string>
-    <string name="ui_e7baadf0d17d" formatted="false">"시청 권한 없음"</string>
     <string name="ui_4e4e6dfdeeae" formatted="false">"시청 기록 삭제"</string>
     <string name="ui_553c9535d247" formatted="false">"좋아요 동기화 실패"</string>
     <string name="ui_61d8c577a53a" formatted="false">"브라우저에서 열기"</string>
@@ -195,7 +189,6 @@
     <string name="ui_e8412d85bb3e" formatted="false">"화면 속 화면 실행 실패"</string>
     <string name="ui_0e1922d93995" formatted="false">"화질\n%1$s"</string>
     <string name="ui_5a0deb23adec" formatted="false">"학습된 관심사 초기화됨"</string>
-    <string name="ui_069595f2690c" formatted="false">"영상 처리 중"</string>
     <string name="ui_cea38c59a2c2" formatted="false">"댓글 %1$s"</string>
     <string name="ui_5ef923104036" formatted="false">"제작자 정보 없음"</string>
     <string name="ui_3503f69d93f0" formatted="false">"이 사용자의 작품 없음"</string>
@@ -231,7 +224,6 @@
     <string name="ui_535b7b5781f3" formatted="false">"미게시 확인 후 재시도"</string>
     <string name="ui_8ffd1cf3935f" formatted="false">"영상 캐시 한도"</string>
     <string name="ui_6e457c5f7922" formatted="false">"이메일과 비밀번호를 입력하세요"</string>
-    <string name="ui_cfe98ea9b83e" formatted="false">"영상 카드 목록으로"</string>
     <string name="ui_655e10b86d49" formatted="false">"다운로드한 영상 없음"</string>
     <string name="ui_87435e888146" formatted="false">"학습된 추천 관심사 초기화"</string>
     <string name="ui_f8c598f6c605" formatted="false">" · 스크롤하여 더 불러오기"</string>
@@ -260,7 +252,6 @@
     <string name="ui_b95205038b3d" formatted="false">"화면을 한 번 탭하여 일시 정지"</string>
     <string name="ui_7d6ac6b0ff17" formatted="false">"게시 결과 확인 후 재시도"</string>
     <string name="ui_09f360f3582a" formatted="false">"팔로워 %1$s명"</string>
-    <string name="ui_a3f914cfb631" formatted="false">"영상이 삭제되었거나 없음"</string>
     <string name="ui_f0a92bef5aaf" formatted="false">"렌더링 및 압축 안내"</string>
     <string name="ui_65930809a367" formatted="false">"이 영상의 제작자 정보 없음"</string>
     <string name="ui_db092fa9115c" formatted="false">"로딩 실패. 탭하여 재시도"</string>
@@ -296,7 +287,6 @@
     <string name="ui_596d2e9a3477" formatted="false">"‹ 제작자 작품"</string>
     <string name="ui_70d50e02d541" formatted="false">"‹ 검색 결과"</string>
     <string name="ui_4ac755a6c355" formatted="false">"‹ 목록으로"</string>
-    <string name="ui_2e26a491185a" formatted="false">"\n추천 이유: %1$s"</string>
     <string name="ui_91f27b70ed44" formatted="false">"  ·  검색 중…"</string>
     <string name="ui_df49756dd8f5" formatted="false">" · 이 페이지 %1$s개"</string>
     <string name="ui_95229c92b00d" formatted="false">" · 추가 로딩 중…"</string>
@@ -461,7 +451,6 @@
     <string name="ui_28aac9504243" formatted="false">"IwaraFlow GitHub 프로젝트 열기"</string>
     <string name="ui_7bcc1d54db5a" formatted="false">"유효한 Iwara 영상 또는 프로필 링크를 입력하세요"</string>
     <string name="ui_55956f8dbeb7" formatted="false">"  ·  조회 %1$s회  ·  좋아요 %2$s개"</string>
-    <string name="ui_950155cb3e60" formatted="false">"조회 %1$s회  ·  좋아요 %2$s개\n업로드 "</string>
     <string name="ui_ee32a5d9d91a" formatted="false">"≫\n%1$s 길게 누르기\n2배속\n손을 떼면 원래 속도로"</string>
     <string name="ui_57cedd176893" formatted="false">"≫\n하단 빈 화면 길게 누르기\n2배속 · 떼면 복원"</string>
     <string name="ui_cf8e3f5a662f" formatted="false">"⊘\n%1$s 길게 누르기\n관심 없음\n영상, 제작자 또는 태그 선택"</string>
@@ -521,8 +510,6 @@
     <string name="ui_1af9d7d5c7ad" formatted="false">"이전 즐겨찾기를 별도로 새로 만든 기본 공개 보관함으로 가져옵니다. 기존 공식 분류와 로컬 기록은 유지하며 처리되거나 제거된 영상은 다시 추가하지 않습니다."</string>
     <string name="ui_e2cd81196af2" formatted="false">"소개, 댓글, 탄막에 사용할 번역 서비스를 선택하세요. Google은 키 없이 사용할 수 있습니다. 다른 서비스는 본인의 키를 사용합니다."</string>
     <string name="ui_1dfb60eeab60" formatted="false">"기존 항목은 유지하고 새 항목을 기기에 병합합니다. 내 보관함에서 동기화 재시도로 이전 즐겨찾기를 공식 사이트에 추가하세요. 신뢰하는 백업만 가져오세요."</string>
-    <string name="ui_da9ad30867ef" formatted="false">"비밀번호는 로그인 요청에만 사용하며 토큰은 Android 암호화 저장소에 보관합니다. 가입을 누르면 공식 가입 페이지가 열립니다."</string>
-    <string name="ui_6685ee9a5e62" formatted="false">"버튼과 정보 영역을 제외한 빈 화면만 길게 누르세요\n탭: 일시 정지 / 컨트롤 · 두 번 탭: 좋아요\n댓글 0.5초 길게 누르기: 탄막 보내기"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4 (H.264 / AAC), 최소 20초. 일반 300 MiB, Premium 600 MiB 제한. 최종 기준은 공식 검증에 따릅니다."</string>
     <string name="ui_0b26dcb23527" formatted="false">"최신, 트렌딩, 인기에서 본 영상을 제외합니다. 모두 시청한 페이지는 자동으로 건너뜁니다."</string>
     <string name="ui_cef9b544ea3f" formatted="false">"이전 작품은 1년 이상 된 좋아요가 많은 영상입니다. 그룹마다 무작위로 배치하여 최근 영상과 이전 우수 작품의 균형을 맞춥니다."</string>

@@ -1,5 +1,7 @@
 package com.ling.iwaraflow
 
+import androidx.core.graphics.createBitmap
+import androidx.core.graphics.withTranslation
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Canvas
@@ -27,7 +29,7 @@ internal object AuthorShareCard {
         .replace(Regex("[\\t \\u00A0]+"), " ").replace(Regex("\\n{3,}"), "\n\n").trim()
 
     fun render(author: IwaraAuthor, avatar: Bitmap?): Bitmap {
-        val image = Bitmap.createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
+        val image = createBitmap(WIDTH, HEIGHT, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(image)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         canvas.drawColor(Color.WHITE)
@@ -64,7 +66,7 @@ internal object AuthorShareCard {
             val layout = StaticLayout.Builder.obtain(value, 0, value.length, textPaint, width)
                 .setAlignment(Layout.Alignment.ALIGN_NORMAL).setIncludePad(false).setMaxLines(lines)
                 .setEllipsize(TextUtils.TruncateAt.END).setLineSpacing(7f, 1f).build()
-            canvas.save(); canvas.translate(x, y); layout.draw(canvas); canvas.restore()
+            canvas.withTranslation(x, y) { layout.draw(this) }
         }
         val name = plainText(author.name).ifBlank { author.username }.take(200)
         text(name, 224f, 74f, 876, 48f, 0xFF17324A.toInt(), 1, true)

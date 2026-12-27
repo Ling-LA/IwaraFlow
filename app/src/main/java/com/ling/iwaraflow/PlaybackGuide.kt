@@ -1,5 +1,7 @@
 package com.ling.iwaraflow
 
+import androidx.core.graphics.withSave
+import androidx.core.content.edit
 import android.app.Activity
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
@@ -27,7 +29,7 @@ object PlaybackGuide {
         val prefs = activity.getSharedPreferences(AppPrefs.FILE, 0)
         if (prefs.getBoolean(key(horizontal), false)) { onDismiss(); return }
         if (activity.isFinishing || activity.isDestroyed) return
-        prefs.edit().putBoolean(key(horizontal), true).apply()
+        prefs.edit { putBoolean(key(horizontal), true) }
         show(activity, horizontal, onDismiss)
     }
     fun dismiss(activity: Activity) { sessions[activity]?.finish(false) }
@@ -55,7 +57,12 @@ object PlaybackGuide {
             // players must also stay paused until the guide and temporary surface are restored.
             host?.playbackGuideAdapter?.setGuideVisible(true)
             restoreSurface = host?.preparePlaybackGuide()
-            view = GuideView(activity, horizontal, { setMode(it) }) { finish(true) }.apply { tag = TAG }
+            view = GuideView(activity).apply {
+                tag = TAG
+                onSwitch = ::setMode
+                onClose = { finish(true) }
+                onMore = { ActivityGuide.show(activity) }
+            }
             root.addView(view, ViewGroup.LayoutParams(-1, -1))
             (activity as? androidx.activity.ComponentActivity)?.onBackPressedDispatcher?.addCallback(back)
             setMode(horizontal)
@@ -85,27 +92,30 @@ object PlaybackGuide {
         }
     }
 
-    internal class GuideView(private val activity: Activity, private var horizontal: Boolean,
-        switchOrientation: (Boolean) -> Unit, close: () -> Unit) : FrameLayout(activity) {
+    internal class GuideView(context: android.content.Context) : FrameLayout(context) {
+        var onSwitch: (Boolean) -> Unit = {}
+        var onClose: () -> Unit = {}
+        var onMore: (() -> androidx.appcompat.app.AlertDialog)? = null
+        private var horizontal = false
         private val density = resources.displayMetrics.density
         private fun dp(value: Int) = (value*density).toInt()
         private val pen = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = 0xCCFFFFFF.toInt(); strokeWidth = 2*density; style = Paint.Style.STROKE
             pathEffect = DashPathEffect(floatArrayOf(8*density, 7*density), 0f)
         }
-        private val heading = TextView(activity).apply {
+        private val heading = TextView(context).apply {
             text = UiText.text(R.string.ui_9cedb7fa2768, "播放操作引导"); textSize = 20f; setTextColor(-1); typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
         }
-        private val zones = List(3) { TextView(activity).apply {
+        private val zones = List(3) { TextView(context).apply {
             textSize = 15f; setTextColor(-1); gravity = Gravity.CENTER; setLineSpacing(5*density, 1f)
             setPadding(dp(10), dp(4), dp(10), dp(4)); typeface = Typeface.DEFAULT_BOLD
             importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
         } }
-        private val footer = LinearLayout(activity).apply {
+        private val footer = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER
             setPadding(dp(8), dp(8), dp(8), dp(8)); setBackgroundColor(0xF2182532.toInt())
         }
-        private val controlCaption = TextView(activity).apply {
+        private val controlCaption = TextView(context).apply {
             text = UiText.text(R.string.ui_30eb650b6338, "按钮区\n独立操作"); textSize = 11f; setTextColor(0xFFBDCCD7.toInt()); gravity = Gravity.CENTER
         }
         private data class Chrome(val surface: RectF?, val navigation: RectF?, val actions: RectF?, val info: RectF?, val controls: List<RectF>, val normal: Boolean)
@@ -139,7 +149,7 @@ object PlaybackGuide {
             super.onDetachedFromWindow()
         }
         private fun readChrome(): Chrome {
-            val decor = activity.window.decorView
+            val decor = rootView
             decor.getLocationOnScreen(origin)
             fun bounds(view: View?): RectF? {
                 if (view == null || !view.isShown || view.width <= 0 || view.height <= 0) return null
@@ -162,36 +172,36 @@ object PlaybackGuide {
             return Chrome(bounds(item), nav, bounds(item?.findViewById(R.id.actionPanel)), bounds(item?.findViewById(R.id.infoPanel)),
                 controls, item?.getTag(R.id.chrome_mode) != PauseSeekBar.MODE_FULLSCREEN)
         }
-        private val switch = TextView(activity).apply { textSize = 12f; setTextColor(-1); gravity = Gravity.CENTER; minHeight = dp(40) }
+        private val switch = TextView(context).apply { textSize = 12f; setTextColor(-1); gravity = Gravity.CENTER; minHeight = dp(40) }
         private var details: android.app.Dialog? = null
         init {
             setWillNotDraw(false); setBackgroundColor(0xD0182532.toInt()); isClickable = true; isFocusable = true
             addView(heading); zones.forEach { addView(it) }; addView(controlCaption)
-            footer.addView(TextView(activity).apply {
+            footer.addView(TextView(context).apply {
                 text = UiText.text(R.string.ui_47e2f98f89b4, "← 左滑快退     右滑快进 →"); textSize = 14f; setTextColor(-1)
                 typeface = Typeface.DEFAULT_BOLD; gravity = Gravity.CENTER
                 setPadding(0, 0, 0, dp(4))
             })
-            footer.addView(TextView(activity).apply {
-                text = ActivityGuide.tapHint(activity)
+            footer.addView(TextView(context).apply {
+                text = ActivityGuide.tapHint(context)
                 textSize = 11f; setTextColor(-1); gravity = Gravity.CENTER
             })
-            val actions = LinearLayout(activity).apply { gravity = Gravity.CENTER }
+            val actions = LinearLayout(context).apply { gravity = Gravity.CENTER }
             actions.addView(switch, LinearLayout.LayoutParams(0, dp(48), 1.25f))
-            actions.addView(TextView(activity).apply {
-                text = activity.getString(R.string.guide_more)
+            actions.addView(TextView(context).apply {
+                text = context.getString(R.string.guide_more)
                 textSize = 13f; setTextColor(0xFFA6DEFF.toInt()); gravity = Gravity.CENTER
                 setOnClickListener {
-                    if (details?.isShowing != true) details = ActivityGuide.show(activity)
+                    if (details?.isShowing != true) details = onMore?.invoke()
                 }
             }, LinearLayout.LayoutParams(0, dp(48), 1f))
-            actions.addView(TextView(activity).apply {
+            actions.addView(TextView(context).apply {
                 text = UiText.text(R.string.ui_de32e20193ad, "知道了"); contentDescription = UiText.text(R.string.ui_bbfb08ea1c53, "关闭操作引导"); textSize = 15f; setTextColor(0xFF17324A.toInt()); gravity = Gravity.CENTER
                 background = GradientDrawable().apply { setColor(-1); cornerRadius = 24*density }
-                setOnClickListener { close() }
+                setOnClickListener { onClose() }
             }, LinearLayout.LayoutParams(0, dp(44), .9f))
             footer.addView(actions); addView(footer)
-            switch.setOnClickListener { switchOrientation(!horizontal) }
+            switch.setOnClickListener { onSwitch(!horizontal) }
             updateLabels()
         }
         private fun updateLabels() {
@@ -261,14 +271,14 @@ object PlaybackGuide {
             if (horizontal) {
                 for (i in 1..2) canvas.drawLine(width*i/3f, (headingTop+dp(54)).toFloat(), width*i/3f, (footerTop-dp(8)).toFloat(), pen)
             } else if (!portraitArea.isEmpty) {
-                val save = canvas.save()
-                chrome.controls.forEach { canvas.clipOutRect(it) }
-                canvas.drawRoundRect(portraitArea, dp(12).toFloat(), dp(12).toFloat(), pen)
-                for (i in 1..2) {
-                    val y = portraitSurface.top + portraitSurface.height()*i/3f
-                    if (y > portraitArea.top && y < portraitArea.bottom) canvas.drawLine(portraitArea.left, y, portraitArea.right, y, pen)
+                canvas.withSave {
+                    chrome.controls.forEach { canvas.clipOutRect(it) }
+                    canvas.drawRoundRect(portraitArea, dp(12).toFloat(), dp(12).toFloat(), pen)
+                    for (i in 1..2) {
+                        val y = portraitSurface.top + portraitSurface.height()*i/3f
+                        if (y > portraitArea.top && y < portraitArea.bottom) canvas.drawLine(portraitArea.left, y, portraitArea.right, y, pen)
+                    }
                 }
-                canvas.restoreToCount(save)
             }
         }
     }

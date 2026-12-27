@@ -3,8 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="#000000">
+    android:layout_height="match_parent">
 
     <androidx.media3.ui.PlayerView
         android:id="@+id/playerView"
@@ -250,12 +249,12 @@
             android:src="@drawable/ic_star_rounded_outline" />
 
         <!-- 官方评论：打开底部半屏面板，视频缩到面板上方接着播。 -->
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/comments"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:drawableTop="@drawable/ic_comment"
+            app:drawableTopCompat="@drawable/ic_comment"
             android:drawablePadding="3dp"
             android:gravity="center"
             android:includeFontPadding="false"
@@ -277,12 +276,12 @@
             android:textSize="11sp"
             android:textStyle="bold" />
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/download"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:drawableTop="@drawable/ic_download"
+            app:drawableTopCompat="@drawable/ic_download"
             android:drawablePadding="3dp"
             android:gravity="center"
             android:includeFontPadding="false"
@@ -291,12 +290,12 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/fullscreen"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:drawableTop="@drawable/ic_fullscreen"
+            app:drawableTopCompat="@drawable/ic_fullscreen"
             android:drawablePadding="3dp"
             android:gravity="center"
             android:includeFontPadding="false"
@@ -305,12 +304,12 @@
             android:textSize="12sp"
             android:textStyle="bold" />
 
-        <TextView
+        <androidx.appcompat.widget.AppCompatTextView
             android:id="@+id/share"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
-            android:drawableTop="@drawable/ic_share"
+            app:drawableTopCompat="@drawable/ic_share"
             android:drawablePadding="3dp"
             android:gravity="center"
             android:includeFontPadding="false"

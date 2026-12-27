@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Activity
 import android.app.Dialog
 import android.content.ClipData
@@ -9,7 +10,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.graphics.drawable.Drawable
 import android.view.Gravity
 import android.view.View
@@ -88,7 +88,7 @@ object SharePanel {
         dialog.setContentView(R.layout.view_share_panel)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
             setGravity(Gravity.BOTTOM)
             setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT)
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)

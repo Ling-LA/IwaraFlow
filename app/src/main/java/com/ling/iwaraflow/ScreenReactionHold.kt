@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.graphics.withScale
 import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.Paint
@@ -22,11 +23,10 @@ internal class ScreenReactionHold(private val view: View, complete: () -> Unit) 
         override fun draw(canvas: Canvas) {
             if (finishing) {
                 val scale = 1f + .16f * kotlin.math.sin(progress * Math.PI).toFloat()
-                canvas.save()
-                canvas.scale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY())
-                icon?.alpha = (255 * (1f - progress)).toInt()
-                icon?.draw(canvas)
-                canvas.restore()
+                canvas.withScale(scale, scale, bounds.exactCenterX(), bounds.exactCenterY()) {
+                    icon?.alpha = (255 * (1f - progress)).toInt()
+                    icon?.draw(this)
+                }
                 return
             }
             val inset = 4 * density

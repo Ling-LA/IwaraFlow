@@ -14,7 +14,7 @@ class HistoryListAdapter(context: Context, items: List<VideoItem>) :
         val view = convertView ?: LayoutInflater.from(context).inflate(R.layout.item_history, parent, false)
         val item = getItem(position) ?: return view
         view.findViewById<TextView>(R.id.historyTitle).text = item.title
-        view.findViewById<TextView>(R.id.historyMeta).text = "@${item.author}"
+        view.findViewById<TextView>(R.id.historyMeta).text = UiText.handle(item.author)
         view.findViewById<TextView>(R.id.historyTags).text = item.tags.take(5).joinToString("  ") { "#$it" }
         return view
     }

@@ -9,11 +9,13 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.TransferListener
 import androidx.media3.datasource.cache.CacheDataSource
 import org.junit.Assert.*
+import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
+import org.robolectric.shadows.ShadowStatFs
 import java.util.concurrent.Future
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
@@ -22,6 +24,29 @@ import java.util.concurrent.atomic.AtomicInteger
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = Application::class)
 class MediaPreloadCacheTest {
+    // Robolectric reports zero available blocks for unregistered volumes.
+    private fun setAvailableBlocks(blocks: Int) {
+        ShadowStatFs.registerStats(RuntimeEnvironment.getApplication().cacheDir, 1_048_576, 524_288, blocks)
+    }
+
+    @Before fun provideWritableCacheVolume() = setAvailableBlocks(262_144)
+
+    @Test fun onlySpaceAvailableToTheAppCanFundPreloadsAndNewSamplesSeeRecovery() {
+        val cache = MediaPreloadCache(RuntimeEnvironment.getApplication())
+        try {
+            val state = (field(cache, "pending").get(cache) as Future<*>).get(5, TimeUnit.SECONDS)!!
+            val space = field(state, "space").get(state) as MediaPreloadCache.SpaceGuard
+            val reserve = (MediaPreloadCache.MIN_FREE_BYTES / 4096L).toInt()
+            setAvailableBlocks(reserve)
+            assertFalse(space.canWrite())
+            setAvailableBlocks(reserve + 1)
+            org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(1))
+            assertTrue(space.canWrite())
+            setAvailableBlocks(reserve)
+            assertFalse(space.canWrite(4096L))
+        } finally { cache.close() }
+    }
+
     private fun field(target: Any, name: String) = target.javaClass.getDeclaredField(name).apply { isAccessible = true }
     private fun waitFor(done: () -> Boolean) {
         val until = System.nanoTime() + TimeUnit.SECONDS.toNanos(12)

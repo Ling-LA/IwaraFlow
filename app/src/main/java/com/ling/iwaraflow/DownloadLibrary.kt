@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.app.DownloadManager
 import android.content.Context
 import android.net.Uri
@@ -89,7 +90,7 @@ object DownloadLibrary {
                     )
                 }
             }
-            migration.edit().putBoolean("completed_v2", true).apply()
+            migration.edit { putBoolean("completed_v2", true) }
         }
     }
 

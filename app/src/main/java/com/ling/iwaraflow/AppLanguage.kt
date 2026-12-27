@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 import android.app.Application
 import android.content.res.Resources
@@ -30,7 +31,7 @@ object AppLanguage {
     fun select(code: String) {
         current = codes.firstOrNull { it == code || it.substringBefore('-') == code.substringBefore('-') } ?: "zh-CN"
         val context = app ?: return
-        context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).edit().putString(KEY, current).apply()
+        context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).edit { putString(KEY, current) }
         localized = context.createConfigurationContext(Configuration(context.resources.configuration).apply {
             setLocale(Locale.forLanguageTag(current))
         }).resources
@@ -46,6 +47,10 @@ object AppLanguage {
 
 /** All callers refer to a resource ID; the source fallback also supports pure JVM model tests. */
 object UiText {
+    /** Fixed Iwara handle and reaction notation, also used on frequently rebound cards. */
+    fun handle(name: String) = "@$name"
+    fun heart(liked: Boolean, count: String) = (if (liked) "♥ " else "♡ ") + count
+
     fun text(id: Int, source: String, vararg args: Any?): String {
         val template = AppLanguage.resources()?.getString(id) ?: source
         return if (args.isEmpty()) template else String.format(Locale.forLanguageTag(AppLanguage.current),

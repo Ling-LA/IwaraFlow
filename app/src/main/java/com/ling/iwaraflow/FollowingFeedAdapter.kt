@@ -122,7 +122,7 @@ internal class FollowingFeedAdapter(
                 gravity = Gravity.CENTER_VERTICAL
                 addView(heading, LinearLayout.LayoutParams(0, -2, 1f))
                 addView(label(14f, R.color.page_accent).apply {
-                    text = context.getString(R.string.ui_0adf394cadeb) + "  ›"
+                    text = context.getString(R.string.next_page, context.getString(R.string.ui_0adf394cadeb))
                     gravity = Gravity.CENTER
                     minHeight = dp(48)
                     setOnClickListener { onAll() }
@@ -172,7 +172,7 @@ internal class FollowingFeedAdapter(
             gravity = Gravity.CENTER
             compoundDrawablePadding = dp(6)
             setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
-            compoundDrawableTintList = textColors
+            androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(this, textColors)
             setPadding(dp(4), 0, dp(4), 0)
         }
 
@@ -233,12 +233,12 @@ internal class FollowingFeedAdapter(
             title.setOnClickListener { onVideo(item) }
             share.setOnClickListener { onShare(item) }
             comment.setOnClickListener { onComments(item) }
-            like.text = item.likes.toString()
+            like.text = context.getString(R.string.like_count, item.likes)
             like.contentDescription = context.getString(if (item.liked) R.string.ui_3ab399c75fa6 else R.string.ui_aced5d7f9fc9) + " " + item.likes
             like.setTextColor(if (item.liked) 0xFFE24C73.toInt() else context.getColor(R.color.page_secondary))
             like.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 if (item.liked) R.drawable.ic_heart_rounded else R.drawable.ic_heart_rounded_outline, 0, 0, 0)
-            like.compoundDrawableTintList = like.textColors
+            androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(like, like.textColors)
             like.setOnClickListener { onLike(item) }
         }
 

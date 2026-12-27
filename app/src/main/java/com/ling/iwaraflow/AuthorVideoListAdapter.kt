@@ -44,9 +44,9 @@ class AuthorVideoListAdapter(
         private val thumbnail = view.findViewById<ImageView>(R.id.videoThumbnail)
 
         fun bind(item: VideoItem) {
-            meta.text = UiText.text(R.string.ui_950155cb3e60, "%1\$s 播放  ·  %2\$s 赞\n上传于 ", formatCount(item.views), formatCount(item.likes)) +
-                if (item.createdAt > 0L) java.time.Instant.ofEpochMilli(item.createdAt)
-                    .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else UiText.text(R.string.ui_a3f1cde9f177, "未知日期")
+            val date = if (item.createdAt > 0L) java.time.Instant.ofEpochMilli(item.createdAt)
+                .atZone(java.time.ZoneId.systemDefault()).toLocalDate().toString() else UiText.text(R.string.ui_a3f1cde9f177, "未知日期")
+            meta.text = itemView.context.getString(R.string.work_metadata, formatCount(item.views), formatCount(item.likes), date)
             tags.text = item.tags.take(5).joinToString("  ") { "#$it" }
 
             icon.visibility = View.VISIBLE

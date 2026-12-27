@@ -11,13 +11,12 @@ import android.view.WindowManager
 import android.view.inputmethod.InputMethodManager
 import android.widget.*
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.widget.doAfterTextChanged
 
 /** Shopping is hosted by Iwara Shop. Only deliberate voucher redemption uses the app account. */
-class WuraActivity : AppCompatActivity() {
+class WuraActivity : AdaptiveActivity() {
     private lateinit var api: IwaraApi
     private lateinit var amount: TextView
     private lateinit var refresh: Button
@@ -37,8 +36,8 @@ class WuraActivity : AppCompatActivity() {
     private val sessionRevision = SecureSessionStore.accountRevision
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
-    override fun onCreate(state: Bundle?) {
-        super.onCreate(state)
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_wura)
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(android.R.id.content)) { view, insets ->
             val safe = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
@@ -54,6 +53,9 @@ class WuraActivity : AppCompatActivity() {
         notice = findViewById(R.id.walletNotice)
         recipient = findViewById(R.id.walletRecipient)
         code = findViewById(R.id.walletCode)
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.R) {
+            code.importantForContentCapture = View.IMPORTANT_FOR_CONTENT_CAPTURE_NO_EXCLUDE_DESCENDANTS
+        }
         redeem = findViewById(R.id.walletRedeem)
         result = findViewById(R.id.walletResult)
         shop = findViewById(R.id.walletShop)
@@ -63,10 +65,10 @@ class WuraActivity : AppCompatActivity() {
             if (!it.isNullOrEmpty()) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
             updateControls()
         }
-        returningFromShop = state?.getBoolean("shop") == true
-        selected = WuraPack.entries.firstOrNull { it.name == state?.getString("pack") } ?: WuraPack.SMALL
+        returningFromShop = savedInstanceState?.getBoolean("shop") == true
+        selected = WuraPack.entries.firstOrNull { it.name == savedInstanceState?.getString("pack") } ?: WuraPack.SMALL
         buildPacks()
-        if (state?.getBoolean("pending") == true) result.showText(getString(R.string.wallet_unknown))
+        if (savedInstanceState?.getBoolean("pending") == true) result.showText(getString(R.string.wallet_unknown))
         load()
     }
 

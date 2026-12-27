@@ -91,14 +91,14 @@ class PauseSeekBar @JvmOverloads constructor(
     /** 拖动时屏幕下方居中：当前位置 / 总时长。 */
     private fun showSeekPreview(position: Long, duration: Long) {
         val view = preview(cardRoot()) ?: return
-        view.text = "${formatTime(position)} / ${formatTime(duration)}"
+        view.text = PlaybackClock.preview(position, duration)
         if (view.visibility != View.VISIBLE) view.visibility = View.VISIBLE
     }
 
     /** 暂停时进度条右上方那一行：退出全屏 / 小窗 / 剩余时长。 */
     private fun placeTopRow(root: View, position: Long, duration: Long) {
         val row = topRow(root) ?: return
-        remaining(root)?.text = "-${formatTime((duration - position).coerceAtLeast(0L))}"
+        remaining(root)?.text = PlaybackClock.remaining(duration - position)
         root.findViewById<View>(R.id.pauseFullscreenExit)?.visibility =
             if (mode(root) == MODE_FULLSCREEN) View.VISIBLE else View.GONE
         root.findViewById<View>(R.id.pauseDownload)?.visibility =
@@ -189,14 +189,6 @@ class PauseSeekBar @JvmOverloads constructor(
         // Fullscreen comments and the like count belong to this same transport-control set.
         root.findViewById<View>(R.id.fullscreenSocial)?.visibility =
             if (mode(root) == MODE_FULLSCREEN) View.VISIBLE else View.GONE
-    }
-
-    private fun formatTime(ms: Long): String {
-        val totalSeconds = (ms.coerceAtLeast(0L) + 500L) / 1000L
-        val hours = totalSeconds / 3600
-        val minutes = (totalSeconds % 3600) / 60
-        val seconds = totalSeconds % 60
-        return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
     }
 
     /** 停在标签下面那一行；全屏时信息栏是收起的，就贴到屏幕底部。 */

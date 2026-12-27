@@ -1,8 +1,8 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.app.Activity
 import android.content.Intent
-import android.net.Uri
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
@@ -24,12 +24,12 @@ object AboutDialog {
         })
         fun link(label: String, url: String, description: String) {
             panel.addView(TextView(activity).apply {
-                text = "$label\n$url"; textSize = 14f
+                text = context.getString(R.string.two_lines, label, url); textSize = 14f
                 setPadding(0, (20*d).toInt(), 0, (12*d).toInt()); setTextColor(UiPalette.resolve(activity, 0xFF285C7B.toInt()))
                 paintFlags = paintFlags or android.graphics.Paint.UNDERLINE_TEXT_FLAG
                 contentDescription = description
                 setOnClickListener {
-                    runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addCategory(Intent.CATEGORY_BROWSABLE)) }
+                    runCatching { activity.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addCategory(Intent.CATEGORY_BROWSABLE)) }
                         .onFailure { Toast.makeText(activity, UiText.text(R.string.ui_3f7dff01b3a5, "没有可打开链接的应用"), Toast.LENGTH_SHORT).show() }
                 }
             })

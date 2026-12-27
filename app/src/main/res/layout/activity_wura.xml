@@ -61,7 +61,6 @@
                     android:hint="@string/wallet_code" android:inputType="textNoSuggestions|textVisiblePassword"
                     android:imeOptions="actionDone|flagNoPersonalizedLearning" android:singleLine="true"
                     android:importantForAutofill="noExcludeDescendants"
-                    android:importantForContentCapture="noExcludeDescendants"
                     android:paddingHorizontal="14dp" android:paddingVertical="10dp"
                     android:saveEnabled="false" android:textSize="15sp"
                     android:textColor="@color/page_text" android:textColorHint="@color/page_secondary" />

@@ -1,5 +1,7 @@
 package com.ling.iwaraflow
 
+import androidx.core.view.isVisible
+import androidx.core.net.toUri
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
@@ -19,8 +21,8 @@ class UploadActivity : AppCompatActivity() {
     private lateinit var titleInput: EditText
     private lateinit var bodyInput: EditText
     private lateinit var tagsInput: EditText
-    private lateinit var rating: Spinner
-    private lateinit var visibility: Spinner
+    private lateinit var rating: OptionField
+    private lateinit var visibility: OptionField
     private lateinit var rules: CheckBox
     private lateinit var fileLabel: TextView
     private lateinit var progress: ProgressBar
@@ -78,7 +80,7 @@ class UploadActivity : AppCompatActivity() {
         }
         rules = CheckBox(this).apply { text = UiText.text(R.string.ui_ce132c78a12b, "我已阅读并同意 Iwara 规则"); info.addView(this) }
         info.addView(page.action(UiText.text(R.string.ui_9d4f8f97aec6, "查看 Iwara 规则  ↗")) {
-            runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.iwara.tv/rules"))) }
+            runCatching { startActivity(Intent(Intent.ACTION_VIEW, "https://www.iwara.tv/rules".toUri())) }
         })
         progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply { max = 100; visibility = View.GONE }
         info.addView(progress, LinearLayout.LayoutParams(-1, page.dp(5)))
@@ -94,7 +96,7 @@ class UploadActivity : AppCompatActivity() {
         guidelines.addView(text(UiText.text(R.string.ui_f8c912c720ab, "参考码率（kb/s，30 fps / 60 fps）\n720p：4500 / 6300\n1080p：7500 / 10500\n1440p：11500 / 16100\n2160p：17000 / 23800")))
         fun officialLink(label: String, url: String) {
             guidelines.addView(page.action(label + "  ↗") {
-                runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+                runCatching { startActivity(Intent(Intent.ACTION_VIEW, url.toUri())) }
             })
         }
         officialLink(UiText.text(R.string.ui_44c0968da6d0, "创作者常见问题"), "https://www.iwara.tv/page/creator-faq")
@@ -114,12 +116,11 @@ class UploadActivity : AppCompatActivity() {
                     android.text.util.Linkify.addLinks(this, android.text.util.Linkify.WEB_URLS)
                     movementMethod = android.text.method.LinkMovementMethod.getInstance()
                 }
-                val heading = page.action(rule.title + if (index == 0) "  ▾" else "  ▸") {
-                    body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                }
+                fun headingText() = getString(if (body.isVisible) R.string.rule_expanded else R.string.rule_collapsed, rule.title)
+                val heading = page.action(headingText()) {}
                 heading.setOnClickListener {
-                    body.visibility = if (body.visibility == View.VISIBLE) View.GONE else View.VISIBLE
-                    (heading as TextView).text = rule.title + if (body.visibility == View.VISIBLE) "  ▾" else "  ▸"
+                    body.isVisible = !body.isVisible
+                    (heading as TextView).text = headingText()
                 }
                 ruleRows.addView(heading)
                 ruleRows.addView(body)
@@ -135,7 +136,7 @@ class UploadActivity : AppCompatActivity() {
         rating.setSelection(state?.getInt("rating") ?: if (model.draft?.rating == "ecchi") 1 else 0)
         visibility.setSelection(state?.getInt("visibility") ?: when { model.draft?.privateVideo == true -> 1; model.draft?.unlisted == true -> 2; else -> 0 })
         rules.isChecked = state?.getBoolean("rules") ?: model.draft?.rulesAgreement ?: false
-        if (model.uri == null) state?.getString("uri")?.let { selectFile(Uri.parse(it)) }
+        if (model.uri == null) state?.getString("uri")?.let { selectFile(it.toUri()) }
         if (state?.getBoolean("publishing") == true && !model.busy && model.state.value?.videoId == null) {
             model.publicationUncertain = true
             model.state.value = UploadUiState("error", UiText.text(R.string.ui_6e7bacbdeb92, "上次发布中断，请先查看我的作品确认投稿结果"), uncertain = true)
@@ -143,7 +144,8 @@ class UploadActivity : AppCompatActivity() {
         updateFileLabel()
         model.state.observe(this) { value ->
             if (value == null) return@observe
-            status.text = value.message + if (value.busy && value.phase != "publishing" && value.percent >= 0) " ${value.percent}%" else ""
+            status.text = if (value.busy && value.phase != "publishing" && value.percent >= 0)
+                getString(R.string.upload_progress, value.message, value.percent) else value.message
             progress.visibility = if (value.busy) View.VISIBLE else View.GONE
             progress.isIndeterminate = value.percent < 0
             progress.progress = value.percent.coerceAtLeast(0)
@@ -232,17 +234,17 @@ class UploadActivity : AppCompatActivity() {
     }
     override fun onPause() { saveDraft(); super.onPause() }
 
-    override fun onSaveInstanceState(out: Bundle) {
-        super.onSaveInstanceState(out)
-        out.putString("title", titleInput.text.toString()); out.putString("body", bodyInput.text.toString())
-        out.putString("tags", tagsInput.text.toString()); out.putString("uri", model.uri?.toString())
-        out.putInt("rating", rating.selectedItemPosition); out.putInt("visibility", visibility.selectedItemPosition)
-        out.putBoolean("rules", rules.isChecked)
-        out.putBoolean("publishing", model.state.value?.phase == "publishing" || model.publicationUncertain)
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putString("title", titleInput.text.toString()); outState.putString("body", bodyInput.text.toString())
+        outState.putString("tags", tagsInput.text.toString()); outState.putString("uri", model.uri?.toString())
+        outState.putInt("rating", rating.selectedItemPosition); outState.putInt("visibility", visibility.selectedItemPosition)
+        outState.putBoolean("rules", rules.isChecked)
+        outState.putBoolean("publishing", model.state.value?.phase == "publishing" || model.publicationUncertain)
     }
     companion object {
         const val UPLOAD_URL = "https://www.iwara.tv/create/video"
-        internal fun isOfficial(url: String?): Boolean = Uri.parse(url ?: "").let {
+        internal fun isOfficial(url: String?): Boolean = (url ?: "").toUri().let {
             it.scheme == "https" && (it.host == "iwara.tv" || it.host == "www.iwara.tv")
         }
     }

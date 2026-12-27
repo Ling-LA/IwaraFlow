@@ -212,19 +212,9 @@ class SettingsDialogController(
                 else -> UiText.text(R.string.ui_9254c604679a, "返回 JSON 里译文在哪个字段用点分路径写，数字是数组下标；留空会按常见字段名猜。")
             }
         }
-        trAiVendor.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                showTranslationFields(providerIds[providerSpinner.selectedItemPosition])
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-        }
-        showTranslationFields(translation.provider)
-        providerSpinner.onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
-            override fun onItemSelected(parent: android.widget.AdapterView<*>?, view: View?, position: Int, id: Long) {
-                showTranslationFields(providerIds[position])
-            }
-            override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}
-        }
+        trAiVendor.onSelectionChanged = { showTranslationFields(providerIds[providerSpinner.selectedItemPosition]) }
+        providerSpinner.onSelectionChanged = { showTranslationFields(providerIds[it]) }
+        showTranslationFields(providerIds[providerSpinner.selectedItemPosition])
 
         panel.addView(sectionTitle(UiText.text(R.string.ui_7a3284660f34, "操作帮助")))
         panel.addView(actionRow(UiText.text(R.string.ui_9d6fbd39a6c3, "操作引导"), UiText.text(R.string.ui_08fe9d546019, "查看横屏 / 竖屏的三段长按、三连、加速和播放手势。")) { PlaybackGuideNavigation.open(activity) })
@@ -258,7 +248,7 @@ class SettingsDialogController(
                 row.buttonTintList = android.content.res.ColorStateList(
                     arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
                     intArrayOf(activity.getColor(R.color.page_accent), activity.getColor(R.color.page_secondary)))
-            } else if (row is TextView && row.tag != "section_heading" && row !is EditText) {
+            } else if (row is TextView && row.tag != "section_heading" && row !is EditText && row !is OptionField) {
                 row.setTextColor(activity.getColor(R.color.page_secondary))
                 row.setLineSpacing(dp(2).toFloat(), 1f)
             }

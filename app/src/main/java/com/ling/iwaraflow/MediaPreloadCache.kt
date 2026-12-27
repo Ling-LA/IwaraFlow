@@ -343,8 +343,13 @@ class MediaPreloadCache(context: Context) {
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
             // The reserve refers to real free space, not space Android could reclaim by
             // deleting other caches. Probe from the downloader or playback loader only.
-            val directory = context.cacheDir
-            val space = SpaceGuard(android.os.SystemClock::elapsedRealtime) { directory.usableSpace }
+            val path = context.cacheDir.absolutePath
+            val volume by lazy(LazyThreadSafetyMode.NONE) { android.os.StatFs(path) }
+            val space = SpaceGuard(android.os.SystemClock::elapsedRealtime) {
+                // SpaceGuard serializes samples. Only count bytes writable without reclaiming other files.
+                volume.restat(path)
+                volume.availableBytes
+            }
             val readOnly = CacheDataSource.Factory()
                 .setCache(cache)
                 .setCacheKeyFactory { spec -> spec.key ?: MediaCacheIdentity.key(spec.uri.toString()) }

@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.view.isVisible
 import android.app.Activity
 import android.content.ContextWrapper
 import android.view.View
@@ -86,7 +87,7 @@ class CommentsPanel(
     private var infoLanguage = Translator.targetLanguage
     private var detailRequested = false
 
-    val isOpen: Boolean get() = root.visibility == View.VISIBLE
+    val isOpen: Boolean get() = root.isVisible
 
     init {
         list.layoutManager = LinearLayoutManager(root.context)
@@ -100,7 +101,7 @@ class CommentsPanel(
         })
         root.findViewById<View>(R.id.commentsClose).setOnClickListener { close() }
         root.findViewById<View>(R.id.commentsReplyCancel).setOnClickListener { cancelReply() }
-        val drag = DragToDismiss()
+        val drag = SheetDragToDismiss(root, ::close)
         root.findViewById<View>(R.id.panelHandle).setOnTouchListener(drag)
         root.findViewById<View>(R.id.panelHeader).setOnTouchListener(drag)
         tabInfo.setOnClickListener { selectTab(Tab.INFO) }
@@ -165,50 +166,6 @@ class CommentsPanel(
         onLayoutChanged(false, 0, 0)
     }
 
-    /**
-     * 按住把手往下拖：面板跟着手指走，松手时拖过面板高度的四分之一（或者甩得够快）
-     * 就收起，否则弹回去。往上拖不动。
-     */
-    private inner class DragToDismiss : View.OnTouchListener {
-        private var startY = 0f
-        private var startTime = 0L
-        private var dragging = false
-        private val slop = android.view.ViewConfiguration.get(root.context).scaledTouchSlop
-
-        override fun onTouch(v: View, event: android.view.MotionEvent): Boolean {
-            when (event.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> {
-                    startY = event.rawY
-                    startTime = event.eventTime
-                    dragging = false
-                    root.animate().cancel()
-                    return true
-                }
-                android.view.MotionEvent.ACTION_MOVE -> {
-                    val dy = event.rawY - startY
-                    if (!dragging && dy > slop) dragging = true
-                    if (dragging) root.translationY = dy.coerceAtLeast(0f)
-                    return true
-                }
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
-                    val dy = event.rawY - startY
-                    val elapsed = (event.eventTime - startTime).coerceAtLeast(1L)
-                    val fling = dy > slop * 2 && dy / elapsed > 1.2f   // 像素 / 毫秒
-                    val farEnough = dy > root.height * DISMISS_FRACTION
-                    if (event.actionMasked == android.view.MotionEvent.ACTION_UP && dragging && (farEnough || fling)) {
-                        root.animate().translationY(root.height.toFloat()).setDuration(160L)
-                            .withEndAction { close() }.start()
-                    } else {
-                        root.animate().translationY(0f).setDuration(160L).start()
-                    }
-                    dragging = false
-                    return true
-                }
-            }
-            return false
-        }
-    }
-
     /** 页面销毁时调，之后回来的请求全部作废。 */
     fun release() {
         generation++
@@ -257,13 +214,14 @@ class CommentsPanel(
     private fun renderInfo(item: VideoItem) {
         infoTitle.text = item.title
         val parts = ArrayList<String>()
-        parts += "@${item.author}"
+        parts += UiText.handle(item.author)
         if (item.createdAt > 0L) parts += SimpleDateFormat("yyyy-MM-dd", Locale.ROOT).format(Date(item.createdAt))
         if (item.views > 0) parts += UiText.text(R.string.ui_39257f493b73, "%1\$s 次播放", formatCount(item.views))
         if (item.likes > 0) parts += UiText.text(R.string.ui_4c8d5207c220, "%1\$s 赞", formatCount(item.likes))
         // 「为什么推荐给我」：这条是怎么被选出来的。推荐流之外（作者页、搜索页）没有理由，就不写。
         val reason = reasonFor?.invoke(item.id)?.takeIf { it.isNotBlank() }
-        infoMeta.text = parts.joinToString("  ·  ") + (reason?.let { UiText.text(R.string.ui_2e26a491185a, "\n推荐理由：%1\$s", it) }.orEmpty())
+        val metadata = parts.joinToString("  ·  ")
+        infoMeta.text = if (reason == null) metadata else infoMeta.context.getString(R.string.metadata_with_reason, metadata, reason)
         renderTags(item)
         renderDescription(item)
     }

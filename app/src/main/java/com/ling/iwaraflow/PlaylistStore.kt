@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import org.json.JSONArray
@@ -19,7 +20,7 @@ class PlaylistStore(context: Context) {
     fun lastSync(s: Snapshot = snapshot()) = prefs.getLong(key(s, "synced"), 0L)
     fun defaultId(s: Snapshot = snapshot()) = prefs.getString(key(s, "default"), "").orEmpty()
     fun setDefault(s: Snapshot, id: String) = synchronized(lock) {
-        if (current(s)) prefs.edit().putString(key(s, "default"), id).apply()
+        if (current(s)) prefs.edit { putString(key(s, "default"), id) }
     }
     fun memberships(id: String, s: Snapshot = snapshot()): Set<String> = prefs.getStringSet(key(s, "member:$id"), emptySet()).orEmpty().toSet()
     fun isFavorite(id: String) = snapshot().let { current(it) && memberships(id, it).isNotEmpty() }
@@ -28,7 +29,7 @@ class PlaylistStore(context: Context) {
     }
     fun checkedAt(id: String, s: Snapshot = snapshot()) = prefs.getLong(key(s, "checked:$id"), 0L)
     fun markMembershipsStale(s: Snapshot, videoId: String) = synchronized(lock) {
-        if (current(s)) prefs.edit().putLong(key(s, "checked:$videoId"), 0L).apply()
+        if (current(s)) prefs.edit { putLong(key(s, "checked:$videoId"), 0L) }
     }
 
     fun replaceFolders(s: Snapshot, rows: List<PlaylistFolder>): Boolean = synchronized(lock) {
@@ -36,36 +37,40 @@ class PlaylistStore(context: Context) {
         val previous = folders(s).associateBy { it.id }
         val existing = previous.keys
         val removed = existing - rows.map { it.id }.toSet()
-        val edit = prefs.edit().putString(key(s, "folders"), encodeFolders(rows)).putLong(key(s, "synced"), System.currentTimeMillis())
-        if (removed.isNotEmpty()) prefs.all.forEach { (name, value) ->
-            if (name.startsWith(key(s, "member:")) && value is Set<*>) edit.putStringSet(name, value.filterIsInstance<String>().toSet() - removed)
-            if (removed.any { name.startsWith(key(s, "page:$it:")) }) edit.remove(name)
-        }
-        if (defaultId(s) in removed) edit.remove(key(s, "default"))
-        rows.forEach { row ->
-            val old = previous[row.id] ?: return@forEach
-            if (old != row) prefs.all.forEach { (name, value) ->
-                if (name.startsWith(key(s, "page:${row.id}:")) && value is String) {
-                    if (old.count != row.count || old.thumbnail != row.thumbnail) edit.remove(name)
-                    else runCatching { JSONObject(value).put("folder", folderJson(row)).toString() }
-                        .onSuccess { edit.putString(name, it) }.onFailure { edit.remove(name) }
+        prefs.edit {
+            putString(key(s, "folders"), encodeFolders(rows)).putLong(key(s, "synced"), System.currentTimeMillis())
+            if (removed.isNotEmpty()) prefs.all.forEach { (name, value) ->
+                if (name.startsWith(key(s, "member:")) && value is Set<*>) putStringSet(name, value.filterIsInstance<String>().toSet() - removed)
+                if (removed.any { name.startsWith(key(s, "page:$it:")) }) remove(name)
+            }
+            if (defaultId(s) in removed) remove(key(s, "default"))
+            rows.forEach { row ->
+                val old = previous[row.id] ?: return@forEach
+                if (old != row) prefs.all.forEach { (name, value) ->
+                    if (name.startsWith(key(s, "page:${row.id}:")) && value is String) {
+                        if (old.count != row.count || old.thumbnail != row.thumbnail) remove(name)
+                        else runCatching { JSONObject(value).put("folder", folderJson(row)).toString() }
+                            .onSuccess { putString(name, it) }.onFailure { remove(name) }
+                    }
                 }
             }
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
         }
-        edit.putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
         true
     }
     fun putFolder(s: Snapshot, row: PlaylistFolder) = synchronized(lock) {
         if (!current(s)) return
         val all = folders(s).toMutableList(); val index = all.indexOfFirst { it.id == row.id }
         if (index >= 0) all[index] = row else all += row
-        prefs.edit().putString(key(s, "folders"), encodeFolders(all)).putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
+        prefs.edit { putString(key(s, "folders"), encodeFolders(all)).putLong("revision", prefs.getLong("revision", 0L) + 1) }
     }
     fun confirmMemberships(s: Snapshot, videoId: String, ids: Set<String>): Boolean = synchronized(lock) {
         if (!current(s)) return false
-        prefs.edit().putStringSet(key(s, "member:$videoId"), ids.toSet())
-            .putLong(key(s, "checked:$videoId"), System.currentTimeMillis())
-            .putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
+        prefs.edit {
+            putStringSet(key(s, "member:$videoId"), ids.toSet())
+            putLong(key(s, "checked:$videoId"), System.currentTimeMillis())
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
+        }
         true
     }
     fun confirmWrite(s: Snapshot, item: VideoItem, folder: PlaylistFolder, enabled: Boolean): Boolean = synchronized(lock) {
@@ -78,11 +83,13 @@ class PlaylistStore(context: Context) {
         val changed = row.copy(count = (row.count.coerceAtLeast(0) + delta).coerceAtLeast(0),
             thumbnail = if (!enabled) "" else if (row.thumbnail.isBlank()) item.thumbnailUrl else row.thumbnail)
         if (index >= 0) all[index] = changed else all += changed
-        val edit = prefs.edit().putString(key(s, "folders"), encodeFolders(all))
-            .putStringSet(key(s, "member:${item.id}"), ids).putLong(key(s, "checked:${item.id}"), System.currentTimeMillis())
-        // Any mutation invalidates folder pages; retaining them would reintroduce removed entries.
-        prefs.all.keys.filter { it.startsWith(key(s, "page:${folder.id}:")) }.forEach(edit::remove)
-        edit.putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
+        prefs.edit {
+            putString(key(s, "folders"), encodeFolders(all))
+                .putStringSet(key(s, "member:${item.id}"), ids).putLong(key(s, "checked:${item.id}"), System.currentTimeMillis())
+            // Any mutation invalidates folder pages; retaining them would reintroduce removed entries.
+            prefs.all.keys.filter { it.startsWith(key(s, "page:${folder.id}:")) }.forEach(this::remove)
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
+        }
         true
     }
     /** A multi-folder cancellation is not globally confirmed until memberships are read back.
@@ -94,9 +101,11 @@ class PlaylistStore(context: Context) {
         val row = if (index >= 0) all[index] else folder
         val changed = row.copy(count = (row.count - if (folder.id in memberships(videoId, s)) 1 else 0).coerceAtLeast(0), thumbnail = "")
         if (index >= 0) all[index] = changed else all += changed
-        val edit = prefs.edit().putString(key(s, "folders"), encodeFolders(all)).putLong(key(s, "checked:$videoId"), 0L)
-        prefs.all.keys.filter { it.startsWith(key(s, "page:${folder.id}:")) }.forEach(edit::remove)
-        edit.putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
+        prefs.edit {
+            putString(key(s, "folders"), encodeFolders(all)).putLong(key(s, "checked:$videoId"), 0L)
+            prefs.all.keys.filter { it.startsWith(key(s, "page:${folder.id}:")) }.forEach(this::remove)
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
+        }
         true
     }
 
@@ -104,26 +113,30 @@ class PlaylistStore(context: Context) {
     fun invalidateFolderContent(s: Snapshot, folderId: String, countDelta: Int = 0): Boolean = synchronized(lock) {
         if (!current(s)) return false
         val rows = folders(s).map { if (it.id == folderId) it.copy(count = (it.count + countDelta).coerceAtLeast(0), thumbnail = "") else it }
-        val edit = prefs.edit().putString(key(s, "folders"), encodeFolders(rows))
-        prefs.all.keys.filter { it.startsWith(key(s, "page:$folderId:")) }.forEach(edit::remove)
-        edit.putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
+        prefs.edit {
+            putString(key(s, "folders"), encodeFolders(rows))
+            prefs.all.keys.filter { it.startsWith(key(s, "page:$folderId:")) }.forEach(this::remove)
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
+        }
         true
     }
     fun cachePage(s: Snapshot, index: Int, page: PlaylistVideoPage) = synchronized(lock) {
         if (!current(s)) return
         val value = JSONObject().put("folder", folderJson(page.folder)).put("total", page.total).put("more", page.hasMore)
             .put("items", JSONArray(page.items.map(::videoJson)))
-        val edit = prefs.edit().putString(key(s, "page:${page.folder.id}:$index"), value.toString())
-        if (index == 0 && !page.hasMore) {
-            val currentIds = page.items.mapTo(HashSet()) { it.id }
-            prefs.all.forEach { (name, value) ->
-                if (name.startsWith(key(s, "member:")) && value is Set<*> && name.removePrefix(key(s, "member:")) !in currentIds)
-                    edit.putStringSet(name, value.filterIsInstance<String>().toSet() - page.folder.id)
+        prefs.edit {
+            putString(key(s, "page:${page.folder.id}:$index"), value.toString())
+            if (index == 0 && !page.hasMore) {
+                val currentIds = page.items.mapTo(HashSet()) { it.id }
+                prefs.all.forEach { (name, value) ->
+                    if (name.startsWith(key(s, "member:")) && value is Set<*> && name.removePrefix(key(s, "member:")) !in currentIds)
+                        putStringSet(name, value.filterIsInstance<String>().toSet() - page.folder.id)
+                }
+                prefs.all.keys.filter { it.startsWith(key(s, "page:${page.folder.id}:")) && it != key(s, "page:${page.folder.id}:0") }.forEach(this::remove)
             }
-            prefs.all.keys.filter { it.startsWith(key(s, "page:${page.folder.id}:")) && it != key(s, "page:${page.folder.id}:0") }.forEach(edit::remove)
+            page.items.forEach { putStringSet(key(s, "member:${it.id}"), memberships(it.id, s) + page.folder.id) }
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
         }
-        page.items.forEach { edit.putStringSet(key(s, "member:${it.id}"), memberships(it.id, s) + page.folder.id) }
-        edit.putLong("revision", prefs.getLong("revision", 0L) + 1).apply()
         putFolder(s, page.folder)
     }
     fun page(folder: String, index: Int, s: Snapshot = snapshot()): PlaylistVideoPage? = runCatching {
@@ -144,24 +157,26 @@ class PlaylistStore(context: Context) {
     fun migrationOwner() = prefs.getString("migration_owner", "").orEmpty()
     fun migrationTarget(s: Snapshot) = prefs.getString(key(s, "migration_target"), "").orEmpty()
     fun setMigrationTarget(s: Snapshot, id: String): Boolean = synchronized(lock) {
-        current(s) && prefs.edit().putString(key(s, "migration_target"), id).commit()
+        current(s) && prefs.commitChanges { putString(key(s, "migration_target"), id) }
     }
     fun claimMigration(s: Snapshot): Boolean = synchronized(lock) {
         if (!current(s)) return false
         val owner = migrationOwner()
-        owner == s.account || (owner.isBlank() && prefs.edit().putString("migration_owner", s.account).commit())
+        owner == s.account || (owner.isBlank() && prefs.commitChanges { putString("migration_owner", s.account) })
     }
     fun migrated(s: Snapshot, id: String) = prefs.getBoolean(key(s, "migrated:$id"), false)
     fun markMigrated(s: Snapshot, id: String): Boolean = synchronized(lock) {
-        current(s) && prefs.edit().putBoolean(key(s, "migrated:$id"), true).commit()
+        current(s) && prefs.commitChanges { putBoolean(key(s, "migrated:$id"), true) }
     }
     // v1 may have copied into an existing category. Preserve its journal; it is not proof
     // that an item was newly inserted, and must never authorize deletion from that folder.
     data class MigrationCreation(val title: String, val existingIds: Set<String>)
     fun dedicatedMigrationTarget(s: Snapshot) = prefs.getString(key(s, "migration_v2_target"), "").orEmpty()
     fun setDedicatedMigrationTarget(s: Snapshot, id: String): Boolean = synchronized(lock) {
-        current(s) && prefs.edit().putString(key(s, "migration_v2_target"), id)
-            .remove(key(s, "migration_v2_creation")).commit()
+        current(s) && prefs.commitChanges {
+            putString(key(s, "migration_v2_target"), id)
+            remove(key(s, "migration_v2_creation"))
+        }
     }
     fun migrationCreation(s: Snapshot): MigrationCreation? = runCatching {
         val raw = prefs.getString(key(s, "migration_v2_creation"), null) ?: return null
@@ -169,24 +184,29 @@ class PlaylistStore(context: Context) {
         MigrationCreation(value.getString("title"), (0 until ids.length()).mapTo(HashSet()) { ids.getString(it) })
     }.getOrNull()
     fun prepareMigrationCreation(s: Snapshot, title: String, existingIds: Set<String>): Boolean = synchronized(lock) {
-        current(s) && prefs.edit().putString(key(s, "migration_v2_creation"), JSONObject()
-            .put("title", title).put("existingIds", JSONArray(existingIds.toList())).toString()).commit()
+        current(s) && prefs.commitChanges {
+            val pending = JSONObject().put("title", title).put("existingIds", JSONArray(existingIds.toList()))
+            putString(key(s, "migration_v2_creation"), pending.toString())
+        }
     }
     fun clearMigrationCreation(s: Snapshot): Boolean = synchronized(lock) {
-        current(s) && prefs.edit().remove(key(s, "migration_v2_creation")).commit()
+        current(s) && prefs.commitChanges { remove(key(s, "migration_v2_creation")) }
     }
     fun dedicatedMigrationItem(s: Snapshot, id: String) = prefs.getString(key(s, "migration_v2_item:$id"), "").orEmpty()
     fun markDedicatedMigrationItem(s: Snapshot, id: String, outcome: String): Boolean = synchronized(lock) {
-        current(s) && prefs.edit().putString(key(s, "migration_v2_item:$id"), outcome).commit()
+        current(s) && prefs.commitChanges { putString(key(s, "migration_v2_item:$id"), outcome) }
     }
     fun migrationComplete(s: Snapshot = snapshot()) = prefs.getBoolean(key(s, "migration_v2_complete"), false)
     fun migrationStatus() = prefs.getString(key(snapshot(), "migration_status"), "").orEmpty()
     fun migrationRetryAt(s: Snapshot = snapshot()) = prefs.getLong(key(s, "migration_v2_retry"), 0L)
     fun migrationProgress(s: Snapshot, message: String, complete: Boolean = false, failed: Boolean = false): Unit = synchronized(lock) {
         if (!current(s)) return
-        prefs.edit().putString(key(s, "migration_status"), message).putBoolean(key(s, "migration_v2_complete"), complete)
-            .putLong(key(s, "migration_v2_retry"), if (failed) System.currentTimeMillis() + 60_000L else 0L)
-            .putLong("revision", prefs.getLong("revision", 0L) + 1).commit()
+        prefs.edit(commit = true) {
+            putString(key(s, "migration_status"), message)
+            putBoolean(key(s, "migration_v2_complete"), complete)
+            putLong(key(s, "migration_v2_retry"), if (failed) System.currentTimeMillis() + 60_000L else 0L)
+            putLong("revision", prefs.getLong("revision", 0L) + 1)
+        }
     }
     fun listen(changed: (String?) -> Unit): Closeable {
         val listener = SharedPreferences.OnSharedPreferenceChangeListener { _, name -> if (name == "revision") changed(null) }

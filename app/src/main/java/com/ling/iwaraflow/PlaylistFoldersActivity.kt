@@ -10,14 +10,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 import coil.load
 
 /** Official playlist folders; legacy local favorites migrate automatically and remain accessible. */
-class PlaylistFoldersActivity : AppCompatActivity() {
+class PlaylistFoldersActivity : AdaptiveActivity() {
     private lateinit var api: IwaraApi
     private lateinit var history: HistoryStore
     private lateinit var favorites: PlaylistFavorites

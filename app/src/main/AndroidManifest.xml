@@ -24,7 +24,6 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <application
         android:name=".IwaraFlowApplication"
-        android:localeConfig="@xml/locales_config"
         android:allowBackup="true"
         android:dataExtractionRules="@xml/data_extraction_rules"
         android:fullBackupContent="@xml/backup_rules"
@@ -47,39 +46,36 @@
 
         <activity
             android:name=".SavedVideosActivity"
-            android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="false" />
         <activity
             android:name=".FollowingActivity"
-            android:screenOrientation="portrait"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="false" />
         <activity
             android:name=".WuraActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="adjustResize"
-            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".RegisterActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:windowSoftInputMode="adjustResize"
-            android:screenOrientation="portrait"
             android:exported="false" />
         <activity
             android:name=".WebRegistrationActivity"
-            android:screenOrientation="portrait"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="false" />
         <activity
             android:name=".SearchActivity"
-            android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
             android:exported="false" />
         <activity
             android:name=".AuthorActivity"
-            android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
@@ -87,7 +83,6 @@
         <activity
             android:name=".MainActivityV3"
             android:theme="@style/Theme.IwaraFlow.Playback"
-            android:screenOrientation="portrait"
             android:supportsPictureInPicture="true"
             android:resizeableActivity="true"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
@@ -114,11 +109,13 @@
         </activity>
         <activity android:name=".UploadTasksActivity" android:exported="false" />
         <activity android:name=".DataManagementActivity" android:exported="false" />
-        <activity android:name=".SettingsActivity" android:screenOrientation="portrait"
+        <activity android:name=".SettingsActivity"
             android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation" android:exported="false" />
         <activity android:name=".InterestActivity" android:exported="false" />
         <activity android:name=".MyActivity" android:exported="false" />
-        <activity android:name=".PlaylistFoldersActivity" android:screenOrientation="portrait" android:exported="false" />
+        <activity android:name=".PlaylistFoldersActivity"
+            android:configChanges="screenSize|smallestScreenSize|screenLayout|orientation"
+            android:exported="false" />
         <activity android:name=".UploadActivity" android:exported="false" />
         <service android:name=".UploadService" android:exported="false" android:foregroundServiceType="dataSync" />
         <service android:name=".FloatingVideoService" android:exported="false" android:foregroundServiceType="mediaPlayback" />

@@ -56,7 +56,6 @@
     <string name="ui_de32e20193ad" formatted="false">"わかりました"</string>
     <string name="ui_a48323d55d7a" formatted="false">"動画名"</string>
     <string name="ui_68b61ae1eb6a" formatted="false">"+ フォロー"</string>
-    <string name="ui_218ad937f0e8" formatted="false">"‹ 一覧"</string>
     <string name="ui_29ebafb31c58" formatted="false">"‹ 戻る"</string>
     <string name="ui_67ffd99b0412" formatted="false">"アップロードタスク"</string>
     <string name="ui_0b58562cdfb7" formatted="false">"動画をアップロード"</string>
@@ -92,10 +91,8 @@
     <string name="ui_c7a4163933cf" formatted="false">"古い順"</string>
     <string name="ui_c96ed7ec0b0b" formatted="false">"投稿者不明"</string>
     <string name="ui_a3f1cde9f177" formatted="false">"日付不明"</string>
-    <string name="ui_57e88a43ef2b" formatted="false">"ローカルファイル"</string>
     <string name="ui_7f68ebad19ba" formatted="false">"更新を確認"</string>
     <string name="ui_648de25583ea" formatted="false">"視聴履歴"</string>
-    <string name="ui_647fef831b82" formatted="false">"画質\n"</string>
     <string name="ui_c081e766e32a" formatted="false">"このページに留まる"</string>
     <string name="ui_3f06ed8f8c38" formatted="false">"ログイン中…"</string>
     <string name="ui_12487befb4ba" formatted="false">"今すぐ更新"</string>
@@ -110,7 +107,6 @@
     <string name="ui_42e7aafd24d1" formatted="false">"ページメニュー"</string>
     <string name="ui_ececd4de66e3" formatted="false">"昇順 ↑"</string>
     <string name="ui_710895850bb2" formatted="false">"＋ 新規"</string>
-    <string name="ui_df88a551d6ef" formatted="false">"アプリ内"</string>
     <string name="ui_aea2b74c74bb" formatted="false">"\nリンク："</string>
     <string name="ui_a3c7f74cf331" formatted="false">"✓ フォロー中"</string>
     <string name="ui_f9af167c9a97" formatted="false">"プロキシなし"</string>
@@ -145,7 +141,6 @@
     <string name="ui_63cbe931a70e" formatted="false">"アップロード中"</string>
     <string name="ui_57942c0b33f8" formatted="false">"タグを非表示 #"</string>
     <string name="ui_ef3685448f7d" formatted="false">"投稿者を非表示 @"</string>
-    <string name="ui_ce1c1bccdb0f" formatted="false">"友達のみ視聴可能"</string>
     <string name="ui_81c13adcedb3" formatted="false">"フォロー操作に失敗しました"</string>
     <string name="ui_bbfb08ea1c53" formatted="false">"ガイドを閉じる"</string>
     <string name="ui_5192a0b97944" formatted="false">"投稿者のプロフィールを共有"</string>
@@ -166,7 +161,6 @@
     <string name="ui_8fc9e82f204e" formatted="false">"投稿者のプロフィールを見る"</string>
     <string name="ui_b2ae77a39cf5" formatted="false">"横画面の操作を見る"</string>
     <string name="ui_db515e500dff" formatted="false">"縦画面の操作を見る"</string>
-    <string name="ui_e7baadf0d17d" formatted="false">"視聴権限がありません"</string>
     <string name="ui_4e4e6dfdeeae" formatted="false">"視聴履歴を消去"</string>
     <string name="ui_553c9535d247" formatted="false">"いいねの同期に失敗しました"</string>
     <string name="ui_61d8c577a53a" formatted="false">"ブラウザで開く"</string>
@@ -195,7 +189,6 @@
     <string name="ui_e8412d85bb3e" formatted="false">"ピクチャーインピクチャーの起動に失敗しました"</string>
     <string name="ui_0e1922d93995" formatted="false">"画質\n%1$s"</string>
     <string name="ui_5a0deb23adec" formatted="false">"学習した興味をリセットしました"</string>
-    <string name="ui_069595f2690c" formatted="false">"動画を処理中です"</string>
     <string name="ui_cea38c59a2c2" formatted="false">"コメント %1$s"</string>
     <string name="ui_5ef923104036" formatted="false">"投稿者の情報はありません"</string>
     <string name="ui_3503f69d93f0" formatted="false">"このユーザーには作品がありません"</string>
@@ -231,7 +224,6 @@
     <string name="ui_535b7b5781f3" formatted="false">"未投稿を確認して再試行"</string>
     <string name="ui_8ffd1cf3935f" formatted="false">"動画キャッシュの上限"</string>
     <string name="ui_6e457c5f7922" formatted="false">"メールアドレスとパスワードを入力してください"</string>
-    <string name="ui_cfe98ea9b83e" formatted="false">"動画カード一覧に戻る"</string>
     <string name="ui_655e10b86d49" formatted="false">"ダウンロードした動画はありません"</string>
     <string name="ui_87435e888146" formatted="false">"学習した興味をリセット"</string>
     <string name="ui_f8c598f6c605" formatted="false">" · スクロールしてさらに読み込む"</string>
@@ -260,7 +252,6 @@
     <string name="ui_b95205038b3d" formatted="false">"画面をタップして一時停止"</string>
     <string name="ui_7d6ac6b0ff17" formatted="false">"投稿結果を確認してから再試行"</string>
     <string name="ui_09f360f3582a" formatted="false">"フォロワー %1$s 人"</string>
-    <string name="ui_a3f914cfb631" formatted="false">"動画が削除されたか存在しません"</string>
     <string name="ui_f0a92bef5aaf" formatted="false">"レンダリングと圧縮ガイド"</string>
     <string name="ui_65930809a367" formatted="false">"この動画の投稿者情報がありません"</string>
     <string name="ui_db092fa9115c" formatted="false">"読み込み失敗。タップして再試行"</string>
@@ -296,7 +287,6 @@
     <string name="ui_596d2e9a3477" formatted="false">"‹ 投稿者の作品"</string>
     <string name="ui_70d50e02d541" formatted="false">"‹ 検索結果"</string>
     <string name="ui_4ac755a6c355" formatted="false">"‹ 一覧に戻る"</string>
-    <string name="ui_2e26a491185a" formatted="false">"\nおすすめの理由：%1$s"</string>
     <string name="ui_91f27b70ed44" formatted="false">"  ·  検索中…"</string>
     <string name="ui_df49756dd8f5" formatted="false">" · このページ %1$s 件"</string>
     <string name="ui_95229c92b00d" formatted="false">" · 追加読み込み中…"</string>
@@ -461,7 +451,6 @@
     <string name="ui_28aac9504243" formatted="false">"IwaraFlow の GitHub を開く"</string>
     <string name="ui_7bcc1d54db5a" formatted="false">"有効な Iwara 動画またはプロフィールのリンクを入力してください"</string>
     <string name="ui_55956f8dbeb7" formatted="false">"  ·  %1$s 回再生  ·  %2$s いいね"</string>
-    <string name="ui_950155cb3e60" formatted="false">"%1$s 回再生  ·  %2$s いいね\n投稿日 "</string>
     <string name="ui_ee32a5d9d91a" formatted="false">"≫\n%1$sを長押し\n2 倍速\n離すと元の速度に戻る"</string>
     <string name="ui_57cedd176893" formatted="false">"≫\n下部の空白部分を長押し\n2 倍速 · 離すと戻る"</string>
     <string name="ui_cf8e3f5a662f" formatted="false">"⊘\n%1$sを長押し\n興味なし\n動画・投稿者・タグを選択"</string>
@@ -521,8 +510,6 @@
     <string name="ui_1af9d7d5c7ad" formatted="false">"旧お気に入りを新しい既定の公開コレクションにインポートします。既存の公式分類とローカル記録は保持し、処理済み・削除済み動画は再追加しません。"</string>
     <string name="ui_e2cd81196af2" formatted="false">"概要、コメント、弾幕の翻訳サービスを選択します。Google はキー不要です。他のサービスには自分のキーを設定してください。"</string>
     <string name="ui_1dfb60eeab60" formatted="false">"既存項目を保持し、新規項目を端末に統合します。マイコレクションの「同期を再試行」で旧お気に入りを公式サイトへ追加できます。信頼できるバックアップのみ使用してください。"</string>
-    <string name="ui_da9ad30867ef" formatted="false">"パスワードはログインにのみ使用し、トークンは Android の暗号化ストレージに保存します。「登録」で公式登録ページを開きます。"</string>
-    <string name="ui_6685ee9a5e62" formatted="false">"ボタン・情報欄以外の空白部分を長押し\nタップ：一時停止 / 操作表示 · ダブルタップ：いいね\nコメントを 0.5 秒長押しで弾幕送信"</string>
     <string name="ui_89d2256d36cc" formatted="false">"MP4（H.264 / AAC）、20 秒以上。通常 300 MiB、Premium 600 MiB まで。最終的には公式の検証に従います。"</string>
     <string name="ui_0b26dcb23527" formatted="false">"最新・トレンド・人気で視聴済みの動画を除外し、全件視聴済みのページは自動でスキップします。"</string>
     <string name="ui_cef9b544ea3f" formatted="false">"過去の作品は公開から 1 年以上経った高評価動画です。各グループ内にランダムに挿入し、新旧の良作をバランスよく表示します。"</string>

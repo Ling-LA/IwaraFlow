@@ -1,24 +1,23 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.app.Activity
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
 import android.widget.Toast
-import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.OnBackPressedCallback
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 
-class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
+class AuthorActivity : AdaptiveActivity(), PlaybackGuideHost {
     override val playbackGuideAdapter: VideoAdapter get() = feedAdapter
     override fun setPlaybackGuideFullscreen(enabled: Boolean) = setFullscreen(enabled)
 
@@ -203,7 +202,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                     author = loaded
                     donation.bind(loaded)
                     nameView.text = loaded.name
-                    usernameView.text = "@${loaded.username}"
+                    usernameView.text = UiText.handle(loaded.username)
                     descriptionView.text = loaded.description
                     descriptionView.visibility = if (loaded.description.isBlank()) View.GONE else View.VISIBLE
                     AvatarImages.bind(findViewById(R.id.authorAvatar), loaded.avatarUrl)
@@ -528,7 +527,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun startDownload(item: VideoItem, source: VideoSource) {
         try {
             val fileName = item.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80) + "_${source.name}.mp4"
-            val request = DownloadManager.Request(Uri.parse(source.url))
+            val request = DownloadManager.Request(source.url.toUri())
                 .setTitle(item.title).setMimeType("video/mp4")
                 .addRequestHeader("Referer", "https://www.iwara.tv/")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

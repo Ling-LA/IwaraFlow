@@ -15,7 +15,10 @@ class UploadTasksActivity : AppCompatActivity() {
         val current = page.card(); panel.addView(current)
         current.addView(page.text(UiText.text(R.string.ui_75db758deaee, "当前任务"), 18f))
         val status = page.text(""); current.addView(status)
-        task.state.observe(this) { status.text = task.filename.ifBlank { UiText.text(R.string.ui_b9c49e7503de, "尚未选择视频") } + "\n" + it.message }
+        task.state.observe(this) {
+            val name = task.filename.ifBlank { UiText.text(R.string.ui_b9c49e7503de, "尚未选择视频") }
+            status.text = getString(R.string.two_lines, name, it.message)
+        }
         current.addView(page.action(UiText.text(R.string.ui_6fa85ea395ad, "打开上传页 / 继续任务")) {
             startActivity(Intent(this, UploadActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_REORDER_TO_FRONT))
         })

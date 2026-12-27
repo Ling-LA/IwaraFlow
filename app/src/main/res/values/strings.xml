@@ -7,4 +7,10 @@
     <string name="symbol_close" translatable="false">✕</string>
     <string name="symbol_play" translatable="false">▶</string>
     <string name="symbol_next" translatable="false">›</string>
+    <string name="two_lines" translatable="false">%1$s\n%2$s</string>
+    <string name="back_to_page" translatable="false">‹ %1$s</string>
+    <string name="next_page" translatable="false">"%1$s  ›"</string>
+    <string name="rule_expanded" translatable="false">"%1$s  ▾"</string>
+    <string name="rule_collapsed" translatable="false">"%1$s  ▸"</string>
+    <string name="like_count" translatable="false">%1$d</string>
 </resources>

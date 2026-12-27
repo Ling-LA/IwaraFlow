@@ -22,7 +22,7 @@ object FullscreenMode {
     fun isChangingViewport(pager: ViewPager2): Boolean = pendingRotations.containsKey(pager)
 
     /** Keep a vertical page anchored while its viewport changes from tall to wide or back. */
-    private fun preservePage(activity: Activity, adapter: VideoAdapter, landscape: Boolean) {
+    private fun preservePage(activity: Activity, adapter: VideoAdapter, landscape: Boolean?) {
         val pager = sequenceOf(R.id.pager, R.id.searchPager, R.id.authorPager, R.id.savedPager)
             .mapNotNull { activity.findViewById<ViewPager2>(it) }.firstOrNull { it.adapter === adapter } ?: return
         pendingRotations.remove(pager)?.invoke()
@@ -59,7 +59,8 @@ object FullscreenMode {
             recycler.suppressLayout(false)
             pager.requestLayout()
         }
-        fun targetSizeReached() = pager.width > 0 && pager.height > 0 && (pager.width > pager.height) == landscape
+        fun targetSizeReached() = pager.width > 0 && pager.height > 0 &&
+            (landscape == null || (pager.width > pager.height) == landscape)
         resized = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ ->
             if (!aligning && targetSizeReached()) align()
         }
@@ -102,14 +103,16 @@ object FullscreenMode {
      */
     fun apply(activity: Activity, adapter: VideoAdapter, chrome: List<View?>, enabled: Boolean): Boolean {
         val landscapeVideo = (adapter.activeVideoAspect() ?: 0f) > 1f
-        preservePage(activity, adapter, enabled && landscapeVideo)
+        val orientation = if (enabled && landscapeVideo && !activity.isInMultiWindowMode)
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE else AdaptiveActivity.browsingOrientation(activity)
+        preservePage(activity, adapter, when (orientation) {
+            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE -> true
+            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT -> false
+            else -> null // A freeform window may stay wide after fullscreen exits.
+        })
         adapter.setFullscreen(enabled, resumeOnExit = !PlaybackGuide.isActive(activity))
         chrome.forEach { it?.visibility = if (enabled) View.GONE else View.VISIBLE }
-        activity.requestedOrientation = if (enabled && landscapeVideo) {
-            ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-        } else {
-            ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
-        }
+        if (activity.requestedOrientation != orientation) activity.requestedOrientation = orientation
         if (PlaybackGuide.isActive(activity)) return enabled
         if (enabled && landscapeVideo) activity.window.decorView.post {
             if (adapter.isFullscreen && !PlaybackGuide.isActive(activity) && !activity.isFinishing && !activity.isDestroyed) PlaybackGuide.showOnce(activity, landscapeVideo)

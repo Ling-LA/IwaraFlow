@@ -1,9 +1,9 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.app.DownloadManager
 import android.content.Context
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import android.os.Environment
 import android.view.View
@@ -15,7 +15,6 @@ import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.appcompat.app.AppCompatActivity
 import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.Lifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
@@ -26,7 +25,7 @@ import androidx.viewpager2.widget.ViewPager2
  * 搜索结果页。搜索不再直接把首页视频流换成搜索结果（那样只能看到一个视频），
  * 而是用和作者主页一样的浅蓝卡片列表分别展示视频名、标签和作者名的结果。
  */
-class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
+class SearchActivity : AdaptiveActivity(), PlaybackGuideHost {
     override val playbackGuideAdapter: VideoAdapter get() = feedAdapter
     override fun setPlaybackGuideFullscreen(enabled: Boolean) = setFullscreen(enabled)
 
@@ -982,7 +981,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun startDownload(item: VideoItem, source: VideoSource) {
         try {
             val fileName = item.title.replace(Regex("[\\\\/:*?\"<>|]"), "_").take(80) + "_${source.name}.mp4"
-            val request = DownloadManager.Request(Uri.parse(source.url))
+            val request = DownloadManager.Request(source.url.toUri())
                 .setTitle(item.title).setMimeType("video/mp4")
                 .addRequestHeader("Referer", "https://www.iwara.tv/")
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)

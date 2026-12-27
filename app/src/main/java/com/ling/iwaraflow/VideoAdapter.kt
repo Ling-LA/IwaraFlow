@@ -2,6 +2,7 @@
 
 package com.ling.iwaraflow
 
+import androidx.core.view.isVisible
 import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
@@ -104,6 +105,10 @@ class VideoAdapter(
      */
     var impressionSession: String = ""
 
+    // A non-null payload lets RecyclerView reuse the holder instead of cross-fading two
+    // players. The default payload callback invokes our complete two-argument bind.
+    private object SessionChanged
+
     fun replace(newItems: List<VideoItem>) {
         if (released) return
         val previous = items.size
@@ -115,7 +120,9 @@ class VideoAdapter(
         activePosition = if (items.isEmpty()) RecyclerView.NO_POSITION else 0
         // A complete session replacement releases all players, including any retained id.
         // ViewPager2 must bind its active holder again, even if the first video is unchanged.
-        if (previous == 0 || items.isEmpty()) replaceRange(previous, items.size) else notifyDataSetChanged()
+        val sharedPositions = minOf(previous, items.size)
+        if (sharedPositions > 0) notifyItemRangeChanged(0, sharedPositions, SessionChanged)
+        replaceRange(previous - sharedPositions, items.size - sharedPositions, sharedPositions)
     }
 
     fun append(newItems: List<VideoItem>) {
@@ -596,8 +603,7 @@ class VideoAdapter(
             }
             val delta = target - seekFrom
             if (delta < 0L) watch.noteRewound()
-            val sign = if (delta >= 0) "+" else "-"
-            seekPreview.text = "${formatTime(target)} / ${formatTime(duration)}   $sign${formatTime(abs(delta))}"
+            seekPreview.text = PlaybackClock.preview(target, duration, delta)
             if (seekPreview.visibility != View.VISIBLE) seekPreview.visibility = View.VISIBLE
         }
 
@@ -609,14 +615,6 @@ class VideoAdapter(
             // 松手时按最后停的位置精确定位一次，拖动期间用的是最近的关键帧。
             if (lastSeekTarget >= 0L) p.seekTo(lastSeekTarget)
             lastSeekTarget = -1L
-        }
-
-        private fun formatTime(ms: Long): String {
-            val totalSeconds = (ms.coerceAtLeast(0L) + 500L) / 1000L
-            val hours = totalSeconds / 3600
-            val minutes = (totalSeconds % 3600) / 60
-            val seconds = totalSeconds % 60
-            return if (hours > 0) "%d:%02d:%02d".format(hours, minutes, seconds) else "%d:%02d".format(minutes, seconds)
         }
 
         init {
@@ -738,7 +736,7 @@ class VideoAdapter(
             applyDisplayPrefs()
             skipBack.setOnClickListener { skipBy(-prefs.skipSeconds * 1000L) }
             skipForward.setOnClickListener { skipBy(prefs.skipSeconds * 1000L) }
-            author.text = "@${item.author}"
+            author.text = UiText.handle(item.author)
             fullscreenAuthor.text = author.text
             fullscreenDescription.text = item.description.ifBlank { item.title }
             title.text = item.title
@@ -1193,7 +1191,8 @@ class VideoAdapter(
             }
             item.streamUrl = source.url
             if (item.selectedQuality == null && preferred != "highest") item.selectedQuality = source.name
-            quality.text = UiText.text(R.string.ui_647fef831b82, "画质\n") + (item.selectedQuality ?: if (preferred == "highest") UiText.text(R.string.ui_8672864e9041, "最高") else source.name)
+            val label = item.selectedQuality ?: if (preferred == "highest") UiText.text(R.string.ui_8672864e9041, "最高") else source.name
+            quality.text = UiText.text(R.string.ui_0e1922d93995, "画质\n%1\$s", label)
             mediaCache.registerSources(item.id, sources)
             playbackMetrics?.intentionalChange()
             p.setMediaSource(mediaCache.createMediaSource(source.url))
@@ -1338,7 +1337,7 @@ class VideoAdapter(
                 networkHint.layoutParams = hintParams
             }
             networkHint.maxWidth = ((itemView.width.takeIf { it > 0 } ?: itemView.resources.displayMetrics.widthPixels) - 2*horizontalMargin).coerceAtLeast(1)
-            val hintInset = if (networkHint.visibility == View.VISIBLE) margin + networkHint.height + (8*density).toInt() else 0
+            val hintInset = if (networkHint.isVisible) margin + networkHint.height + (8*density).toInt() else 0
             danmaku.setPadding(0, maxOf(cappedTop, chromeBottom).coerceAtMost(height), right, maxOf(cappedBottom, hintInset))
             if (playerView.paddingBottom != cappedBottom || playerView.paddingTop != cappedTop || playerView.paddingRight != right) {
                 playerView.setPadding(0, cappedTop, right, cappedBottom)
@@ -1625,7 +1624,7 @@ class VideoAdapter(
                 if (item.localFavorite) 0xFFFFD54F.toInt() else 0xFFFFFFFF.toInt()
             )
             likeCount.text = formatCount(item.likes)
-            fullscreenLikeCount.text = "${if (item.liked) "♥" else "♡"} ${formatCount(item.likes)}"
+            fullscreenLikeCount.text = UiText.heart(item.liked, formatCount(item.likes))
             fullscreenLikeCount.contentDescription = UiText.text(R.string.ui_4b3520b0447d, "%1\$s 个赞", item.likes)
         }
 

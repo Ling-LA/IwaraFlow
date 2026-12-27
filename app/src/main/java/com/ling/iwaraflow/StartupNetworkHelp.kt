@@ -1,8 +1,8 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.method.LinkMovementMethod
@@ -38,7 +38,7 @@ class StartupNetworkHelp {
             text.append(UiText.text(R.string.ui_59a72b244dc7, "网络服务推广链接 %1\$s（可选）", index + 1))
             text.setSpan(object : ClickableSpan() {
                 override fun onClick(widget: View) {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+                    val intent = Intent(Intent.ACTION_VIEW, url.toUri())
                         .addCategory(Intent.CATEGORY_BROWSABLE)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
                     try {

@@ -1,11 +1,11 @@
 package com.ling.iwaraflow
 
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Activity
 import android.app.Dialog
 import android.content.Context
 import android.content.ContextWrapper
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -165,7 +165,7 @@ object DislikeSheet {
         dialog.setContentView(root)
         dialog.setCanceledOnTouchOutside(true)
         dialog.window?.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
 
             addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND or WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
             setDimAmount(0.3f)

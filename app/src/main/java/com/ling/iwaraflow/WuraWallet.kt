@@ -1,7 +1,7 @@
 package com.ling.iwaraflow
 
+import androidx.core.net.toUri
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import org.json.JSONObject
 import java.text.NumberFormat
@@ -25,7 +25,7 @@ internal enum class WuraPack(val amount: Long, val usd: String, private val size
     BUNDLE(100_000, "110.00", "Bundle");
 
     fun shopIntent(): Intent {
-        val product = Uri.parse("https://iwara.shop/product/custom-bundle/").buildUpon()
+        val product = "https://iwara.shop/product/custom-bundle/".toUri().buildUpon()
             .appendQueryParameter("attribute_size", size).build()
         // Android Custom Tabs protocol. Unsupported browsers open the same HTTPS product page.
         return Intent(Intent.ACTION_VIEW, product).addCategory(Intent.CATEGORY_BROWSABLE).apply {

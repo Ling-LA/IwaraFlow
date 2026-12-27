@@ -1,5 +1,6 @@
 package com.ling.iwaraflow
 
+import androidx.core.view.isVisible
 import android.os.Handler
 import android.os.Looper
 import android.view.View
@@ -10,7 +11,7 @@ internal class FloatingControls(private val buttons: List<View>) {
     private val handler = Handler(Looper.getMainLooper())
     private var closed = false
     private val hide = Runnable { setVisible(false) }
-    val visible: Boolean get() = buttons.any { it.visibility == View.VISIBLE }
+    val visible: Boolean get() = buttons.any { it.isVisible }
     private fun setVisible(value: Boolean) {
         buttons.forEach { it.visibility = if (value) View.VISIBLE else View.INVISIBLE }
     }

@@ -1,0 +1,63 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/walletCard"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="14dp"
+    android:layout_marginTop="14dp"
+    android:background="@drawable/bg_wura_balance"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="14dp">
+
+    <ImageView
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:importantForAccessibility="no"
+        android:src="@drawable/ic_wura_coin" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:layout_marginHorizontal="12dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/walletCaption"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/wallet_balance"
+            android:textColor="#CEE7FC"
+            android:textSize="13sp" />
+
+        <TextView
+            android:id="@+id/walletAmount"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:accessibilityLiveRegion="polite"
+            android:autoSizeMaxTextSize="23sp"
+            android:autoSizeMinTextSize="11sp"
+            android:autoSizeStepGranularity="1sp"
+            android:autoSizeTextType="uniform"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:text="@string/wallet_dash"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <Button
+        style="@style/ProfileAction"
+        android:id="@+id/walletAction"
+        android:layout_width="wrap_content"
+        android:layout_weight="0"
+        android:minWidth="76dp"
+        android:paddingHorizontal="18dp"
+        android:background="@drawable/bg_wura_action"
+        android:text="@string/wallet_topup"
+        android:textColor="#153F5E"
+        android:textStyle="bold" />
+</LinearLayout>

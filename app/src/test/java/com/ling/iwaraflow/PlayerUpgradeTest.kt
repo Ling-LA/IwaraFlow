@@ -112,7 +112,7 @@ class PlayerUpgradeTest {
         assertTrue(goodFirst > lessFirst)
         assertTrue("Negative interests must retain a chance", lessFirst > 0)
     }
-    @Test fun learnedInterestsAreBoundedDecayingAndIndependentlyAdjustable() {
+    @Test fun learnedInterestsDecayAndAreBounded() {
         val context = RuntimeEnvironment.getApplication()
         context.deleteDatabase("iwaraflow.db")
         context.getSharedPreferences("system_interest_adjustments", 0).edit().clear().commit()

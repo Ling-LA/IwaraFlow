@@ -67,14 +67,14 @@ class UploadActivity : AppCompatActivity() {
         bodyInput = input(UiText.text(R.string.ui_8131eafd0239, "简介"), 4, 50_000)
         tagsInput = input(UiText.text(R.string.ui_df6148590fb9, "标签（逗号分隔，例如 animation, music）"), 2, 2000)
         info.addView(text(UiText.text(R.string.ui_11674b63fd9a, "内容分级")))
-        rating = Spinner(this).apply {
-            adapter = ArrayAdapter(this@UploadActivity, android.R.layout.simple_spinner_dropdown_item, listOf(UiText.text(R.string.ui_c423d7eedeac, "全年龄"), UiText.text(R.string.ui_dd8479a6f3f7, "成人")))
-            info.addView(this, LinearLayout.LayoutParams(-1, page.dp(48)))
+        rating = OptionField(this, R.string.ui_11674b63fd9a,
+            listOf(UiText.text(R.string.ui_c423d7eedeac, "全年龄"), UiText.text(R.string.ui_dd8479a6f3f7, "成人"))).apply {
+            info.addView(this)
         }
         info.addView(text(UiText.text(R.string.ui_4aae96e09494, "可见范围")))
-        visibility = Spinner(this).apply {
-            adapter = ArrayAdapter(this@UploadActivity, android.R.layout.simple_spinner_dropdown_item, listOf(UiText.text(R.string.ui_7a73baf0ce9a, "公开"), UiText.text(R.string.ui_15ff8d3abca1, "仅好友"), UiText.text(R.string.ui_97f58cd1b1c5, "不公开列出")))
-            info.addView(this, LinearLayout.LayoutParams(-1, page.dp(48)))
+        visibility = OptionField(this, R.string.ui_4aae96e09494,
+            listOf(UiText.text(R.string.ui_7a73baf0ce9a, "公开"), UiText.text(R.string.ui_15ff8d3abca1, "仅好友"), UiText.text(R.string.ui_97f58cd1b1c5, "不公开列出"))).apply {
+            info.addView(this)
         }
         rules = CheckBox(this).apply { text = UiText.text(R.string.ui_ce132c78a12b, "我已阅读并同意 Iwara 规则"); info.addView(this) }
         info.addView(page.action(UiText.text(R.string.ui_9d4f8f97aec6, "查看 Iwara 规则  ↗")) {

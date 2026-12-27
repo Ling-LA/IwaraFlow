@@ -1,15 +1,12 @@
 package com.ling.iwaraflow
 
 import android.app.Activity
-import android.app.AlertDialog
 import android.text.InputType
 import android.view.View
-import android.widget.ArrayAdapter
 import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.ScrollView
-import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
 import androidx.core.content.ContextCompat
@@ -39,9 +36,7 @@ class SettingsDialogController(
     fun show() {
         val panel = LinearLayout(activity).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(8)) }
         panel.addView(sectionTitle(UiText.text(R.string.ui_3d13868593ae, "界面语言")))
-        val language = Spinner(activity).apply {
-            contentDescription = UiText.text(R.string.ui_3d13868593ae, "界面语言")
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, AppLanguage.names)
+        val language = OptionField(activity, R.string.ui_3d13868593ae, AppLanguage.names).apply {
             setSelection(AppLanguage.codes.indexOf(AppLanguage.current).coerceAtLeast(0))
         }
         panel.addView(language)
@@ -66,8 +61,7 @@ class SettingsDialogController(
         })
         val classicsValues = intArrayOf(0, 8, 12, 16, 24)
         val classicsNames = arrayOf(UiText.text(R.string.ui_93c311a43758, "不穿插老片"), UiText.text(R.string.ui_aef6194dd314, "每 8 条穿插一条老片"), UiText.text(R.string.ui_5764bf9f51b7, "每 12 条穿插一条老片"), UiText.text(R.string.ui_74e8ab0c62c3, "每 16 条穿插一条老片"), UiText.text(R.string.ui_f632d8f3344c, "每 24 条穿插一条老片"))
-        val classics = Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, classicsNames)
+        val classics = OptionField(activity, R.string.option_classics, classicsNames.toList()).apply {
             setSelection(classicsValues.indexOf(prefs.classicsEvery).takeIf { it >= 0 } ?: 2)
         }
         panel.addView(classics)
@@ -114,8 +108,7 @@ class SettingsDialogController(
         })
         val skipValues = intArrayOf(5, 10, 15, 30, 60)
         val skipNames = skipValues.map { UiText.text(R.string.ui_d0466d6c68a8, "前进 / 后退 %1\$s 秒", it) }.toTypedArray()
-        val skip = Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, skipNames)
+        val skip = OptionField(activity, R.string.option_skip, skipNames.toList()).apply {
             setSelection(skipValues.indexOf(prefs.skipSeconds).takeIf { it >= 0 } ?: 2)
         }
         panel.addView(skip)
@@ -136,7 +129,7 @@ class SettingsDialogController(
         panel.addView(sectionTitle(UiText.text(R.string.ui_1a974d873720, "默认清晰度")))
         val qualityValues = arrayOf("highest", "Source", "1080", "720", "540", "360")
         val qualityNames = arrayOf(UiText.text(R.string.ui_fca4a4b06d29, "最高可用 / 原画"), "Source", "1080p", "720p", "540p", "360p")
-        val spinner = Spinner(activity); spinner.adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, qualityNames)
+        val spinner = OptionField(activity, R.string.ui_1a974d873720, qualityNames.toList())
         spinner.setSelection(qualityValues.indexOf(prefs.defaultQuality).let { if (it >= 0) it else 0 }); panel.addView(spinner)
 
         panel.addView(sectionTitle(UiText.text(R.string.ui_97b31b5d63f5, "网络")))
@@ -146,8 +139,7 @@ class SettingsDialogController(
         })
         val proxyTypes = arrayOf(NetworkProxy.TYPE_NONE, NetworkProxy.TYPE_HTTP, NetworkProxy.TYPE_SOCKS)
         val proxyNames = arrayOf(UiText.text(R.string.ui_f9af167c9a97, "不使用代理"), UiText.text(R.string.ui_fe51a8c86091, "HTTP 代理"), UiText.text(R.string.ui_13ec5f28e172, "SOCKS5 代理"))
-        val proxyType = Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, proxyNames)
+        val proxyType = OptionField(activity, R.string.option_proxy, proxyNames.toList()).apply {
             setSelection(proxyTypes.indexOf(prefs.proxyType).coerceAtLeast(0))
         }
         val proxyHost = settingsInput(UiText.text(R.string.ui_eef2583229cc, "主机，例如 127.0.0.1"), prefs.proxyHost, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
@@ -161,8 +153,11 @@ class SettingsDialogController(
         })
         val translation = prefs.translation
         val providerIds = Translator.PROVIDERS.map { it.first }
-        val providerSpinner = Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, Translator.PROVIDERS.map { it.second }.toTypedArray())
+        val providerSpinner = OptionField(activity, R.string.option_translation, Translator.PROVIDERS.map { it.second },
+            Translator.PROVIDERS.map { (id, label) ->
+                if (id == Translator.PROVIDER_OPENAI) activity.getString(R.string.option_ai_short)
+                else label.substringBefore('（').substringBefore('(').trim()
+            }).apply {
             setSelection(providerIds.indexOf(translation.provider).coerceAtLeast(0))
         }
         panel.addView(providerSpinner)
@@ -172,8 +167,7 @@ class SettingsDialogController(
         val trEndpoint = settingsInput(UiText.text(R.string.ui_a02e438695e3, "服务器地址，例如 https://libretranslate.com"), translation.endpoint, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val trCustomUrl = settingsInput(UiText.text(R.string.ui_1a92d3345772, "请求地址模板，{text} 是原文、{target} 是目标语言"), translation.endpoint, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
         val methodValues = arrayOf("GET", "POST")
-        val trMethod = Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, arrayOf(UiText.text(R.string.ui_9a4f338ad2fc, "GET 请求"), UiText.text(R.string.ui_b4f04f8947ed, "POST 请求")))
+        val trMethod = OptionField(activity, R.string.option_method, listOf(UiText.text(R.string.ui_9a4f338ad2fc, "GET 请求"), UiText.text(R.string.ui_b4f04f8947ed, "POST 请求"))).apply {
             setSelection(methodValues.indexOf(translation.customMethod.uppercase()).coerceAtLeast(0))
         }
         val trBody = settingsInput(UiText.text(R.string.ui_bf353341b0e6, "POST 请求体模板，例如 {\"q\":\"{text}\",\"target\":\"{target}\"}"), translation.customBody, InputType.TYPE_CLASS_TEXT, multiline = true)
@@ -182,8 +176,7 @@ class SettingsDialogController(
         val trLangPath = settingsInput(UiText.text(R.string.ui_46c5897981ea, "源语言字段路径（可留空）"), translation.customLangPath, InputType.TYPE_CLASS_TEXT)
         // AI 翻译：内置服务商只填 Key；选“自定义”才出现地址和模型名。
         val vendorIds = Translator.AI_VENDORS.map { it.id }
-        val trAiVendor = Spinner(activity).apply {
-            adapter = ArrayAdapter(activity, android.R.layout.simple_spinner_dropdown_item, Translator.AI_VENDORS.map { it.name }.toTypedArray())
+        val trAiVendor = OptionField(activity, R.string.option_ai, Translator.AI_VENDORS.map { it.name }).apply {
             setSelection(vendorIds.indexOf(translation.aiVendor).coerceAtLeast(0))
         }
         val trAiBase = settingsInput(UiText.text(R.string.ui_e23a12f5064b, "接口地址，例如 https://api.openai.com/v1（中转站填它给的地址）"), translation.endpoint, InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_URI)
@@ -235,6 +228,9 @@ class SettingsDialogController(
 
         panel.addView(sectionTitle(UiText.text(R.string.ui_7a3284660f34, "操作帮助")))
         panel.addView(actionRow(UiText.text(R.string.ui_9d6fbd39a6c3, "操作引导"), UiText.text(R.string.ui_08fe9d546019, "查看横屏 / 竖屏的三段长按、三连、加速和播放手势。")) { PlaybackGuideNavigation.open(activity) })
+        panel.addView(actionRow(activity.getString(R.string.guide_title), activity.getString(R.string.guide_summary)) {
+            ActivityGuide.show(activity)
+        })
         panel.addView(sectionTitle(UiText.text(R.string.ui_21138f1b0642, "维护")))
         panel.addView(actionRow(UiText.text(R.string.ui_2100fbd17556, "数据与存储"), UiText.text(R.string.ui_06bc69f71ac5, "管理缓存、旧版收藏和兴趣备份，清理历史及推荐画像。")) {
             activity.startActivity(android.content.Intent(activity, DataManagementActivity::class.java))
@@ -254,6 +250,19 @@ class SettingsDialogController(
         panel.addView(actionRow(UiText.text(R.string.ui_52d25a9e30ba, "关于"), UiText.text(R.string.ui_053c1c1c8d6a, "版本、作者和 GitHub 项目地址。")) { AboutDialog.show(activity) })
 
         // 设置分组随页面滚动，保存 / 取消按钮固定在底部。
+        for (i in 0 until panel.childCount) {
+            val row = panel.getChildAt(i)
+            if (row is CheckBox) {
+                row.minHeight = dp(48)
+                row.setTextColor(activity.getColor(R.color.page_text))
+                row.buttonTintList = android.content.res.ColorStateList(
+                    arrayOf(intArrayOf(android.R.attr.state_checked), intArrayOf()),
+                    intArrayOf(activity.getColor(R.color.page_accent), activity.getColor(R.color.page_secondary)))
+            } else if (row is TextView && row.tag != "section_heading" && row !is EditText) {
+                row.setTextColor(activity.getColor(R.color.page_secondary))
+                row.setLineSpacing(dp(2).toFloat(), 1f)
+            }
+        }
         PageLayout.styleSections(panel)
         val scroll = ScrollView(activity).apply {
             addView(panel)
@@ -265,14 +274,19 @@ class SettingsDialogController(
         // 取消 / 保存放在滚动区下面、弹窗自己的一栏里，常驻底部，不随内容滚走，
         // 也不依赖 AlertDialog 的按钮栏（内容一高它就被挤出屏幕）。
         val cancel = dialogTextButton(UiText.text(R.string.ui_2cd0f3be8738, "取消"))
-        val save = dialogTextButton(UiText.text(R.string.ui_a3030bf8f16d, "保存"))
+        val save = dialogTextButton(UiText.text(R.string.ui_a3030bf8f16d, "保存")).apply {
+            id = R.id.settingsSave
+            setBackgroundResource(R.drawable.bg_option_save)
+            setTextColor(activity.getColor(R.color.page_surface))
+            minWidth = dp(100)
+        }
         val buttonBar = LinearLayout(activity).apply {
             orientation = LinearLayout.HORIZONTAL; gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
             setPadding(dp(16), dp(4), dp(16), dp(6))
             addView(cancel); addView(save)
         }
         val divider = View(activity).apply {
-            setBackgroundColor(0xFFD9E6F2.toInt())
+            setBackgroundColor(activity.getColor(R.color.page_border))
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(1))
         }
         val content = LinearLayout(activity).apply {
@@ -350,8 +364,8 @@ class SettingsDialogController(
     /** 和 AlertDialog 按钮栏同款的文字按钮，给自己摆的底栏用。 */
     private fun dialogTextButton(label: String) = TextView(activity).apply {
         text = label; textSize = 14f; setTypeface(null, android.graphics.Typeface.BOLD)
-        setTextColor(0xFFD84B73.toInt()); gravity = android.view.Gravity.CENTER
-        minHeight = dp(42); setPadding(dp(16), 0, dp(16), 0)
+        setTextColor(activity.getColor(R.color.page_accent)); gravity = android.view.Gravity.CENTER
+        minHeight = dp(48); setPadding(dp(16), 0, dp(16), 0)
         isClickable = true; isFocusable = true
         background = with(android.util.TypedValue()) {
             activity.theme.resolveAttribute(android.R.attr.selectableItemBackground, this, true)
@@ -368,7 +382,8 @@ class SettingsDialogController(
             transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
         }
         if (multiline) { minLines = 2; maxLines = 5 }
-        setTextColor(UiPalette.resolve(context, 0xFF17324A.toInt())); setHintTextColor(0x99607D93.toInt())
+        setTextColor(UiPalette.resolve(context, 0xFF17324A.toInt())); setHintTextColor(activity.getColor(R.color.page_secondary))
+        minHeight = dp(48); textSize = 15f
         background = ContextCompat.getDrawable(activity, R.drawable.bg_input)
         setPadding(dp(16), dp(10), dp(16), dp(10))
         layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
@@ -386,7 +401,8 @@ class SettingsDialogController(
             isFocusable = true
             setPadding(dp(4), dp(10), dp(4), dp(10))
             addView(TextView(context).apply {
-                text = title; textSize = 15f; setTextColor(0xFFD84B73.toInt())
+                setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_option_next, 0)
+                text = title; textSize = 15f; setTextColor(activity.getColor(R.color.page_accent))
                 setTypeface(null, android.graphics.Typeface.BOLD)
             })
             addView(TextView(context).apply {

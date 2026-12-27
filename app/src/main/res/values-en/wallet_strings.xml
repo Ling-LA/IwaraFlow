@@ -1,0 +1,24 @@
+<resources>
+    <string name="wallet_topup">Top up</string>
+    <string name="wallet_title">Top up Wura</string>
+    <string name="wallet_balance">Wura balance</string>
+    <string name="wallet_refresh">Refresh</string>
+    <string name="wallet_buy">Choose an amount</string>
+    <string name="wallet_instructions">Buy a code at iwara.shop, then return here to redeem it. Check current prices and availability in the shop.</string>
+    <string name="wallet_open_shop">Open official shop</string>
+    <string name="wallet_redeem_title">Redeem a code</string>
+    <string name="wallet_recipient">Account  %1$s</string>
+    <string name="wallet_code">Enter a Wura code</string>
+    <string name="wallet_redeem">Redeem</string>
+    <string name="wallet_confirm">Confirm account</string>
+    <string name="wallet_confirm_for">Redeem this code for %1$s? Check the account carefully. The code can only be used once.</string>
+    <string name="wallet_success">Code accepted. Check your updated balance.</string>
+    <string name="wallet_submitting">Redeeming…</string>
+    <string name="wallet_loading">Refreshing balance…</string>
+    <string name="wallet_balance_unavailable">Balance unavailable. Tap Refresh to try again.</string>
+    <string name="wallet_owner_changed">Account changed. Reopen your profile.</string>
+    <string name="wallet_invalid_code">Invalid or used code. Check the code and try again.</string>
+    <string name="wallet_rejected">Redemption declined. Check your account permissions.</string>
+    <string name="wallet_unknown">Redemption status unknown. Check your balance and Iwara transactions before trying again.</string>
+    <string name="wallet_no_browser">No browser is available. Visit iwara.shop in a browser.</string>
+</resources>

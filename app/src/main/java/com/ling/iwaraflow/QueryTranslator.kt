@@ -35,12 +35,13 @@ object QueryTranslator {
 
     private val io = Executors.newSingleThreadExecutor()
     private val main by lazy { Handler(Looper.getMainLooper()) }
-    private val cache = object : LinkedHashMap<String, List<String>>(32, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<String>>?): Boolean = size > 120
+    private data class CacheKey(val ai: Boolean, val context: String, val word: String)
+    private val cache = object : LinkedHashMap<CacheKey, List<String>>(32, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, List<String>>?): Boolean = size > 120
     }
 
     private fun cacheKey(query: String, aiPrecision: Boolean, context: String) =
-        "${aiPrecision && Translator.aiReady()}|${SearchQuery.normalize(context)}|${SearchQuery.normalize(query)}"
+        CacheKey(aiPrecision && Translator.aiReady(), SearchQuery.normalize(context), SearchQuery.normalize(query))
     fun cached(query: String, aiPrecision: Boolean = false, context: String = query): List<String>? =
         synchronized(cache) { cache[cacheKey(query, aiPrecision, context)] }
 
@@ -72,7 +73,9 @@ object QueryTranslator {
             // Curated entity names are authoritative. AI may validate them, but must not
             // replace them with literal name translations or add unrelated spellings.
             val merged = known ?: merge(original, result.getOrDefault(emptyList()))
-            if (result.isSuccess) synchronized(cache) { cache[key] = merged }
+            if (result.isSuccess && (useAi || merged.size > 1)) synchronized(cache) {
+                if (version == configuration.get()) cache[key] = merged
+            }
             main.post {
                 if (stillWanted() && !cancellation.cancelled && version == configuration.get()) {
                     if (result.isFailure && useAi) onWarning(UiText.text(R.string.ui_a8e0dd74a656, "AI 匹配未完成，暂用原词及已核实别名；可重新搜索重试"))
@@ -100,13 +103,12 @@ object QueryTranslator {
 
     private fun lookup(query: String, context: String, trusted: List<String>, useAi: Boolean,
         config: TranslationConfig, wanted: () -> Boolean): List<String> {
+        val others = SearchQuery.terms(context).filter { SearchQuery.canonicalTag(it) != SearchQuery.canonicalTag(query) }
+            .flatMap { SearchQuery.knownAliases(it) ?: listOf(it) }
         if (useAi) {
             val input = JSONObject().put("term", query).put("context", context.take(240))
                 .put("trusted", JSONArray(trusted)).toString()
-            val otherTerms = SearchQuery.terms(context).filter { SearchQuery.normalize(it) != SearchQuery.normalize(query) }
-                .flatMap { SearchQuery.knownAliases(it) ?: listOf(it) }.map(SearchQuery::tagKey).toSet()
-            return parsePreciseVariants(Translator.askAiBlocking(input, AI_PROMPT, config), query)
-                .filterNot { SearchQuery.tagKey(it) in otherTerms }
+            return parsePreciseVariants(Translator.askAiBlocking(input, AI_PROMPT, config), query, others)
         }
         // Free translation must survive a reverse translation before it can broaden recall.
         // Do not fall back from an AI error to unverified literal translations of names.
@@ -116,7 +118,7 @@ object QueryTranslator {
             if (!wanted()) return@mapNotNull null
             runCatching {
                 val candidate = Translator.translateToBlocking(query, target).trim()
-                if (!safeVariant(candidate) || !validScript(candidate, target) || SearchQuery.normalize(candidate) == SearchQuery.normalize(query)) return@runCatching null
+                if (!eligible(candidate, target, query, others)) return@runCatching null
                 if (!wanted()) return@runCatching null
                 val reverse = Translator.translateToBlocking(candidate, source)
                 candidate.takeIf { roundTripMatches(query, reverse) }
@@ -133,40 +135,67 @@ object QueryTranslator {
     internal fun requiresNameValidation(query: String): Boolean {
         if (SearchQuery.knownAliases(query) != null) return false
         val text = query.trim().removePrefix("#")
-        return text.any { it.isDigit() || it == '_' } ||
+        return text.count(Char::isLetter) < 3 || text.any { it.isDigit() || it == '_' } ||
             (text.length in 2..4 && text.all { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }) ||
             text.any { it in 'ァ'..'ヿ' || it in '가'..'힣' } ||
             text.split(' ').any { word -> word.firstOrNull()?.let { it in 'A'..'Z' } == true }
     }
 
-    private fun safeVariant(value: String): Boolean = value.isNotBlank() && value.length <= MAX_QUERY_LENGTH &&
-        value.any(Char::isLetter) && !value.contains(Regex("[\\n\\r,，;；|/<>]")) &&
-        value.lowercase() !in setOf("null", "unknown", "n/a", "无", "未知", "不确定") // ui-literal: response validation
+    private val invalid = Regex("""[\p{Cc}\p{Cf}\p{Zl}\p{Zp},、;|/\\<>:(){}\[\]"“”「」『』=!?。…]""")
+    private val numbers = Regex("[0-9]+")
+    private val placeholders = setOf("null", "unknown", "none", "n/a", "undefined", "no translation",
+        "无", "未知", "不确定", "不明", "なし", "없음", "알 수 없음") // ui-literal: response validation
 
-    internal fun parsePreciseVariants(content: String, original: String): List<String> {
-        val body = content.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
-        val entries = JSONObject(body).optJSONArray("aliases") ?: throw IOException(UiText.text(R.string.ui_5568681ef9bb, "AI 匹配格式无效"))
-        val seenLanguages = mutableSetOf<String>()
-        val source = sourceLanguage(original)
-        val out = mutableListOf<String>()
-        for (i in 0 until minOf(entries.length(), 12)) {
-            val entry = entries.optJSONObject(i) ?: continue
-            val language = normalizeCode(entry.optString("language")) ?: continue
-            val text = entry.optString("text").trim()
-            val confidence = entry.optDouble("confidence", Double.NaN)
-            if (language == source || !entry.optBoolean("equivalent", false) || confidence !in 0.9..1.0 ||
-                !safeVariant(text) || !validScript(text, language) || !seenLanguages.add(language)) continue
-            out += text
+    private fun eligible(text: String, language: String, original: String, others: List<String>): Boolean {
+        if (text.isBlank() || text.length > MAX_QUERY_LENGTH || invalid.containsMatchIn(text)) return false
+        val normalized = SearchQuery.normalize(text)
+        if (invalid.containsMatchIn(normalized) || normalized in placeholders || !validScript(normalized, language)) return false
+        val key = SearchQuery.tagKey(text)
+        if (key == SearchQuery.tagKey(original)) return false
+        fun digits(value: String) = numbers.findAll(value).map { it.value }.toList()
+        if (digits(normalized) != digits(SearchQuery.normalize(original))) return false
+        return others.none { other ->
+            val otherKey = SearchQuery.tagKey(other)
+            key == otherKey || key.startsWith(otherKey + "_") || key.endsWith("_" + otherKey) ||
+                key.contains("_" + otherKey + "_")
         }
-        return out
     }
 
-    private fun validScript(text: String, language: String): Boolean = when (language) {
-        ZH -> text.any { Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN } && text.none { it in '぀'..'ヿ' }
-        EN -> text.any { it in 'a'..'z' || it in 'A'..'Z' } && text.none { Character.UnicodeScript.of(it.code) in setOf(Character.UnicodeScript.HAN, Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA, Character.UnicodeScript.HANGUL) }
-        JA -> text.any { it in '぀'..'ヿ' || Character.UnicodeScript.of(it.code) == Character.UnicodeScript.HAN }
-        KO -> text.any { it in '가'..'힣' }
-        else -> false
+    internal fun parsePreciseVariants(content: String, original: String, others: List<String> = emptyList()): List<String> {
+        val body = content.trim().removePrefix("```json").removePrefix("```").removeSuffix("```").trim()
+        val entries = JSONObject(body).optJSONArray("aliases") ?: throw IOException(UiText.text(R.string.ui_5568681ef9bb, "AI 匹配格式无效"))
+        val source = sourceLanguage(original)
+        val candidates = linkedMapOf<String, MutableList<Pair<String, Double>>>()
+        for (i in 0 until minOf(entries.length(), 12)) {
+            val entry = entries.optJSONObject(i) ?: continue
+            val language = normalizeCode(entry.opt("language") as? String ?: continue) ?: continue
+            val text = (entry.opt("text") as? String)?.trim() ?: continue
+            val confidence = (entry.opt("confidence") as? Number)?.toDouble() ?: continue
+            if (language == source || entry.opt("equivalent") != true || confidence !in 0.9..1.0 ||
+                !eligible(text, language, original, others)) continue
+            candidates.getOrPut(language) { mutableListOf() }.add(text to confidence)
+        }
+        // An invalid first guess must not consume the language slot. Abstain on ambiguous ties.
+        return candidates.values.mapNotNull { variants ->
+            val best = variants.maxOf { it.second }
+            variants.filter { it.second == best }.map { it.first }.distinctBy(SearchQuery::tagKey).singleOrNull()
+        }
+    }
+
+    private fun validScript(text: String, language: String): Boolean {
+        val scripts = text.filter(Char::isLetter).map { Character.UnicodeScript.of(it.code) }.toSet()
+        val latin = Character.UnicodeScript.LATIN
+        val han = Character.UnicodeScript.HAN
+        val kana = setOf(Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA)
+        val hangul = Character.UnicodeScript.HANGUL
+        return when (language) {
+            ZH -> han in scripts && scripts.all { it == han || it == latin }
+            EN -> scripts == setOf(latin)
+            JA -> scripts.any { it == han || it in kana } &&
+                scripts.all { it == han || it == latin || it in kana || it == Character.UnicodeScript.COMMON }
+            KO -> hangul in scripts && scripts.all { it == hangul || it == latin }
+            else -> false
+        }
     }
 
     /** 「zh: 克拉拉」这样的一行，容得下模型爱加的项目符号、星号、引号和全角冒号。 */

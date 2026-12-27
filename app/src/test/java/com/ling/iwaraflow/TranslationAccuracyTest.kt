@@ -275,6 +275,26 @@ class TranslationAccuracyTest {
         } finally { view.clear(); controller.pause().stop().destroy(); bitmap.recycle() }
     }
 
+    @Test fun rejectConflictingOrMalformedGuesses() {
+        val raw = """{"aliases":[
+            {"text":"robot","language":"en","equivalent":true,"confidence":1},
+            {"text":"robot extra","language":"en","equivalent":true,"confidence":1},
+            {"text":"added 2","language":"en","equivalent":true,"confidence":1},
+            {"text":"extra／noise","language":"en","equivalent":true,"confidence":1},
+            {"text":"EnglishТест","language":"en","equivalent":true,"confidence":1},
+            {"text":"wrong","language":"en","equivalent":"true","confidence":"1"},
+            {"text":"alternative","language":"en","equivalent":true,"confidence":0.91},
+            {"text":"Spring rain","language":"en","equivalent":true,"confidence":0.98},
+            {"text":"春雨","language":"ja","equivalent":true,"confidence":0.98},
+            {"text":"はるさめ","language":"ja","equivalent":true,"confidence":0.96},
+            {"text":"ハルサメ","language":"ja","equivalent":true,"confidence":0.96},
+            {"text":"한글あ","language":"ko","equivalent":true,"confidence":1}
+        ]}"""
+        assertEquals(listOf("Spring rain"), QueryTranslator.parsePreciseVariants(raw, "春雨", listOf("robot")))
+        val lostNumber = """{"aliases":[{"text":"Part","language":"en","equivalent":true,"confidence":1}]}"""
+        assertTrue(QueryTranslator.parsePreciseVariants(lostNumber, "第2部").isEmpty())
+    }
+
     @Test fun rejectsUncertainBroaderAndWrongScriptAiAliases() {
         val raw = """{"aliases":[
             {"text":"Other topic","language":"en","equivalent":false,"confidence":0.99},

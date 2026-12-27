@@ -24,7 +24,7 @@ class RecommendationSignalsTest {
     private fun video(id: String, author: String, tags: List<String>, authorId: String = "id-$author") =
         VideoItem(id, id, author, tags, 1, authorId = authorId)
 
-    @Test fun experiencedUsersKeepSpecificInterestsAboveFrequentlySeenGenericTags() {
+    @Test fun specificInterestsBeatGenericTags() {
         repeat(80) { index ->
             val tags = if (index < 20) listOf("generic", "favorite") else listOf("generic")
             val item = video("history$index", "author$index", tags)
@@ -82,7 +82,7 @@ class RecommendationSignalsTest {
         assertTrue("刚发生的行为按当前兴趣加倍：$fresh vs $later", fresh > later * 2)
     }
 
-    @Test fun cloudLikesSeedTheProfileOnceAndAreNotSessionInterest() {
+    @Test fun cloudLikesOnlySeedLongTerm() {
         val liked = listOf(video("c1", "Cloud", listOf("mmd")), video("c2", "Cloud", listOf("mmd")))
         assertEquals(2, history.seedCloudLikes(liked))
         assertEquals("同一批再同步一次不重复记", 0, history.seedCloudLikes(liked))

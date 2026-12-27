@@ -1,5 +1,6 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 没有头像时的圆形占位。 -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="oval">
-    <solid android:color="#FFDCE6EF" />
-</shape>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="64dp" android:height="64dp" android:viewportWidth="64" android:viewportHeight="64">
+    <path android:fillColor="@color/page_border" android:pathData="M32,0a32,32 0,1 0,0 64a32,32 0,1 0,0 -64" />
+    <path android:fillColor="@color/page_accent" android:fillAlpha="0.65"
+        android:pathData="M32,14a10,10 0,1 0,0 20a10,10 0,1 0,0 -20M13,50C13,33 51,33 51,50Q51,52 49,52H15Q13,52 13,50Z" />
+</vector>

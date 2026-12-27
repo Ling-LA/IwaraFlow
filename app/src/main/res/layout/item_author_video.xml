@@ -13,7 +13,7 @@
     <FrameLayout
         android:layout_width="108dp"
         android:layout_height="72dp"
-        android:background="#E5F3FC">
+        android:background="@color/page_header">
 
         <ImageView
             android:id="@+id/videoThumbnail"
@@ -28,7 +28,7 @@
             android:layout_height="match_parent"
             android:gravity="center"
             android:text="▶"
-            android:textColor="#4F8DB7"
+            android:textColor="@color/page_accent"
             android:textSize="28sp" />
 
         <TextView
@@ -66,7 +66,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="6dp"
-            android:textColor="#5E7B91"
+            android:textColor="@color/page_secondary"
             android:textSize="12sp" />
 
         <TextView
@@ -76,7 +76,7 @@
             android:layout_marginTop="4dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#8299AA"
+            android:textColor="@color/page_secondary"
             android:textSize="11sp" />
     </LinearLayout>
 </LinearLayout>

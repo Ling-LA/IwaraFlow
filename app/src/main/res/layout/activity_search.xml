@@ -59,7 +59,7 @@
                     android:paddingEnd="14dp"
                     android:singleLine="true"
                     android:textColor="@color/page_text"
-                    android:textColorHint="#99607D93"
+                    android:textColorHint="@color/page_secondary"
                     android:textSize="14sp" />
 
                 <Space
@@ -70,6 +70,8 @@
                     android:id="@+id/searchSubmit"
                     android:layout_width="wrap_content"
                     android:layout_height="46dp"
+                    android:background="@drawable/bg_option_save"
+                    android:textColor="@color/page_surface"
                     android:text="@string/ui_44ce7ae909bb"
                     android:textAllCaps="false" />
             </LinearLayout>

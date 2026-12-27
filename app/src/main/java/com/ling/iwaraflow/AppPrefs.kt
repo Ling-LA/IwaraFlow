@@ -30,7 +30,7 @@ class AppPrefs(context: Context) {
         get() = prefs.getBoolean("preload_metered", false)
         set(value) = prefs.edit().putBoolean("preload_metered", value).apply()
     var isolateInterests: Boolean
-        get() = prefs.getBoolean("isolate_interests", false)
+        get() = prefs.getBoolean("isolate_interests", true)
         set(value) {
             if (value != isolateInterests) WarmRecommendationStore.clear(appContext)
             prefs.edit().putBoolean("isolate_interests", value).apply()

@@ -1412,11 +1412,11 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     private fun showSearchDialog() {
         val panel = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), dp(2)) }
         panel.addView(TextView(this).apply {
-            text = UiText.text(R.string.ui_03c0cb8068f7, "搜索标题、标签或作者"); setTextColor(0xFF607D93.toInt()); textSize = 13f; setPadding(0, 0, 0, dp(10))
+            text = UiText.text(R.string.ui_03c0cb8068f7, "搜索标题、标签或作者"); setTextColor(getColor(R.color.page_secondary)); textSize = 13f; setPadding(0, 0, 0, dp(10))
         })
         val input = EditText(this).apply {
-            hint = UiText.text(R.string.ui_e5cb62786afe, "例如 MMD、标签、作者名"); setSingleLine(true); setTextColor(0xFF17324A.toInt())
-            setHintTextColor(0x99607D93.toInt()); background = ContextCompat.getDrawable(this@MainActivityV3, R.drawable.bg_input)
+            hint = UiText.text(R.string.ui_e5cb62786afe, "例如 MMD、标签、作者名"); setSingleLine(true); setTextColor(getColor(R.color.page_text))
+            setHintTextColor(getColor(R.color.page_secondary)); background = ContextCompat.getDrawable(this@MainActivityV3, R.drawable.bg_input)
             setPadding(dp(16), dp(12), dp(16), dp(12))
         }
         panel.addView(input)

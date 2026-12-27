@@ -114,8 +114,15 @@ internal class DonationDialog(private val activity: Activity, private val api: I
         }
         refresh()
         if (error != null) {
-            dialog = AlertDialog.Builder(activity).setTitle(R.string.donate)
-                .setMessage(error.accountMessage(activity)).setPositiveButton(android.R.string.ok, null).show()
+            val alert = AlertDialog.Builder(activity).setTitle(R.string.donate)
+                .setMessage(error.accountMessage(activity))
+            if (error is AccountFailure && error.reason == R.string.donation_balance_low) {
+                alert.setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(R.string.wallet_topup) { _, _ ->
+                        activity.startActivity(android.content.Intent(activity, WuraActivity::class.java))
+                    }
+            } else alert.setPositiveButton(android.R.string.ok, null)
+            dialog = alert.show()
         }
     }
 

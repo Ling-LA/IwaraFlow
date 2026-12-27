@@ -528,7 +528,7 @@
     <string name="ui_cef9b544ea3f" formatted="false">"이전 작품은 1년 이상 된 좋아요가 많은 영상입니다. 그룹마다 무작위로 배치하여 최근 영상과 이전 우수 작품의 균형을 맞춥니다."</string>
     <string name="ui_3fe8c15abf64" formatted="false">"OpenAI 호환 채팅 API를 사용할 수 있습니다. 주소는 /v1까지 입력하면 /chat/completions가 자동 추가됩니다. 모델명을 비우면 %1$s를 사용합니다."</string>
     <string name="ui_f145d8ce9386" formatted="false">"끄면 기기 기록을 공유합니다. 켜면 계정 및 비로그인 기록을 분리하고 기존 공유 데이터는 유지합니다. 백업은 현재 범위만 포함하며 공식 재생목록은 항상 계정별로 동기화됩니다."</string>
-    <string name="ui_2f1d7a777790" formatted="false">"기본적으로 기기의 관심사를 공유합니다. 켜면 학습/수동 관심사 및 차단을 계정과 비로그인 상태별로 분리하고 공유 데이터는 유지합니다. 기록과 이전 즐겨찾기는 별도 설정이며 백업은 현재 범위에 적용됩니다."</string>
+    <string name="ui_516cbc50279f" formatted="false">"기본적으로 관심사를 계정별로 분리합니다. 학습 및 수동 관심사와 차단은 계정과 비로그인 상태별로 저장됩니다. 끄면 공유 데이터를 사용할 수 있습니다. 기록과 이전 즐겨찾기는 별도 설정이며 백업은 현재 범위에 적용됩니다."</string>
     <string name="ui_42a6a6ce791f" formatted="false">"IwaraFlow %1$s\n\nAndroid 네이티브 Iwara 영상 클라이언트\n개발자: Ling-LA\n\n연속 재생, 검색, 맞춤 추천 및 탄막 댓글을 지원합니다.\n서드파티 클라이언트입니다."</string>
     <string name="ui_5d337b560299" formatted="false">"AI 번역이 설정되어 있으면 같은 모델로 검색어 의미와 통용 명칭을 확인합니다. 불확실한 단어는 원문을 유지하며 모든 검색어가 일치해야 합니다. 제작자 이름은 번역하지 않습니다. 추가 토큰과 유료 모델 요금이 발생할 수 있습니다."</string>
     <string name="ui_99282311e892" formatted="false">"소개 패널의 추천 이유 아래에 소스, 품질, 최신성, 관심사, 무작위성 및 일치 태그 점수를 표시합니다. 진단용이므로 평소에는 꺼두어도 됩니다."</string>

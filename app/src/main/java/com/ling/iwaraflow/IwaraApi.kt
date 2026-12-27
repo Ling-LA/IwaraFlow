@@ -788,7 +788,12 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
     internal fun sendDonation(offer: DonationOffer, amount: Long, message: String, callback: (Result<Unit>) -> Unit) =
         enqueue(callback) { runCatching { donations.send(offer, amount, message) } }
 
-    fun getCurrentUserBlocking(): IwaraAuthor {
+    fun getCurrentUserBlocking(): IwaraAuthor = readMyProfile().author
+
+    internal fun myProfile(callback: (Result<MyProfile>) -> Unit) =
+        enqueue(callback) { runCatching { readMyProfile() } }
+
+    private fun readMyProfile(): MyProfile {
         if (!isLoggedIn()) throw IOException("请先登录 Iwara")
         val revision = SecureSessionStore.accountRevision
         val root = getJsonObject("$apiRoot/user", requireAuth = true)
@@ -798,7 +803,21 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
             check(revision == SecureSessionStore.accountRevision && isLoggedIn()) { "登录状态已改变" }
             if (author.id.isNotBlank()) session.putSecret("verified_user_id", author.id)
         }
-        return author
+        return MyProfile(author, root.wuraBalance(), revision)
+    }
+
+    internal fun redeemVoucher(profile: MyProfile, code: String, callback: (Result<Unit>) -> Unit) {
+        enqueue(callback) { runCatching {
+            fun verifyOwner() {
+                if (closed || !profile.isCurrent(currentLoginId()) || !isLoggedIn())
+                    throw AccountFailure(R.string.wallet_owner_changed)
+            }
+            verifyOwner()
+            val auth = ensureAccessTokenBlocking() ?: throw AccountFailure(R.string.account_expired)
+            val requests = AccountRequests(apiRoot, client)
+            val wallet = VoucherRedemption(requests)
+            wallet.redeem(profile.author.id, auth, code, ::verifyOwner)
+        } }
     }
 
     fun getFollowingUsers(userId: String, page: Int = 0, callback: (Result<FollowingPage>) -> Unit) {

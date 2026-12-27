@@ -373,7 +373,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         api.cancelPendingRequests(); gate.cancelPending()
         querySerial++
         // 主动搜什么就是对什么感兴趣：关键词按标签记进画像。
-        val terms = trimmed.split(Regex("[\\s,，、]+")).filter { it.isNotBlank() }.take(6)
+        val terms = SearchQuery.terms(trimmed).take(6)
         if (terms.isNotEmpty()) history.recordInteractionAsync(VideoItem("search:$trimmed", trimmed, "", terms, 0), HistoryStore.ACTION_SEARCH, HistoryStore.SEARCH_WEIGHT)
         // 已经翻过的词直接用四种写法开搜；没翻过的先按原词搜着，译文回来再补进去。
         // 作者名只按输入的原词搜：作者的用户名就是他自己起的那一个，翻成别的语言反而搜偏。
@@ -432,9 +432,13 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
                 groups[index] = expanded.ifEmpty { listOf(term) }
                 remaining--
                 if (remaining != 0) return@expand
-                if (matchingNote == UiText.text(R.string.ui_24b0388358f7, "AI 正在核对匹配词…")) matchingNote = UiText.text(R.string.ui_4d04183a45f9, "AI 建议匹配词，请在调整匹配词中核对")
+                val automatic = SearchQuery.automatic(groups)
+                if (matchingNote == UiText.text(R.string.ui_24b0388358f7, "AI 正在核对匹配词…")) {
+                    matchingNote = if (automatic.groups.any { it.size > 1 && SearchQuery.knownAliases(it.first()) == null })
+                        UiText.text(R.string.ui_4d04183a45f9, "AI 建议匹配词，请在调整匹配词中核对") else ""
+                }
                 updateStatus()
-                val updated = ManualSearchTerms(this).merge(SearchQuery(groups.toList()))
+                val updated = ManualSearchTerms(this).merge(automatic)
                 if (updated == searchPlan) return@expand
                 availablePlan = updated
                 searchPlan = updated
@@ -464,10 +468,15 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
             setPadding(24, 8, 24, 8)
         }
         extra.addView(TextView(this).apply { text = UiText.text(R.string.ui_a39c789b8f2c, "以下为词库、翻译或 AI 建议；可取消错误词。手动补充的别名会保存在本机。") })
-        val groupChoice = android.widget.Spinner(this).apply {
-            adapter = android.widget.ArrayAdapter(this@SearchActivity, android.R.layout.simple_spinner_dropdown_item, terms)
+        val groupChoice = OptionField(this, R.string.option_term, terms)
+        val customWord = EditText(this).apply {
+            hint = UiText.text(R.string.ui_b559fb37f847, "补充该关键词的别名，用逗号分隔")
+            setBackgroundResource(R.drawable.bg_input)
+            val inset = (12 * resources.displayMetrics.density).toInt()
+            setPadding(inset, inset, inset, inset)
+            setHintTextColor(getColor(R.color.page_secondary))
+            textSize = 14f; setSingleLine()
         }
-        val customWord = EditText(this).apply { hint = UiText.text(R.string.ui_b559fb37f847, "补充该关键词的别名，用逗号分隔"); setSingleLine() }
         extra.addView(groupChoice); extra.addView(customWord)
         androidx.appcompat.app.AlertDialog.Builder(this).setTitle(UiText.text(R.string.ui_f2151cb86790, "匹配词：同组任一，不同关键词全部匹配"))
             .setView(extra)
@@ -548,7 +557,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
         sortChips.forEach { (key, view) ->
             val selected = key == sortKey
             view.setBackgroundResource(if (selected) R.drawable.bg_sort_chip_active else R.drawable.bg_sort_chip)
-            view.setTextColor(if (selected) 0xFFFFFFFF.toInt() else UiPalette.resolve(this, 0xFF285C7B.toInt()))
+            view.setTextColor(getColor(if (selected) R.color.page_surface else R.color.page_accent))
             view.setTypeface(null, if (selected) android.graphics.Typeface.BOLD else android.graphics.Typeface.NORMAL)
         }
         orderToggle.text = if (sortDescending) UiText.text(R.string.ui_a3ccfd5be651, "倒序 ↓") else UiText.text(R.string.ui_ececd4de66e3, "顺序 ↑")

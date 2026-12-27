@@ -2,7 +2,6 @@
 
 package com.ling.iwaraflow
 
-import android.app.AlertDialog
 import android.content.res.ColorStateList
 import android.os.Handler
 import android.os.Looper
@@ -1660,18 +1659,18 @@ class VideoAdapter(
 
         private fun openSourceDialog(item: VideoItem, sources: List<VideoSource>, forDownload: Boolean) {
             val labels = sources.map { if (it.score >= 10000) UiText.text(R.string.ui_1ef1b48ad4b5, "%1\$s（原画）", it.name) else it.name }.toTypedArray()
-            AlertDialog.Builder(itemView.context)
-                .setTitle(if (forDownload) UiText.text(R.string.ui_6f401794a1d7, "选择下载清晰度") else UiText.text(R.string.ui_dda659a8833d, "播放清晰度"))
-                .setItems(labels) { _, which ->
-                    val source = sources[which]
-                    if (forDownload) onDownload(item, source)
-                    else {
-                        item.selectedQuality = source.name
-                        item.streamUrl = source.url
-                        quality.text = UiText.text(R.string.ui_0e1922d93995, "画质\n%1\$s", source.name)
-                        prepareChosenSource(item, sources, preservePosition = true)
-                    }
-                }.show()
+            val title = if (forDownload) UiText.text(R.string.ui_6f401794a1d7, "选择下载清晰度") else UiText.text(R.string.ui_dda659a8833d, "播放清晰度")
+            val selected = if (forDownload) -1 else sources.indexOfFirst { it.url == item.streamUrl }
+            showOptions(itemView.context, title, labels.toList(), selected) { which ->
+                val source = sources[which]
+                if (forDownload) onDownload(item, source)
+                else {
+                    item.selectedQuality = source.name
+                    item.streamUrl = source.url
+                    quality.text = UiText.text(R.string.ui_0e1922d93995, "画质\n%1\$s", source.name)
+                    prepareChosenSource(item, sources, preservePosition = true)
+                }
+            }
         }
 
         private fun loadFullscreenDescription() {

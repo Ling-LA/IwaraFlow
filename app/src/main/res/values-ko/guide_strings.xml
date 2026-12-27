@@ -1,0 +1,20 @@
+<resources>
+    <string name="guide_title">기능 가이드</string>
+    <string name="guide_more">더 알아보기</string>
+    <string name="guide_summary">목록 복귀, 계정, 후원, 충전, 재생 및 네트워크 문제</string>
+    <string name="guide_tap_pause">탭하여 재생 또는 일시 정지 · 두 번 탭하여 좋아요\n버튼과 글자를 피해 길게 누르세요.\n댓글을 0.5초 누르면 탄막을 작성합니다.</string>
+    <string name="guide_tap_controls">탭하여 조작 버튼 전환 · 두 번 탭하여 좋아요\n버튼과 글자를 피해 길게 누르세요.\n댓글을 0.5초 누르면 탄막을 작성합니다.</string>
+    <string name="guide_browse">탐색 및 돌아가기</string>
+    <string name="guide_browse_body">팔로잉, 트렌딩, 탐색에서 영상을 연 경우 기기의 뒤로 가기로 목록에 돌아갑니다. 탐색 왼쪽은 최신, 오른쪽은 인기입니다. 검색, 작가, 즐겨찾기는 왼쪽 위 버튼도 사용할 수 있습니다.</string>
+    <string name="guide_playback">재생 및 반응</string>
+    <string name="guide_playback_body">위아래로 쓸어 영상을 바꾸고 좌우로 쓸어 탐색하세요. 중앙이나 좋아요를 1.5초 누르면 좋아요, 저장, 팔로우를 함께 합니다. 별을 길게 누르면 재생목록을 고릅니다.</string>
+    <string name="guide_retry">재생 문제</string>
+    <string name="guide_retry_body">일시적인 오류는 재시도 표시가 있는 카드를 누르세요. 친구 전용, 삭제 또는 제한된 영상은 재생되지 않을 수 있습니다. HTTP 451은 접근 제한입니다.</string>
+    <string name="guide_login">가입 및 계정 전환</string>
+    <string name="guide_login_body">홈 메뉴에서 로그인하세요. 가입 시 본인의 이메일 인증 링크를 앱에 붙여 넣으세요. 계정 저장 및 자동 로그인이 가능합니다. 프로필로 전환하고 ＋로 추가하며 관리 메뉴에서 삭제합니다.</string>
+    <string name="guide_support">작가 후원</string>
+    <string name="guide_support_body">로그인 후 작가 프로필을 여세요. 후원 가능한 경우 팔로우와 친구 버튼 옆에 후원이 표시됩니다. Wura 수량과 선택 메시지를 입력하고 받는 사람과 금액을 확인하세요.</string>
+    <string name="guide_wallet_body">내 프로필에서 잔액을 확인하고 충전을 눌러 수량을 고른 후 iwara.shop에서 구매하세요. 앱에 돌아와 코드와 계정을 확인하세요. 기존 코드도 등록할 수 있습니다. 결과가 불확실하면 잔액과 거래 기록부터 확인하세요.</string>
+    <string name="guide_network">관심사 및 네트워크</string>
+    <string name="guide_network_body">관심사는 기본적으로 계정별로 분리됩니다. 데이터 및 저장소에서 끄면 공유 관심사를 볼 수 있습니다. 저장한 프록시는 새 요청부터 적용됩니다. 진단에서 도메인, 프록시 유형 및 상태 코드를 확인하세요.</string>
+</resources>

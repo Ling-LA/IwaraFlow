@@ -1,0 +1,24 @@
+<resources>
+    <string name="wallet_topup">충전</string>
+    <string name="wallet_title">Wura 충전</string>
+    <string name="wallet_balance">Wura 잔액</string>
+    <string name="wallet_refresh">새로고침</string>
+    <string name="wallet_buy">충전 수량 선택</string>
+    <string name="wallet_instructions">iwara.shop에서 코드를 구매한 뒤 여기로 돌아와 등록하세요. 실제 가격과 재고는 상점에서 확인하세요.</string>
+    <string name="wallet_open_shop">공식 상점 열기</string>
+    <string name="wallet_redeem_title">코드 등록</string>
+    <string name="wallet_recipient">충전 계정  %1$s</string>
+    <string name="wallet_code">Wura 코드 입력</string>
+    <string name="wallet_redeem">등록하기</string>
+    <string name="wallet_confirm">계정 확인</string>
+    <string name="wallet_confirm_for">%1$s 계정에 등록할까요? 코드는 한 번만 사용할 수 있으니 계정을 확인하세요.</string>
+    <string name="wallet_success">코드가 접수되었습니다. 새 잔액을 확인하세요.</string>
+    <string name="wallet_submitting">등록 중…</string>
+    <string name="wallet_loading">잔액 확인 중…</string>
+    <string name="wallet_balance_unavailable">잔액을 확인할 수 없습니다. 새로고침을 눌러 주세요.</string>
+    <string name="wallet_owner_changed">계정이 변경되었습니다. 내 프로필을 다시 열어 주세요.</string>
+    <string name="wallet_invalid_code">유효하지 않거나 사용된 코드입니다. 코드를 확인하세요.</string>
+    <string name="wallet_rejected">코드 등록이 거절되었습니다. 계정 권한을 확인하세요.</string>
+    <string name="wallet_unknown">등록 결과를 알 수 없습니다. 다시 시도하기 전에 잔액 및 공식 사이트의 거래 기록을 확인하세요.</string>
+    <string name="wallet_no_browser">사용 가능한 브라우저가 없습니다. 브라우저에서 iwara.shop을 방문하세요.</string>
+</resources>

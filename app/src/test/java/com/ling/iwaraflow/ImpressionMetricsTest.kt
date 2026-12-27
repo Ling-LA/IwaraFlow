@@ -103,10 +103,13 @@ class ImpressionMetricsTest {
 
     /** 曝光表还空着（刚升级上来）时退回老口径，至少有个数可看。 */
     @Test fun withoutAnyImpressionItFallsBackToTheBehaviourTable() {
+        AppPrefs(RuntimeEnvironment.getApplication()).isolateInterests = false
         history.recordInteraction(video("v1"), "watch", 0.9)
         history.recordWatch(video("v1"), positionMs = 30_000, durationMs = 60_000, completed = false)
         val metrics = history.recommendationMetrics()
         assertEquals(1, metrics.samples)
         assertEquals(30_000L, metrics.averageWatchMs)
+        AppPrefs(RuntimeEnvironment.getApplication()).isolateInterests = true
+        assertEquals(0, history.recommendationMetrics().samples)
     }
 }

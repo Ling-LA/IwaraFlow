@@ -15,7 +15,7 @@ class ClipboardLinkHandler : Application.ActivityLifecycleCallbacks {
     private var inspectedTimestamp = Long.MIN_VALUE
 
     override fun onActivityResumed(activity: Activity) {
-        if (activity is RegisterActivity || activity is WebRegistrationActivity) return
+        if (activity is RegisterActivity || activity is WebRegistrationActivity || activity is WuraActivity) return
         val decor = activity.window.decorView
         val listener = ViewTreeObserver.OnWindowFocusChangeListener { focused ->
             if (focused && !activity.isInPictureInPictureMode) {

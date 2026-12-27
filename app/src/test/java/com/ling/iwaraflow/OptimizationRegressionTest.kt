@@ -101,6 +101,7 @@ class OptimizationRegressionTest {
     @Test fun accountScopesKeepFavorites() {
         val prefs = AppPrefs(app); val history = HistoryStore(app)
         try {
+            prefs.isolateInterests = false // Simulate data saved before per-account isolation.
             history.setManualTagPreference("shared", 1)
             history.setLocalFavorite(video("saved"), true)
             prefs.isolateInterests = true; history.accountId = "A"
@@ -112,7 +113,29 @@ class OptimizationRegressionTest {
             prefs.isolateInterests = false; assertEquals(mapOf("shared" to 1), history.manualTagPreferences())
         } finally { prefs.isolateInterests = false; history.close() }
     }
-    @Test fun privateBrowsingSkipsLearningAndHistoryButHonorsExplicitFavorite() {
+
+    @Test fun defaultInterestIsolation() {
+        val store = app.getSharedPreferences(AppPrefs.FILE, 0)
+        store.edit().remove("isolate_interests").remove("isolate_library").apply()
+        val prefs = AppPrefs(app)
+        assertTrue(prefs.isolateInterests)
+        assertFalse(prefs.isolateLibrary)
+        HistoryStore(app).use { history ->
+            history.accountId = "creator-one"
+            history.setManualTagPreference("camera", 1)
+            history.accountId = "creator-two"
+            assertFalse("camera" in history.manualTagPreferences())
+            history.accountId = ""
+            assertFalse("camera" in history.manualTagPreferences())
+            history.accountId = "creator-one"
+            assertEquals(1, history.manualTagPreferences()["camera"])
+        }
+        prefs.isolateInterests = false
+        prefs.isolateLibrary = true
+        assertFalse(AppPrefs(app).isolateInterests)
+        assertTrue(AppPrefs(app).isolateLibrary)
+    }
+    @Test fun privateModeKeepsOnlyFavorites() {
         val prefs = AppPrefs(app); val history = HistoryStore(app); prefs.privateBrowsing = true
         try {
             val v = video("private"); history.recordWatch(v, 10, 100, false); history.recordInteraction(v, "like", 2.0); history.markSeen(v.id)
@@ -131,13 +154,13 @@ class OptimizationRegressionTest {
             assertEquals(ids.reversed(), SavedLibrary.page(h.readableDatabase, true, 0, 1000, ascending = true).items.map { it.id })
         } finally { h.close() }
     }
-    @Test fun backupRoundtripIncludesManualSystemAndMutesButNoCredentials() {
+    @Test fun backupPreservesOnlyPreferences() {
         val h = HistoryStore(app)
         try {
             h.setLocalFavorite(video("v"), true); h.setManualTagPreference("music", 1); h.mute(HistoryStore.MUTE_TAG, "animation")
-            val text = LocalDataBackup.export(h.readableDatabase, multipliers = mapOf("music" to .5))
-            h.writableDatabase.delete("favorites", null, null); h.writableDatabase.delete("manual_tag_preferences", null, null)
-            var imported = emptyMap<String, Double>(); assertEquals(2, LocalDataBackup.restore(h.writableDatabase, text) { imported = it })
+            val text = LocalDataBackup.export(h.libraryDatabase, h.interestDatabase, mapOf("music" to .5))
+            h.libraryDatabase.delete("favorites", null, null); h.interestDatabase.delete("manual_tag_preferences", null, null)
+            var imported = emptyMap<String, Double>(); assertEquals(2, LocalDataBackup.restore(h.libraryDatabase, text, h.interestDatabase) { imported = it })
             assertTrue(h.isLocalFavorite("v")); assertEquals(1, h.manualTagPreferences()["music"]); assertEquals(.5, imported["music"]!!, .001)
             assertFalse(text.contains("refresh_token")); assertFalse(text.contains("history"))
         } finally { h.close() }
@@ -146,11 +169,11 @@ class OptimizationRegressionTest {
         val h = HistoryStore(app)
         try {
             h.recordInteraction(video("legacy"), "like", 2.0)
-            h.writableDatabase.execSQL("UPDATE preference_entities SET score=100")
-            val backup = LocalDataBackup.export(h.readableDatabase)
-            h.writableDatabase.delete("preference_entities", null, null)
-            assertTrue(LocalDataBackup.restore(h.writableDatabase, backup) > 0)
-            h.readableDatabase.rawQuery("SELECT MAX(score) FROM preference_entities", null).use { c -> c.moveToFirst(); assertEquals(8.0, c.getDouble(0), .001) }
+            h.interestDatabase.execSQL("UPDATE preference_entities SET score=100")
+            val backup = LocalDataBackup.export(h.libraryDatabase, h.interestDatabase)
+            h.interestDatabase.delete("preference_entities", null, null)
+            assertTrue(LocalDataBackup.restore(h.libraryDatabase, backup, h.interestDatabase) > 0)
+            h.interestDatabase.rawQuery("SELECT MAX(score) FROM preference_entities", null).use { c -> c.moveToFirst(); assertEquals(8.0, c.getDouble(0), .001) }
         } finally { h.close() }
     }
     @Test fun malformedBackupRollsBackAllRows() {

@@ -128,6 +128,8 @@ object PlaybackGuide {
             viewTreeObserver.addOnPreDrawListener(geometryListener)
         }
         override fun onDetachedFromWindow() {
+            details?.dismiss()
+            details = null
             if (viewTreeObserver.isAlive) viewTreeObserver.removeOnPreDrawListener(geometryListener)
             super.onDetachedFromWindow()
         }
@@ -157,6 +159,7 @@ object PlaybackGuide {
                 controls, item?.getTag(R.id.chrome_mode) != PauseSeekBar.MODE_FULLSCREEN)
         }
         private val switch = TextView(activity).apply { textSize = 12f; setTextColor(-1); gravity = Gravity.CENTER; minHeight = dp(40) }
+        private var details: android.app.Dialog? = null
         init {
             setWillNotDraw(false); setBackgroundColor(0xD0182532.toInt()); isClickable = true; isFocusable = true
             addView(heading); zones.forEach { addView(it) }; addView(controlCaption)
@@ -166,15 +169,23 @@ object PlaybackGuide {
                 setPadding(0, 0, 0, dp(4))
             })
             footer.addView(TextView(activity).apply {
-                text = UiText.text(R.string.ui_6685ee9a5e62, "仅在空白画面长按；导航、按钮和底部信息区除外\n单击暂停 / 显示控件 · 双击点赞\n长按评论 0.5 秒：快捷发送弹幕评论"); textSize = 11f; setTextColor(-1); gravity = Gravity.CENTER
+                text = ActivityGuide.tapHint(activity)
+                textSize = 11f; setTextColor(-1); gravity = Gravity.CENTER
             })
             val actions = LinearLayout(activity).apply { gravity = Gravity.CENTER }
-            actions.addView(switch, LinearLayout.LayoutParams(dp(148), dp(44)))
+            actions.addView(switch, LinearLayout.LayoutParams(0, dp(48), 1.25f))
+            actions.addView(TextView(activity).apply {
+                text = activity.getString(R.string.guide_more)
+                textSize = 13f; setTextColor(0xFFA6DEFF.toInt()); gravity = Gravity.CENTER
+                setOnClickListener {
+                    if (details?.isShowing != true) details = ActivityGuide.show(activity)
+                }
+            }, LinearLayout.LayoutParams(0, dp(48), 1f))
             actions.addView(TextView(activity).apply {
                 text = UiText.text(R.string.ui_de32e20193ad, "知道了"); contentDescription = UiText.text(R.string.ui_bbfb08ea1c53, "关闭操作引导"); textSize = 15f; setTextColor(0xFF17324A.toInt()); gravity = Gravity.CENTER
                 background = GradientDrawable().apply { setColor(-1); cornerRadius = 24*density }
                 setOnClickListener { close() }
-            }, LinearLayout.LayoutParams(dp(100), dp(44)))
+            }, LinearLayout.LayoutParams(0, dp(44), .9f))
             footer.addView(actions); addView(footer)
             switch.setOnClickListener { switchOrientation(!horizontal) }
             updateLabels()

@@ -32,7 +32,8 @@ class RecommendationMetricsTest {
         assertTrue(metrics.summary().contains("没有足够"))
     }
 
-    @Test fun theSkipRateAndReactionRateComeFromRecentBehaviour() {
+    @Test fun legacyReactionRate() {
+        AppPrefs(RuntimeEnvironment.getApplication()).isolateInterests = false
         repeat(3) { history.recordInteraction(video("s$it", "Bob"), HistoryStore.ACTION_SKIP, -0.5) }
         history.recordInteraction(video("w1", "Alice"), "watch", 0.9)
         history.recordInteraction(video("l1", "Alice"), "like", 2.0)
@@ -44,7 +45,8 @@ class RecommendationMetricsTest {
         assertTrue("三条都是同一个作者，重复率不该是 0", metrics.authorRepeatRate > 0.0)
     }
 
-    @Test fun watchTimeAndCompletionComeFromTheHistoryTable() {
+    @Test fun legacyWatchTime() {
+        AppPrefs(RuntimeEnvironment.getApplication()).isolateInterests = false
         history.recordWatch(video("v1"), positionMs = 30_000L, durationMs = 60_000L, completed = false)
         history.recordWatch(video("v2"), positionMs = 90_000L, durationMs = 90_000L, completed = true)
         // 摘要只有在有观看行为时才写细节。
@@ -75,7 +77,7 @@ class RecommendationMetricsTest {
         assertEquals("负权重也跟着没了", 0.0, restored.score(video("v2", "Muted", listOf("banned"))), 1e-9)
     }
 
-    @Test fun restoringSomethingThatWasNeverMutedChangesNothing() {
+    @Test fun restoringUnknownMuteIsNoOp() {
         assertEquals(0, history.forgetDislike(DislikeSheet.Kind.AUTHOR, "nobody"))
         assertEquals(0, history.forgetDislike(DislikeSheet.Kind.TAG, ""))
     }

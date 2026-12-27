@@ -53,6 +53,25 @@ class PlaybackGuideSessionTest {
             assertFalse(activity.getSharedPreferences(AppPrefs.FILE, 0).getBoolean(PlaybackGuide.key(true), false))
         } finally { PlaybackGuide.dismiss(activity); controller.pause().stop().destroy() }
     }
+    @Test fun guideUsesCurrentTapPreferenceAndExplainsNewActions() {
+        val controller = Robolectric.buildActivity(Host::class.java).setup()
+        val host = controller.get()
+        try {
+            val prefs = AppPrefs(host)
+            prefs.tapToPause = false
+            assertEquals(host.getString(R.string.guide_tap_controls), ActivityGuide.tapHint(host))
+            prefs.tapToPause = true
+            PlaybackGuide.show(host, false)
+            val guide = host.window.decorView.findViewWithTag<View>("playback_gesture_guide")
+            texts(guide).single { it.text == host.getString(R.string.guide_more) }.performClick()
+            val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog()
+            val content = texts(dialog.window!!.decorView).joinToString { it.text }
+            listOf(R.string.guide_tap_pause, R.string.guide_search_body, R.string.guide_browse_body,
+                R.string.guide_wallet_body, R.string.guide_network_body).forEach { assertTrue(content.contains(host.getString(it))) }
+            dialog.cancel()
+            assertTrue(PlaybackGuide.isActive(host))
+        } finally { PlaybackGuide.dismiss(host); controller.pause().stop().destroy() }
+    }
     @Test fun backRestoresOriginalFullscreenAndNotifiesExactlyOnce() {
         val controller = Robolectric.buildActivity(Host::class.java).setup()
         val activity = controller.get()

@@ -1,0 +1,11 @@
+<resources>
+    <string name="option_classics">老片穿插频率</string>
+    <string name="option_skip">快进与后退</string>
+    <string name="option_proxy">代理类型</string>
+    <string name="option_translation">翻译服务</string>
+    <string name="option_ai">AI 服务商</string>
+    <string name="option_method">请求方式</string>
+    <string name="option_term">选择关键词</string>
+    <string name="option_ai_short">AI 翻译 · 兼容 OpenAI</string>
+    <string name="guide_search_body">视频名和标签搜索要求每个关键词都命中，同一词的多语言别名命中一个即可。用引号搜索短语。点「调整匹配词」可取消误译、补充别名或仅使用原词。作者名只搜原文。</string>
+</resources>

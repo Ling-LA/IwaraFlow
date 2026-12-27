@@ -26,8 +26,7 @@ internal class DonationClient(root: String, base: OkHttpClient, private val acco
         val me = requests.request("user", auth)
         if (me.optJSONObject("user")?.optString("id") != owner.account)
             throw AccountFailure(R.string.donation_unavailable)
-        return me.opt("balance")?.toString()?.toLongOrNull()?.takeIf { it >= 0 }
-            ?: throw AccountFailure(R.string.donation_unavailable)
+        return me.wuraBalance() ?: throw AccountFailure(R.string.donation_unavailable)
     }
 
     fun prepare(author: IwaraAuthor): DonationOffer {

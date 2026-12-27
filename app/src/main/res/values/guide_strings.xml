@@ -1,0 +1,20 @@
+<resources>
+    <string name="guide_title">功能指南</string>
+    <string name="guide_more">更多操作</string>
+    <string name="guide_summary">列表返回、账号管理、打赏与充值、播放重试和网络诊断</string>
+    <string name="guide_tap_pause">单击暂停或继续播放 · 双击点赞\n长按画面时请避开按钮、导航和底部信息\n长按评论按钮 0.5 秒可写弹幕</string>
+    <string name="guide_tap_controls">单击切换播放控件 · 双击点赞\n长按画面时请避开按钮、导航和底部信息\n长按评论按钮 0.5 秒可写弹幕</string>
+    <string name="guide_browse">浏览和返回</string>
+    <string name="guide_browse_body">从「关注」「流行」或「发现」打开视频后，使用手机返回手势或返回键回到原列表。「发现」左侧是最新，右侧是人气。搜索、作者和收藏等页面仍可点左上角返回。</string>
+    <string name="guide_playback">播放与互动</string>
+    <string name="guide_playback_body">上下滑动切换视频，左右滑动调整进度。长按画面中间或点赞按钮 1.5 秒可点赞、收藏并关注。长按星标选择收藏夹。</string>
+    <string name="guide_retry">遇到播放问题</string>
+    <string name="guide_retry_body">搜索或作者列表中显示「点击重试」时，点卡片即可重试。仅限好友、已删除或访问受限的作品需要满足相应条件。HTTP 451 表示访问受限。</string>
+    <string name="guide_login">注册、登录和切换账号</string>
+    <string name="guide_login_body">在主页右上角菜单点「登录 Iwara」。点「注册」后验证邮箱，把本人邮件里的激活链接粘贴回应用。登录时可保存账号或开启自动登录。选头像切换账号，点「＋」添加，在「账号管理」移除本机凭证。</string>
+    <string name="guide_support">给作者打赏</string>
+    <string name="guide_support_body">登录后打开其他作者主页。支持打赏时，「打赏」会出现在关注和好友按钮旁。输入 Wura 数量和可选留言，核对作者及金额后确认支付。</string>
+    <string name="guide_wallet_body">打开「我的」查看余额，点「充值」选择数量，前往 iwara.shop 购买。获得兑换码后，回到充值页输入并核对到账账号。已有兑换码可直接兑换。支付或兑换结果不明时，先刷新余额并查交易记录。</string>
+    <string name="guide_network">兴趣和网络设置</string>
+    <string name="guide_network_body">「设置 → 数据与存储」中，兴趣默认按账号隔离，关闭后可查看原来的共享兴趣。保存代理设置后，新请求立即生效。在「设置 → 诊断信息」可查看榜单请求的域名、代理类型和状态码。</string>
+</resources>

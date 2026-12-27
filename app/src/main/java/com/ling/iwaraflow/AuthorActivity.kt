@@ -204,6 +204,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                     nameView.text = loaded.name
                     usernameView.text = "@${loaded.username}"
                     descriptionView.text = loaded.description
+                    descriptionView.visibility = if (loaded.description.isBlank()) View.GONE else View.VISIBLE
                     AvatarImages.bind(findViewById(R.id.authorAvatar), loaded.avatarUrl)
                     refreshRelationUi()
                     if (api.isLoggedIn()) {

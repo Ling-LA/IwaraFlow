@@ -2,6 +2,7 @@
     android:layout_width="match_parent" android:layout_height="match_parent"
     android:orientation="vertical" android:background="@color/page_background">
     <include layout="@layout/view_profile_header" />
+    <include layout="@layout/view_wura_balance" android:visibility="gone" />
     <TextView android:id="@+id/authorStatus"
         android:layout_width="match_parent" android:layout_height="wrap_content"
         android:paddingStart="18dp" android:paddingTop="12dp" android:paddingEnd="18dp" android:paddingBottom="6dp"

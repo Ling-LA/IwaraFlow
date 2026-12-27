@@ -56,10 +56,10 @@ class DataManagementActivity : AppCompatActivity() {
         fun budgetChoice(label: String, values: List<Int>, current: () -> Int, apply: (Int) -> Unit) {
             card.addView(page.action(label) {
                 val names = values.map { if (it == 0) UiText.text(R.string.ui_4ea2cac556cc, "不限额") else "$it MiB" }.toTypedArray()
-                AlertDialog.Builder(this).setTitle(label).setSingleChoiceItems(names, values.indexOf(current())) { dialog, index ->
-                    apply(values[index]); dialog.dismiss()
+                showOptions(this, label, names.toList(), values.indexOf(current())) { index ->
+                    apply(values[index])
                     Toast.makeText(this, UiText.text(R.string.ui_ac80a6f593d4, "预算已更新"), Toast.LENGTH_SHORT).show()
-                }.setNegativeButton(UiText.text(R.string.ui_2cd0f3be8738, "取消"), null).show()
+                }
             })
         }
         budgetChoice(UiText.text(R.string.ui_8ffd1cf3935f, "视频缓存容量上限"), listOf(256, 512, 1024, 2048, 4096, 8192), { prefs.cacheBudgetMb }) {
@@ -74,7 +74,7 @@ class DataManagementActivity : AppCompatActivity() {
                 Toast.makeText(this@DataManagementActivity, UiText.text(R.string.ui_a2ff8aaea332, "已切换兴趣范围，返回推荐页后生效"), Toast.LENGTH_LONG).show()
             }
         })
-        card.addView(page.text(UiText.text(R.string.ui_2f1d7a777790, "默认共用本机兴趣。开启后，每个账号及未登录状态分别保存系统兴趣、手动兴趣和屏蔽；原共享兴趣保留。历史和旧版收藏可通过下面的独立开关调整；导入导出作用于各自当前范围。"), 13f))
+        card.addView(page.text(UiText.text(R.string.ui_516cbc50279f, "默认按账号隔离兴趣。每个账号和未登录状态分别保存系统兴趣、手动兴趣和屏蔽。关闭后可查看原共享兴趣。历史与旧版收藏由下方开关控制，导入导出作用于各自当前范围。"), 13f))
         card.addView(androidx.appcompat.widget.SwitchCompat(this).apply {
             text = UiText.text(R.string.ui_5cd913379d41, "按账号隔离历史与旧版收藏"); isChecked = prefs.isolateLibrary
             setOnCheckedChangeListener { _, enabled ->

@@ -88,7 +88,7 @@ class LikedVideoSyncTest {
      * 登录之后先只种第一页：一个用了多年的账号，第一屏推荐就该已经个性化，
      * 而不是等完整同步翻完几十页、第二次刷新才像样。
      */
-    @Test fun loggingInSeedsTheProfileFromTheFirstPageBeforeTheFullSync() {
+    @Test fun loginSeedsBeforeFullSync() {
         val api = loggedInApi()
         val history = HistoryStore(RuntimeEnvironment.getApplication())
         val prefs = AppPrefs(RuntimeEnvironment.getApplication()).apply { likedSyncAt = 0L }

@@ -24,7 +24,7 @@ class ExtraLikeSignalTest {
         prefs.likeStates.apply(item)
     }
 
-    @Test fun onlyAlreadyLikedVideosGetOneSmallSignalWithoutChangingPublicLikeCount() {
+    @Test fun extraSignalKeepsPublicCount() {
         val item = item()
         assertFalse(history.recordExtraLike(item))
         liked(item)
@@ -41,6 +41,7 @@ class ExtraLikeSignalTest {
     // Robolectric includes the method name in its temporary path; keep it short enough
     // for native SQLite on Windows when the isolated database adds its account hash.
     @Test fun onceAcrossReopenAndScopes() {
+        prefs.isolateInterests = false
         val item = item(); liked(item)
         assertTrue(history.recordExtraLike(item))
         history.writableDatabase.delete("interactions", null, null)
@@ -54,7 +55,7 @@ class ExtraLikeSignalTest {
         assertNull(history.preferenceProfile().authorWeights["author"])
     }
 
-    @Test fun accountsHaveIndependentAllowanceAndNeverInheritEachOthersExtraSignal() {
+    @Test fun extraSignalsStayWithTheirAccount() {
         val item = item(); liked(item); assertTrue(history.recordExtraLike(item))
         account("two-account"); history.accountId = "two-account"
         assertNull(history.preferenceProfile().authorWeights["author"])

@@ -1,0 +1,20 @@
+<resources>
+    <string name="guide_title">Feature guide</string>
+    <string name="guide_more">More tips</string>
+    <string name="guide_summary">Navigation, accounts, tips, Wura, playback and connection issues</string>
+    <string name="guide_tap_pause">Tap to pause or play · Double-tap to like\nHold away from controls and text.\nHold Comments for 0.5 s to write a live comment.</string>
+    <string name="guide_tap_controls">Tap to toggle controls · Double-tap to like\nHold away from controls and text.\nHold Comments for 0.5 s to write a live comment.</string>
+    <string name="guide_browse">Browse and go back</string>
+    <string name="guide_browse_body">From Following, Trending or Explore, use system Back to return to the list. Explore shows newest on the left and popular on the right. Search, creator and saved videos also have a back button.</string>
+    <string name="guide_playback">Playback and reactions</string>
+    <string name="guide_playback_body">Swipe vertically to change videos or horizontally to seek. Hold the center or Like for 1.5 s to like, save and follow. Hold the star to pick a playlist.</string>
+    <string name="guide_retry">Playback problems</string>
+    <string name="guide_retry_body">Tap a card marked Tap to retry after a temporary failure. Private, deleted or restricted videos may be unavailable. HTTP 451 means access is restricted.</string>
+    <string name="guide_login">Register and switch accounts</string>
+    <string name="guide_login_body">Open the home menu and choose Sign in. Register with your email, then paste your own activation link. Save accounts or enable auto sign-in. Choose an avatar, tap + to add one, or remove saved credentials in Manage accounts.</string>
+    <string name="guide_support">Tip a creator</string>
+    <string name="guide_support_body">Sign in and open a creator profile. Eligible creators have a Tip button beside Follow and Friends. Enter the Wura amount and optional note, then verify the recipient and amount before paying.</string>
+    <string name="guide_wallet_body">Open My profile to see your balance. Tap Top up, select a pack and buy at iwara.shop. Return with your code and confirm the account. If you already have a code, redeem it directly. Check balance and transactions before retrying.</string>
+    <string name="guide_network">Preferences and network</string>
+    <string name="guide_network_body">Interests are separate per account by default. Turn isolation off in Data and storage to use shared interests. New requests use saved proxy settings immediately. Diagnostics shows list hosts, proxy types and status codes.</string>
+</resources>

@@ -15,7 +15,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import org.robolectric.shadows.ShadowAlertDialog
+import org.robolectric.shadows.ShadowDialog
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [36], application = android.app.Application::class)
@@ -48,13 +48,13 @@ class WarmQualitySelectionTest {
             set(adapter, "playbackEnabled", true); set(holder, "active", true)
             holder.itemView.findViewById<android.view.View>(R.id.quality).performClick()
             assertEquals("old", requested)
-            val before = ShadowAlertDialog.getLatestAlertDialog()
+            val before = ShadowDialog.getLatestDialog()
             val fresh = old.copy(id = "different")
             adapter.replace(listOf(fresh)); adapter.onBindViewHolder(holder, 0)
             assertTrue("Leaving the card must cancel its pending quality request", cancelled)
             reply(Result.success(listOf(VideoSource("1080", "https://cdn.test/new", 1080))))
             shadowOf(Looper.getMainLooper()).idle()
-            assertSame("A stale request must not open a dialog on another video", before, ShadowAlertDialog.getLatestAlertDialog())
+            assertSame("A stale request must not open a dialog on another video", before, ShadowDialog.getLatestDialog())
             assertTrue(old.refreshSourcesForSelection)
         } finally { adapter.releaseAll(); activity.finish() }
     }
@@ -83,7 +83,7 @@ class WarmQualitySelectionTest {
             adapter.replace(listOf(item)); adapter.onBindViewHolder(holder, 0)
             set(holder, "player", player); set(holder, "active", true); set(adapter, "playbackEnabled", true)
             val quality = holder.itemView.findViewById<android.view.View>(R.id.quality)
-            val previousDialog = ShadowAlertDialog.getLatestAlertDialog()
+            val previousDialog = ShadowDialog.getLatestDialog()
             quality.performClick()
             // The network reply has already queued UI work, so closing the request alone
             // cannot stop it. Suspend and resume the same player before that work executes.
@@ -96,15 +96,18 @@ class WarmQualitySelectionTest {
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals("An obsolete callback must not replace the current choices", cached, item.sources)
             assertTrue(item.refreshSourcesForSelection)
-            assertSame(previousDialog, ShadowAlertDialog.getLatestAlertDialog())
+            assertSame(previousDialog, ShadowDialog.getLatestDialog())
             val current = listOf(VideoSource("Source", "https://cdn.test/current", 10_000))
             replies[1](Result.success(current))
             shadowOf(Looper.getMainLooper()).idle()
             assertEquals(current, item.sources)
             assertFalse(item.refreshSourcesForSelection)
-            val dialog = ShadowAlertDialog.getLatestAlertDialog()
+            val dialog = ShadowDialog.getLatestDialog()
             assertNotSame("The current request still opens its chooser", previousDialog, dialog)
             assertTrue(dialog.isShowing)
+            val chooser = dialog as androidx.appcompat.app.AlertDialog
+            assertEquals(1, chooser.listView.count)
+            assertTrue(chooser.listView.getItemAtPosition(0).toString().contains("Source"))
             dialog.dismiss()
         } finally { adapter.releaseAll(); activity.finish() }
     }

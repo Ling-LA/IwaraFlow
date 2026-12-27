@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@color/page_background" android:orientation="vertical">
+
+    <FrameLayout
+        android:layout_width="match_parent" android:layout_height="56dp"
+        android:background="@color/page_header">
+        <TextView
+            android:id="@+id/walletBack" android:layout_width="wrap_content" android:layout_height="match_parent"
+            android:gravity="center_vertical" android:paddingHorizontal="16dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:text="@string/ui_29ebafb31c58" android:textColor="@color/page_accent"
+            android:textStyle="bold" android:textSize="16sp" />
+        <TextView
+            android:layout_width="match_parent" android:layout_height="match_parent"
+            android:layout_marginHorizontal="82dp" android:gravity="center"
+            android:autoSizeTextType="uniform" android:autoSizeMinTextSize="13sp"
+            android:autoSizeMaxTextSize="18sp" android:maxLines="1"
+            android:text="@string/wallet_title" android:textStyle="bold"
+            android:textColor="@color/page_text" />
+    </FrameLayout>
+
+    <ScrollView
+        android:id="@+id/walletScroll"
+        android:layout_width="match_parent" android:layout_height="match_parent"
+        android:clipToPadding="false" android:paddingBottom="20dp" android:fillViewport="true">
+        <LinearLayout
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:orientation="vertical" android:focusableInTouchMode="true">
+            <include layout="@layout/view_wura_balance" />
+
+            <TextView
+                android:id="@+id/walletNotice"
+                style="@style/WalletNote" android:layout_marginHorizontal="20dp"
+                android:accessibilityLiveRegion="polite" android:visibility="gone" />
+
+            <LinearLayout style="@style/WalletSection">
+                <TextView style="@style/WalletHeading" android:text="@string/wallet_buy" />
+                <LinearLayout
+                    android:id="@+id/walletPacks" android:orientation="vertical"
+                    android:layout_width="match_parent" android:layout_height="wrap_content" />
+
+                <TextView style="@style/WalletNote" android:text="@string/wallet_instructions" />
+                <Button
+                    android:id="@+id/walletShop" style="@style/WalletPrimary"
+                    android:text="@string/wallet_open_shop" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/walletRedeemSection" style="@style/WalletSection">
+                <TextView style="@style/WalletHeading" android:text="@string/wallet_redeem_title" />
+                <TextView
+                    android:id="@+id/walletRecipient"
+                    style="@style/WalletNote"
+                    android:maxLines="2" android:ellipsize="end" />
+                <EditText
+                    android:id="@+id/walletCode" android:layout_width="match_parent"
+                    android:layout_height="wrap_content" android:minHeight="50dp"
+                    android:layout_marginTop="12dp" android:background="@drawable/bg_input"
+                    android:hint="@string/wallet_code" android:inputType="textNoSuggestions|textVisiblePassword"
+                    android:imeOptions="actionDone|flagNoPersonalizedLearning" android:singleLine="true"
+                    android:importantForAutofill="noExcludeDescendants"
+                    android:importantForContentCapture="noExcludeDescendants"
+                    android:paddingHorizontal="14dp" android:paddingVertical="10dp"
+                    android:saveEnabled="false" android:textSize="15sp"
+                    android:textColor="@color/page_text" android:textColorHint="@color/page_secondary" />
+                <Button
+                    android:id="@+id/walletRedeem" style="@style/WalletPrimary"
+                    android:text="@string/wallet_redeem" />
+                <TextView
+                    android:id="@+id/walletResult" style="@style/WalletNote"
+                    android:accessibilityLiveRegion="polite" android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

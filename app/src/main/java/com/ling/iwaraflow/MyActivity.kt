@@ -2,7 +2,6 @@ package com.ling.iwaraflow
 
 import android.content.Intent
 import android.os.Bundle
-import android.view.Gravity
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
@@ -17,13 +16,15 @@ class MyActivity : AppCompatActivity() {
     private lateinit var listAdapter: AuthorVideoListAdapter
     private val videos = mutableListOf<VideoItem>()
     private var me: IwaraAuthor? = null
+    private var activeProfile: MyProfile? = null
+    private var profileRequest = 0
+    private var refreshOnReturn = false
     private var page = 0
     private var loading = false
     private var more = true
     private var generation = 0
     private var refreshAfterUpload = false
     private var descriptionExpanded = false
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     override fun onCreate(state: Bundle?) {
         super.onCreate(state)
@@ -35,17 +36,17 @@ class MyActivity : AppCompatActivity() {
             insets
         }
         status = findViewById(R.id.authorStatus)
+        findViewById<View>(R.id.walletAction).setOnClickListener {
+            if (activeProfile?.isCurrent(api.currentLoginId()) == true) {
+                startActivity(Intent(this, WuraActivity::class.java))
+            } else loadProfile()
+        }
         findViewById<View>(R.id.authorBack).setOnClickListener { finish() }
         findViewById<TextView>(R.id.authorName).text = UiText.text(R.string.ui_7f1d9dd04cd1, "我的")
         findViewById<TextView>(R.id.authorShare).apply {
             text = UiText.text(R.string.ui_9e07e3c0532d, "上传")
             contentDescription = UiText.text(R.string.ui_0b58562cdfb7, "上传视频")
-            setTextColor(android.graphics.Color.WHITE)
-            setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
-            setBackgroundResource(R.drawable.bg_profile_primary)
-            setPadding(dp(24), 0, dp(24), 0)
-            layoutParams = layoutParams.apply { height = dp(48) }
-            gravity = Gravity.CENTER
+            setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_profile_upload, 0, 0, 0)
             setOnClickListener {
                 refreshAfterUpload = true
                 startActivity(Intent(this@MyActivity, UploadActivity::class.java))
@@ -97,13 +98,35 @@ class MyActivity : AppCompatActivity() {
     }
 
     private fun loadProfile() {
-        status.text = UiText.text(R.string.ui_229bc6063d92, "正在读取个人主页…")
-        status.setOnClickListener(null)
-        api.getCurrentUser { result -> runOnUiThread {
-            if (isFinishing || isDestroyed) return@runOnUiThread
-            result.onSuccess { bindProfile(it); loadPage() }
-                .onFailure { status.text = UiText.text(R.string.ui_3858488b86ec, "个人主页读取失败，点击重试"); status.setOnClickListener { loadProfile() } }
+        val ticket = ++profileRequest
+        if (me == null) {
+            status.text = UiText.text(R.string.ui_229bc6063d92, "正在读取个人主页…")
+            status.setOnClickListener(null)
+        }
+        api.myProfile { result -> runOnUiThread {
+            if (isFinishing || isDestroyed || ticket != profileRequest) return@runOnUiThread
+            result.onSuccess { profile ->
+                if (!profile.isCurrent(api.currentLoginId())) { finish(); return@runOnUiThread }
+                val firstLoad = me == null
+                if (!firstLoad && me?.id != profile.author.id) { recreate(); return@runOnUiThread }
+                bindProfile(profile.author)
+                bindWallet(profile)
+                if (firstLoad) loadPage()
+            }.onFailure {
+                if (me == null) {
+                    status.text = UiText.text(R.string.ui_3858488b86ec, "个人主页读取失败，点击重试")
+                    status.setOnClickListener { loadProfile() }
+                } else {
+                    findViewById<TextView>(R.id.walletAmount).setText(R.string.wallet_dash)
+                }
+            }
         } }
+    }
+
+    internal fun bindWallet(profile: MyProfile) {
+        activeProfile = profile
+        findViewById<View>(R.id.walletCard).visibility = View.VISIBLE
+        findViewById<TextView>(R.id.walletAmount).text = profile.balance?.wuraNumber() ?: getString(R.string.wallet_dash)
     }
 
     internal fun bindProfile(user: IwaraAuthor) {
@@ -126,6 +149,15 @@ class MyActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (refreshOnReturn) {
+            refreshOnReturn = false
+            if (activeProfile?.isCurrent(api.currentLoginId()) == false) {
+                findViewById<View>(R.id.walletCard).visibility = View.GONE
+                recreate()
+                return
+            }
+            if (me != null) loadProfile()
+        }
         if (refreshAfterUpload && me != null) {
             refreshAfterUpload = false
             generation++
@@ -134,6 +166,11 @@ class MyActivity : AppCompatActivity() {
             page = 0; more = true; loading = false
             loadPage()
         }
+    }
+
+    override fun onStop() {
+        refreshOnReturn = true
+        super.onStop()
     }
 
     private fun loadPage() {

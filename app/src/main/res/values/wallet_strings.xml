@@ -1,0 +1,25 @@
+<resources>
+    <string name="wallet_dash" translatable="false">—</string>
+    <string name="wallet_topup">充值</string>
+    <string name="wallet_title">Wura 充值</string>
+    <string name="wallet_balance">Wura 余额</string>
+    <string name="wallet_refresh">刷新</string>
+    <string name="wallet_buy">选择充值数量</string>
+    <string name="wallet_instructions">在 iwara.shop 购买兑换码，付款后回到本页兑换。价格和库存以商店为准。</string>
+    <string name="wallet_open_shop">前往官方商店</string>
+    <string name="wallet_redeem_title">已有兑换码</string>
+    <string name="wallet_recipient">到账账号  %1$s</string>
+    <string name="wallet_code">输入 Wura 兑换码</string>
+    <string name="wallet_redeem">确认兑换</string>
+    <string name="wallet_confirm">核对到账账号</string>
+    <string name="wallet_confirm_for">将此兑换码用于 %1$s？请确认账号正确，兑换码只能使用一次。</string>
+    <string name="wallet_success">兑换已受理，请核对最新余额。</string>
+    <string name="wallet_submitting">正在兑换…</string>
+    <string name="wallet_loading">正在更新余额…</string>
+    <string name="wallet_balance_unavailable">暂时无法读取余额，请点击刷新。</string>
+    <string name="wallet_owner_changed">登录账号已变更，请重新进入「我的」。</string>
+    <string name="wallet_invalid_code">兑换码无效或已使用，请核对后再试。</string>
+    <string name="wallet_rejected">兑换请求被拒绝，请确认账号权限。</string>
+    <string name="wallet_unknown">无法确认兑换结果。请先刷新余额并核对官网交易记录，避免重复提交。</string>
+    <string name="wallet_no_browser">没有可打开商店的浏览器。请使用浏览器访问 iwara.shop。</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="option_classics">旧作の表示頻度</string>
+    <string name="option_skip">早送りと巻き戻し</string>
+    <string name="option_proxy">プロキシの種類</string>
+    <string name="option_translation">翻訳サービス</string>
+    <string name="option_ai">AI プロバイダー</string>
+    <string name="option_method">リクエスト方式</string>
+    <string name="option_term">キーワードを選択</string>
+    <string name="option_ai_short">AI 翻訳 · OpenAI 互換</string>
+    <string name="guide_search_body">動画名とタグの検索は全キーワードに一致し、各語の別名はいずれか一つで一致します。フレーズは引用符で囲みます。検索語の調整で誤訳の解除、別名の追加、原文のみの検索ができます。作者名は翻訳しません。</string>
+</resources>

@@ -1,0 +1,11 @@
+<resources>
+    <string name="option_classics">오래된 영상 표시 빈도</string>
+    <string name="option_skip">앞뒤로 이동</string>
+    <string name="option_proxy">프록시 유형</string>
+    <string name="option_translation">번역 서비스</string>
+    <string name="option_ai">AI 제공업체</string>
+    <string name="option_method">요청 방식</string>
+    <string name="option_term">키워드 선택</string>
+    <string name="option_ai_short">AI 번역 · OpenAI 호환</string>
+    <string name="guide_search_body">제목과 태그 검색은 모든 키워드가 일치해야 하며 각 키워드는 별칭 하나만 맞아도 됩니다. 구문은 따옴표로 묶으세요. 검색어 조정에서 오역을 빼거나 별칭을 추가하거나 원문만 사용할 수 있습니다. 작가 이름은 번역하지 않습니다.</string>
+</resources>

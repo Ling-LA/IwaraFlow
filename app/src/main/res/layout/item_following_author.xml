@@ -19,7 +19,7 @@
         android:id="@+id/followingAvatar"
         android:layout_width="58dp"
         android:layout_height="58dp"
-        android:background="#E5F3FC"
+        android:background="@color/page_header"
         android:contentDescription="@string/ui_9fe956ddc889"
         android:scaleType="centerCrop" />
 
@@ -47,7 +47,7 @@
             android:layout_marginTop="2dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="#5E7B91"
+            android:textColor="@color/page_secondary"
             android:textSize="12sp" />
 
         <TextView
@@ -58,7 +58,7 @@
             android:ellipsize="end"
             android:maxLines="1"
             android:text="@string/ui_9fe1d0c9cca3"
-            android:textColor="#8299AA"
+            android:textColor="@color/page_secondary"
             android:textSize="11sp" />
     </LinearLayout>
 
@@ -67,6 +67,6 @@
         android:layout_height="match_parent"
         android:gravity="center"
         android:text="›"
-        android:textColor="#7CA6C2"
+        android:textColor="@color/page_secondary"
         android:textSize="26sp" />
 </LinearLayout>

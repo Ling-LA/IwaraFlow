@@ -528,7 +528,7 @@
     <string name="ui_cef9b544ea3f" formatted="false">"老片指点赞很高、发布超过一年的作品，随机插在每一组里的任意位置。避免短时间刷太多把新片刷没、后面越刷越旧，也避免一直碰不到历史上的高质量作品。"</string>
     <string name="ui_3fe8c15abf64" formatted="false">"任何兼容 OpenAI 聊天接口的中转站都能用：地址写到 /v1 为止即可（会自动补成 /chat/completions），模型名留空用 %1$s。"</string>
     <string name="ui_f145d8ce9386" formatted="false">"关闭时共享设备记录；开启时账号与未登录状态各自独立，原共享记录仍保留。备份仅包含当前范围的旧版本地收藏与兴趣；官方播放列表始终按账号分别同步，不受此开关影响。"</string>
-    <string name="ui_2f1d7a777790" formatted="false">"默认共用本机兴趣。开启后，每个账号及未登录状态分别保存系统兴趣、手动兴趣和屏蔽；原共享兴趣保留。历史和旧版收藏可通过下面的独立开关调整；导入导出作用于各自当前范围。"</string>
+    <string name="ui_516cbc50279f" formatted="false">"默认按账号隔离兴趣。每个账号和未登录状态分别保存系统兴趣、手动兴趣和屏蔽。关闭后可查看原共享兴趣。历史与旧版收藏由下方开关控制，导入导出作用于各自当前范围。"</string>
     <string name="ui_42a6a6ce791f" formatted="false">"IwaraFlow %1$s\n\nAndroid 原生 Iwara 视频浏览客户端\n作者：Ling-LA\n\n支持连续播放、搜索、兴趣推荐和弹幕评论。\n本应用为第三方客户端。"</string>
     <string name="ui_5d337b560299" formatted="false">"开启且已配置 AI 翻译时，使用同一个模型核对搜索词的含义和通行译名。不确定的词保留原文，仍要求全部关键词命中；作者名保持原文搜索。可能额外消耗 token，付费模型可能产生费用。"</string>
     <string name="ui_99282311e892" formatted="false">"打开后简介面板里会在「推荐理由」下面写清这条视频的分是怎么来的：来源 / 质量 / 新鲜度 / 画像 / 扰动各占多少、命中了哪些标签、来自哪一路召回。只用于调推荐算法，平时可以关着。"</string>

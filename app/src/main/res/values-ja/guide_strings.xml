@@ -1,0 +1,20 @@
+<resources>
+    <string name="guide_title">機能ガイド</string>
+    <string name="guide_more">詳しく見る</string>
+    <string name="guide_summary">リストへの戻り方、アカウント、支援、チャージ、再生と通信の問題</string>
+    <string name="guide_tap_pause">タップで再生・一時停止、ダブルタップでいいね\nボタンや文字以外の画面を長押し\nコメントを0.5秒長押しで弾幕を入力</string>
+    <string name="guide_tap_controls">タップで操作表示を切替、ダブルタップでいいね\nボタンや文字以外の画面を長押し\nコメントを0.5秒長押しで弾幕を入力</string>
+    <string name="guide_browse">閲覧と戻る操作</string>
+    <string name="guide_browse_body">フォロー、トレンド、発見から再生した場合は端末の戻る操作で一覧へ。発見は左が新着、右が人気です。検索、作者、お気に入りでは左上からも戻れます。</string>
+    <string name="guide_playback">再生とリアクション</string>
+    <string name="guide_playback_body">上下にスワイプで動画を切り替え、左右でシーク。中央またはいいねを1.5秒長押しで、いいね・保存・フォロー。星を長押しで保存先を選べます。</string>
+    <string name="guide_retry">再生できないとき</string>
+    <string name="guide_retry_body">一時的なエラーは「タップで再試行」のカードをタップ。限定公開、削除済み、制限対象の作品は再生できない場合があります。HTTP 451 はアクセス制限です。</string>
+    <string name="guide_login">登録とアカウント切替</string>
+    <string name="guide_login_body">ホーム右上のメニューからログイン。登録は本人の認証メールのリンクを貼り付けます。保存と自動ログインを選択でき、アイコンで切替、＋で追加、管理で端末から削除できます。</string>
+    <string name="guide_support">作者を支援</string>
+    <string name="guide_support_body">ログインして作者のプロフィールを開きます。支援可能な場合はフォローやフレンドの隣に支援ボタンがあります。数量と任意のメッセージを入力し、相手と金額を確認してください。</string>
+    <string name="guide_wallet_body">マイページで残高を確認し、チャージから数量を選んで iwara.shop で購入します。戻ってコードを入力し受取人を確認してください。コードがあれば直接引き換えられます。結果が不明な場合は先に取引履歴を確認してください。</string>
+    <string name="guide_network">興味とネットワーク</string>
+    <string name="guide_network_body">興味は標準でアカウント別です。データとストレージで分離をオフにすると共有データに戻ります。プロキシは保存後の新規通信から反映されます。診断で接続先とプロキシ種別、応答コードを確認できます。</string>
+</resources>

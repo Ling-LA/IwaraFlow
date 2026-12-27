@@ -49,7 +49,7 @@ class MutedEntitiesTest {
         val item = video("v1", "Muted", listOf("banned"))
         DislikeSheet.apply(RuntimeEnvironment.getApplication(), item, history, DislikeSheet.Kind.AUTHOR, "", null)
         // 直接把行为表清空，等价于“刷了几千条之后那一行被挤掉了”，但快得多。
-        history.writableDatabase.delete("interactions", null, null)
+        history.interestDatabase.delete("interactions", null, null)
 
         val profile = history.preferenceProfile()
         assertEquals("行为表确实空了", 0, history.recommendationMetrics().samples)
@@ -91,6 +91,7 @@ class MutedEntitiesTest {
     /** 老库升上来的时候，原来记在行为表里的拉黑要搬进新表。 */
     @Test fun upgradingFromTheOldSchemaKeepsExistingMutes() {
         val context = RuntimeEnvironment.getApplication()
+        AppPrefs(context).isolateInterests = false // Upgrade the original shared database.
         history.close()
         context.deleteDatabase("iwaraflow.db")
         LegacyStore(context).use { legacy ->

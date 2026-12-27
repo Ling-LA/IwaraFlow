@@ -51,6 +51,7 @@ class ManualTagPreferencesTest {
     }
 
     @Test fun upgradePreservesExistingDataAndCreatesManualPreferences() {
+        AppPrefs(context).isolateInterests = false // This fixture exercises the shared v10 schema.
         HistoryStore(context).use { store ->
             store.markSeen("old-video")
             store.writableDatabase.execSQL("DROP TABLE manual_tag_preferences")

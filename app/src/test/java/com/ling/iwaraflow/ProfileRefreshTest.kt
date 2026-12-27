@@ -28,7 +28,7 @@ class ProfileRefreshTest {
     }
     private fun click(view: View, text: String) = texts(view).first { it.text.toString() == text }.performClick()
 
-    @Test fun largeSystemProfileNeverHidesManualControlsAndSearchIsBounded() {
+    @Test fun largeProfileKeepsManualControls() {
         val app = RuntimeEnvironment.getApplication()
         app.deleteDatabase("iwaraflow.db")
         HistoryStore(app).use { history ->

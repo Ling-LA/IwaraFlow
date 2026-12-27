@@ -11,9 +11,14 @@ data class SearchQuery(val groups: List<List<String>>) {
         aliases.maxOfOrNull { normalize(it).replace("_", "").length } ?: 0
     }.orEmpty()
 
-    fun matchesTitle(title: String): Boolean = matches { containsTerm(title, it) }
-    fun matchesAuthor(author: IwaraAuthor): Boolean = matches {
-        containsTerm(author.name, it) || containsTerm(author.username, it)
+    fun matchesTitle(title: String): Boolean {
+        val text = normalize(title).replace('_', ' ')
+        return matches { containsTerm(text, it) }
+    }
+    fun matchesAuthor(author: IwaraAuthor): Boolean {
+        val name = normalize(author.name).replace('_', ' ')
+        val handle = normalize(author.username).replace('_', ' ')
+        return matches { containsTerm(name, it) || containsTerm(handle, it) }
     }
     fun matchesTags(tags: List<String>): Boolean {
         val keys = tags.map(::tagKey).toSet()
@@ -24,15 +29,21 @@ data class SearchQuery(val groups: List<List<String>>) {
         groups.isNotEmpty() && groups.all { aliases -> aliases.any(predicate) }
 
     companion object {
-        fun normalize(raw: String): String = Normalizer.normalize(raw, Normalizer.Form.NFKC)
-            .lowercase(Locale.ROOT).trim()
+        private val invisible = Regex("[\u00ad\u200b\u200e\u200f\u2060\ufeff]")
+        private val spaces = Regex("\\s+")
+        private val separators = Regex("[\\s_:·・‐‑‒–—-]+")
+        private fun clean(raw: String): String = Normalizer.normalize(raw, Normalizer.Form.NFKC)
+            .replace(invisible, "").replace('’', '\'').trim()
+
+        // ContentInterest also uses this text before filtering promotional lines. Keep line breaks.
+        fun normalize(raw: String): String = clean(raw).lowercase(Locale.ROOT)
 
         fun tagKey(raw: String): String = normalize(raw).removePrefix("#")
-            .replace(Regex("\\s+"), "_")
+            .replace(spaces, "_")
 
         private val tokens = Regex("\"([^\"]+)\"|“([^”]+)”|([^\\s,，、;；]+)")
         fun terms(raw: String): List<String> {
-            val input = Normalizer.normalize(raw, Normalizer.Form.NFKC)
+            val input = clean(raw).replace('「', '“').replace('」', '”').replace('『', '“').replace('』', '”')
             val matches = tokens.findAll(input).toList()
             val result = mutableListOf<String>()
             var index = 0
@@ -55,9 +66,26 @@ data class SearchQuery(val groups: List<List<String>>) {
         }
 
         fun literal(raw: String) = SearchQuery(terms(raw).map { listOf(it) })
-        fun local(raw: String, aiPrecision: Boolean = false) = SearchQuery(terms(raw).map { term ->
+        fun local(raw: String, aiPrecision: Boolean = false) = automatic(terms(raw).map { term ->
             knownAliases(term) ?: QueryTranslator.cached(term, aiPrecision, raw) ?: listOf(term)
         })
+
+        /** One guessed alias cannot satisfy two distinct AND terms. User aliases are applied later. */
+        internal fun automatic(groups: List<List<String>>): SearchQuery {
+            if (groups.size < 2) return SearchQuery(groups)
+            val owners = mutableMapOf<String, MutableSet<String>>()
+            groups.forEach { group ->
+                val owner = canonicalTag(group.first())
+                group.forEach { owners.getOrPut(canonicalTag(it)) { mutableSetOf() }.add(owner) }
+            }
+            return SearchQuery(groups.map { group ->
+                val owner = canonicalTag(group.first())
+                group.filter { word ->
+                    val key = canonicalTag(word)
+                    key == owner || owners.getValue(key).size == 1
+                }
+            })
+        }
 
         // Domain terms must never be sent to a general translator (e.g. 扶她 → Support Her).
         // First spelling is the canonical Iwara tag; all aliases are equivalent, not broader concepts.
@@ -66,10 +94,15 @@ data class SearchQuery(val groups: List<List<String>>) {
                 .map { it.split('\t').filter(String::isNotBlank) }.toList() }.orEmpty()
         private val aliasIndex = aliases.flatMap { group -> group.map { tagKey(it) to group } }.toMap()
 
-        fun knownAliases(term: String): List<String>? = aliasIndex[tagKey(term)]
+        // Fold punctuation only for dictionary lookups. Unrelated whole tags stay distinct.
+        private fun aliasGroup(term: String): List<String>? {
+            val key = tagKey(term)
+            return aliasIndex[key] ?: aliasIndex[key.replace(separators, "_")]
+        }
+        fun knownAliases(term: String): List<String>? = aliasGroup(term)
             ?.let { (listOf(term) + it).distinctBy(::normalize) }
 
-        fun canonicalTag(raw: String): String = aliasIndex[tagKey(raw)]?.first() ?: tagKey(raw)
+        fun canonicalTag(raw: String): String = aliasGroup(raw)?.first() ?: tagKey(raw)
         private val patterns = object : LinkedHashMap<String, Regex>(128, .75f, true) {
             override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Regex>?) = size > 256
         }
@@ -85,7 +118,7 @@ data class SearchQuery(val groups: List<List<String>>) {
         internal fun extractConcepts(text: String, concepts: MutableSet<String>): String {
             val normalized = text.replace('_', ' ')
             return conceptPattern?.replace(normalized) { match ->
-                aliasIndex[tagKey(match.value)]?.firstOrNull()?.let(concepts::add)
+                aliasGroup(match.value)?.firstOrNull()?.let(concepts::add)
                 " "
             } ?: normalized
         }
@@ -93,17 +126,22 @@ data class SearchQuery(val groups: List<List<String>>) {
         private fun containsTerm(text: String, term: String): Boolean {
             val needle = normalize(term).replace('_', ' ')
             if (needle.isBlank()) return false
-            val haystack = normalize(text).replace('_', ' ')
-            return termPattern(needle).containsMatchIn(haystack)
+            return termPattern(needle).containsMatchIn(text)
         }
 
         private fun termPattern(needle: String): Regex = synchronized(patterns) { patterns.getOrPut(needle) {
-                val left = if (needle.first().isAsciiWord()) "(?<![\\p{script=Latin}0-9])" else ""
-                val right = if (needle.last().isAsciiWord()) "(?![\\p{script=Latin}0-9])" else ""
-                val phrase = needle.split(Regex("\\s+")).joinToString("\\s+", transform = Regex::escape)
+                val left = wordClass(needle.first())?.let { "(?<![$it])" }.orEmpty()
+                val right = wordClass(needle.last())?.let { "(?![$it])" }.orEmpty()
+                val phrase = if (' ' in needle && aliasGroup(needle) != null) {
+                    needle.split(separators).joinToString(separators.pattern, transform = Regex::escape)
+                } else needle.split(spaces).joinToString("\\s+", transform = Regex::escape)
                 Regex(left + phrase + right)
             } }
 
-        private fun Char.isAsciiWord() = this in 'a'..'z' || this in '0'..'9'
+        private val wordClasses = listOf("\\p{script=Latin}", "\\p{script=Cyrillic}", "\\p{script=Greek}")
+            .map { Regex(it) to (it + "\\p{M}0-9") }
+        private fun wordClass(char: Char): String? =
+            if (char in '0'..'9') "\\p{script=Latin}0-9"
+            else wordClasses.firstOrNull { it.first.matches(char.toString()) }?.second
     }
 }

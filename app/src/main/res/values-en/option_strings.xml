@@ -1,0 +1,11 @@
+<resources>
+    <string name="option_classics">Classic video frequency</string>
+    <string name="option_skip">Seek interval</string>
+    <string name="option_proxy">Proxy type</string>
+    <string name="option_translation">Translation service</string>
+    <string name="option_ai">AI provider</string>
+    <string name="option_method">Request method</string>
+    <string name="option_term">Select keyword</string>
+    <string name="option_ai_short">AI translation · OpenAI compatible</string>
+    <string name="guide_search_body">Title and tag searches require all keywords, with any one alias per keyword. Quote phrases. Use matching options to remove a translation, add an alias or use only the original words. Author names are never translated.</string>
+</resources>

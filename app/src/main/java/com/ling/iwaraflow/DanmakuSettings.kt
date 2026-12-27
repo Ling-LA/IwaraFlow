@@ -42,8 +42,8 @@ object DanmakuSettings {
         slider(UiText.text(R.string.ui_644fd4e495f6, "不透明度 %"), 20, 100, prefs.danmakuOpacity) { prefs.danmakuOpacity = it }
         slider(UiText.text(R.string.ui_e0af533e9bc1, "穿过画面的秒数（越小越快）"), 4, 20, prefs.danmakuDuration) { prefs.danmakuDuration = it }
         panel.addView(TextView(context).apply { text = UiText.text(R.string.ui_5ac9489c03e4, "显示位置") })
-        panel.addView(Spinner(context).apply {
-            adapter = ArrayAdapter(context, android.R.layout.simple_spinner_dropdown_item, arrayOf(UiText.text(R.string.ui_f197cb63ea99, "上半屏"), UiText.text(R.string.ui_a07f31bfe4b1, "下半屏"), UiText.text(R.string.ui_22ea3f47fee8, "全屏")))
+        panel.addView(OptionField(context, R.string.ui_5ac9489c03e4,
+            listOf(UiText.text(R.string.ui_f197cb63ea99, "上半屏"), UiText.text(R.string.ui_a07f31bfe4b1, "下半屏"), UiText.text(R.string.ui_22ea3f47fee8, "全屏"))).apply {
             setSelection(prefs.danmakuRegion)
             onItemSelectedListener = object : android.widget.AdapterView.OnItemSelectedListener {
                 override fun onNothingSelected(parent: android.widget.AdapterView<*>?) {}

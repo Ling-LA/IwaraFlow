@@ -42,7 +42,8 @@ class AccountScopeTest {
         assertFalse("v1" in history.loadStatuses(listOf("v1")).seen)
     }
 
-    @Test fun localBehaviourStaysWithTheDeviceWhicheverAccountIsLoggedIn() {
+    @Test fun sharedModeKeepsDeviceHistory() {
+        AppPrefs(RuntimeEnvironment.getApplication()).isolateInterests = false
         history.accountId = "account-a"
         history.recordInteraction(video("v2", "Bob"), "watch", 1.0)
         history.markSeen("v2")

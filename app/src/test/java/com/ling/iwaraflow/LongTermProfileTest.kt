@@ -33,7 +33,7 @@ class LongTermProfileTest {
         assertTrue(before > 0)
 
         // 行为表整个被后来的操作挤掉了（这里直接清空，等价于滚出了窗口）。
-        history.writableDatabase.delete("interactions", null, null)
+        history.interestDatabase.delete("interactions", null, null)
 
         val after = history.preferenceProfile()
         assertTrue("老兴趣不该因为滚出窗口就消失：${after.authorWeights["favourite"]}",
@@ -47,7 +47,7 @@ class LongTermProfileTest {
     /** 长期分按时间衰减，一个月折半——是淡掉，不是断崖。 */
     @Test fun theLongTermScoreFadesInsteadOfDisappearing() {
         history.recordInteraction(video("v1", "Fading"), "like", 2.0)
-        history.writableDatabase.delete("interactions", null, null)
+        history.interestDatabase.delete("interactions", null, null)
         val now = System.currentTimeMillis()
         val fresh = history.preferenceProfileAt(now).authorWeights.getValue("fading")
         val month = history.preferenceProfileAt(now + 30L * 24 * 3600 * 1000).authorWeights.getValue("fading")
@@ -64,7 +64,7 @@ class LongTermProfileTest {
             HistoryStore.ACTION_SEARCH, HistoryStore.SEARCH_WEIGHT
         )
         history.seedCloudLikes(listOf(video("c1", "Cloud")))
-        history.writableDatabase.delete("interactions", null, null)
+        history.interestDatabase.delete("interactions", null, null)
 
         val profile = history.preferenceProfile()
         assertNull("搜索不该变成长期兴趣", profile.tagWeights["clara"])
@@ -77,7 +77,7 @@ class LongTermProfileTest {
             RuntimeEnvironment.getApplication(), video("v1", "Alice"), history,
             DislikeSheet.Kind.VIDEO, "", null
         )
-        history.writableDatabase.delete("interactions", null, null)
+        history.interestDatabase.delete("interactions", null, null)
         val profile = history.preferenceProfile()
         assertNull(profile.authorWeights["alice"])
         assertNull(profile.tagWeights["mmd"])
@@ -93,7 +93,7 @@ class LongTermProfileTest {
 
         history.forgetDislike(DislikeSheet.Kind.AUTHOR, "Muted")
         history.forgetDislike(DislikeSheet.Kind.TAG, "banned")
-        history.writableDatabase.delete("interactions", null, null)
+        history.interestDatabase.delete("interactions", null, null)
 
         assertEquals("恢复之后一点分都不该剩", 0.0, history.preferenceProfile().score(item), 1e-9)
     }

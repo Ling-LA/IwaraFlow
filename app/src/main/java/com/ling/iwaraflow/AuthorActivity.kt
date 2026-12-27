@@ -303,10 +303,9 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun updateStatus() {
         // 从评论区点进来的用户不一定发过视频：资料照常显示，作品列表就明说没有。
         if (works.isEmpty() && noMore) { statusView.text = UiText.text(R.string.ui_3503f69d93f0, "该用户没有作品"); return }
-        val unavailable = works.count { it.playbackIssue != null }
         statusView.text = buildString {
             append(UiText.text(R.string.ui_c61bfd9412a0, "作品 %1\$s 条", works.size))
-            if (unavailable > 0) append(UiText.text(R.string.ui_ab9ec3fc0de0, "  ·  %1\$s 条当前不可播放", unavailable))
+            append(PlaybackProblem.summary(this@AuthorActivity, works))
             if (verifying > 0) append(UiText.text(R.string.ui_3ea84c4a6732, "  ·  正在后台检查可播放性"))
             if (!noMore) append(UiText.text(R.string.ui_da9eeeb7312d, "  ·  下滑继续加载"))
         }
@@ -335,9 +334,13 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun openWork(item: VideoItem) {
         if (exiting) return
         // 已经验出确定播不了的才拦住；还没轮到验证的照常打开。
-        item.playbackIssue?.let { issue ->
-            android.widget.Toast.makeText(this, issue, android.widget.Toast.LENGTH_SHORT).show()
-            return
+        if (item.playbackIssue != null) {
+            if (!gate.prepareOpen(item, prefs.defaultQuality)) {
+                PlaybackProblem.from(item.playbackIssue)?.let { Toast.makeText(this, it.label, Toast.LENGTH_SHORT).show() }
+                return
+            }
+            listAdapter.notifyDataSetChanged()
+            updateStatus()
         }
         val list = playableWorks()
         val index = list.indexOfFirst { it.id == item.id }

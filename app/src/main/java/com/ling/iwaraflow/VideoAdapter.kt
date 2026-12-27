@@ -1505,12 +1505,19 @@ class VideoAdapter(
         }
 
         private fun retryWhenConnected(item: VideoItem, error: Throwable) {
-            if (IwaraApi.httpStatus(error) == 451) {
+            val issue = PlaybackProblem.classify(error, item.isPrivate)
+            if (issue == PlaybackProblem.RESTRICTED) {
                 networkRetry.close()
                 showPlaybackRetry(restricted = true)
                 return
             }
             showPlaybackRetry()
+            sourceRetry.text = issue.card()
+            sourceRetry.contentDescription = sourceRetry.text
+            if (!issue.retryable) {
+                sourceRetry.isEnabled = false
+                return
+            }
             if (!item.resumePlayWhenReady) return
             val token = generation
             networkRetry.await(itemView.context, error) {

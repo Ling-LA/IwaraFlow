@@ -181,10 +181,14 @@ class PlayableVideoGate(
                 if (preferred != null) add(preferred)
                 sources.forEach { source -> if (source.url != preferred?.url) add(source) }
             }
-            var restricted = false
-            val working = ordered.firstOrNull { source -> probe(source.url) { restricted = true } }
+            var problem: PlaybackProblem? = null
+            val working = ordered.firstOrNull { source ->
+                val failure = probe(source.url)
+                if (problem == null || failure == PlaybackProblem.RESTRICTED) problem = failure
+                failure == null
+            }
             if (working == null) {
-                item.playbackIssue = if (restricted) IwaraApi.restrictedMessage() else "视频资源无法连接"
+                item.playbackIssue = (problem ?: PlaybackProblem.SOURCE).stored
             } else {
                 item.sources = sources
                 item.streamUrl = working.url
@@ -192,16 +196,7 @@ class PlayableVideoGate(
             }
             item
         } catch (e: Exception) {
-            val raw = e.message.orEmpty()
-            item.playbackIssue = when {
-                IwaraApi.httpStatus(e) == 451 -> IwaraApi.restrictedMessage()
-                item.isPrivate || raw.contains("friend", true) || raw.contains("好友") -> "仅限好友观看"
-                raw.contains("processing", true) || raw.contains("处理") -> "视频仍在处理中"
-                raw.contains("deleted", true) || raw.contains("不存在") || raw.contains("404") -> "视频已删除或不存在"
-                raw.contains("403") || raw.contains("forbidden", true) -> "没有观看权限"
-                raw.isNotBlank() -> raw.take(60)
-                else -> "暂时无法播放"
-            }
+            item.playbackIssue = PlaybackProblem.classify(e, item.isPrivate).stored
             item
         }
     }
@@ -275,7 +270,18 @@ class PlayableVideoGate(
         return item
     }
 
-    private fun probe(url: String, onRestricted: () -> Unit): Boolean {
+    /** Allow a user-initiated retry to bypass a negative preflight result immediately. */
+    internal fun prepareOpen(item: VideoItem, quality: String): Boolean {
+        val problem = PlaybackProblem.from(item.playbackIssue) ?: return true
+        if (!problem.retryable) return false
+        synchronized(verdicts) { verdicts.remove(cacheKey(item, quality)) }
+        item.playbackIssue = null
+        item.sources = null
+        item.streamUrl = null
+        return true
+    }
+
+    private fun probe(url: String): PlaybackProblem? {
         val request = Request.Builder()
             .url(url)
             .header("Range", "bytes=0-4095")
@@ -284,13 +290,16 @@ class PlayableVideoGate(
             .header("User-Agent", "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/152 Mobile Safari/537.36")
             .get()
             .build()
-        return runCatching {
+        return try {
             client.newRoutedCall(request).execute().use { response ->
-                if (response.code == 451) onRestricted()
-                if (response.code != 200 && response.code != 206) return@use false
-                response.body?.source()?.request(1) == true
+                when {
+                    response.code !in setOf(200, 206) ->
+                        PlaybackProblem.classify(java.io.IOException("HTTP ${response.code}"), mediaUrl = true)
+                    response.body?.source()?.request(1) == true -> null
+                    else -> PlaybackProblem.SOURCE
+                }
             }
-        }.getOrDefault(false)
+        } catch (error: Exception) { PlaybackProblem.classify(error, mediaUrl = true) }
     }
 
     /** 诊断用：这次会话里验了多少条候选、通过了多少条。 */

@@ -27,6 +27,35 @@ class BrowseNavigationTest {
             .putBoolean(OverlayPermissionPrompt.KEY_SHOWN, true).commit()
     }
 
+    @Test fun systemBackRestoresEveryCatalogWithoutAnOverlayButton() {
+        mockConstruction(IwaraApi::class.java) { api, _ ->
+            org.mockito.Mockito.`when`(api.isLoggedIn()).thenReturn(true)
+        }.use {
+            mockConstruction(UpdateManager::class.java).use {
+                val controller = Robolectric.buildActivity(MainActivityV3::class.java).setup()
+                val activity = controller.get()
+                try {
+                    @Suppress("UNCHECKED_CAST")
+                    val states = field(activity, "browseStates").get(activity) as MutableMap<String, BrowseCatalogState>
+                    for (source in listOf("following", "trending", "date", "popularity")) {
+                        field(activity, "mode").set(activity, source)
+                        val item = VideoItem("entry-$source", "Item", "Creator", emptyList(), 1, resumePlayWhenReady = false)
+                        val state = BrowseCatalogState().apply { accept(0, listOf(item), 1, 28) }
+                        states[source] = state
+                        invoke(activity, "showBrowseGrid")
+                        invoke(activity, "openBrowseVideo", 0)
+                        assertFalse(field(activity, "showingBrowseGrid").getBoolean(activity))
+                        assertNull(activity.window.decorView.findViewWithTag<View>("return_to_category_cards"))
+                        activity.onBackPressedDispatcher.onBackPressed()
+                        assertTrue(source, field(activity, "showingBrowseGrid").getBoolean(activity))
+                        assertEquals(source, field(activity, "mode").get(activity))
+                        assertFalse(activity.isFinishing)
+                    }
+                } finally { controller.pause().stop().destroy() }
+            }
+        }
+    }
+
     @Test fun discoverRetainsItsSubpageAndGuestFollowingCannotShowAnotherCatalog() {
         mockConstruction(IwaraApi::class.java).use {
             mockConstruction(UpdateManager::class.java).use {

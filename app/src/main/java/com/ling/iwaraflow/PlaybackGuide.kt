@@ -150,8 +150,8 @@ object PlaybackGuide {
             }
             collect(decor)
             val item = items.maxByOrNull { v -> Rect().let { if (v.getGlobalVisibleRect(it)) it.width().toLong()*it.height() else 0L } }
-            val nav = (listOf(R.id.topBar, R.id.feedBack, R.id.searchFeedBack, R.id.savedFeedBack).mapNotNull { bounds(decor.findViewById(it)) } +
-                listOfNotNull(bounds(decor.findViewWithTag("return_to_category_cards")))).maxByOrNull { it.bottom }
+            val nav = listOf(R.id.topBar, R.id.feedBack, R.id.searchFeedBack, R.id.savedFeedBack)
+                .mapNotNull { bounds(decor.findViewById(it)) }.maxByOrNull { it.bottom }
             val controls = listOf(R.id.pauseControls, R.id.pauseTopRow, R.id.pauseSeekBar, R.id.fullscreenSocial).mapNotNull { bounds(item?.findViewById(it)) }
             return Chrome(bounds(item), nav, bounds(item?.findViewById(R.id.actionPanel)), bounds(item?.findViewById(R.id.infoPanel)),
                 controls, item?.getTag(R.id.chrome_mode) != PauseSeekBar.MODE_FULLSCREEN)

@@ -17,6 +17,7 @@ class IwaraFlowApplication : Application(), ImageLoaderFactory {
 
     override fun onCreate() {
         super.onCreate()
+        SecureSessionStore.resetTemporaryOwner(this)
         AppLanguage.initialize(this)
         NavigationDiagnostics.install(this)
         registerActivityLifecycleCallbacks(PlaybackGuideNavigation)

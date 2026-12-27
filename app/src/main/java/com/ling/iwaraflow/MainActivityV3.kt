@@ -12,7 +12,6 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Environment
-import android.text.InputType
 import android.util.Rational
 import android.view.View
 import android.view.ViewGroup
@@ -78,7 +77,6 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     private lateinit var browseGrid: RecyclerView
     private lateinit var browseRefresh: SwipeRefreshLayout
     private lateinit var browseCards: BrowseVideoAdapter
-    private lateinit var browseBack: TextView
     private lateinit var browseContinue: TextView
     private lateinit var followingCards: FollowingFeedAdapter
     private lateinit var discoverTabs: View
@@ -132,8 +130,6 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     private var restoringWarmQueue = false
     private val warmVideoIds = hashSetOf<String>()
 
-    /** 预检给出的确定性不可播放原因；这些视频直接播放同样放不了。 */
-    private val permanentIssues = setOf("仅限好友观看", "视频仍在处理中", "视频已删除或不存在", "没有观看权限") // ui-literal: gate result keys
 
     /** 查本地库（排除已看之类）用的后台线程：不在主线程上碰数据库。 */
     private val dbExecutor = java.util.concurrent.Executors.newSingleThreadExecutor()
@@ -462,20 +458,8 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
         root.addView(browseContinue, FrameLayout.LayoutParams(-2, -2,
             android.view.Gravity.CENTER_HORIZONTAL or android.view.Gravity.BOTTOM).apply { bottomMargin = dp(28) })
-        browseBack = TextView(this).apply {
-            tag = "return_to_category_cards"
-            text = UiText.text(R.string.ui_218ad937f0e8, "‹ 列表"); textSize = 14f; setTextColor(-1)
-            gravity = android.view.Gravity.CENTER
-            contentDescription = UiText.text(R.string.ui_cfe98ea9b83e, "返回视频卡片列表")
-            background = android.graphics.drawable.GradientDrawable().apply { setColor(0x88000000.toInt()); cornerRadius = dp(20).toFloat() }
-            visibility = View.GONE
-            setOnClickListener { showBrowseGrid() }
-        }
-        root.addView(browseBack, 2, FrameLayout.LayoutParams(dp(74), dp(40)).apply { leftMargin = dp(12); topMargin = dp(62) })
         topBar.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, _ ->
-            adapter.setOverlayTopInset(bottom + dp(if (!showingBrowseGrid && mode in BrowseCatalogState.MODES) 48 else 8))
             updateBrowseInsets(bottom)
-            (browseBack.layoutParams as FrameLayout.LayoutParams).takeIf { it.topMargin != bottom + dp(4) }?.also { it.topMargin = bottom + dp(4); browseBack.layoutParams = it }
         }
         browseLikeSubscription = prefs.likeStates.listen { id ->
             if (id == null) {
@@ -605,7 +589,6 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
         browseRefresh.visibility = if (grid) View.VISIBLE else View.GONE
         pager.visibility = if (grid) View.GONE else View.VISIBLE
-        browseBack.visibility = if (!grid && mode in BrowseCatalogState.MODES && !adapter.isFullscreen) View.VISIBLE else View.GONE
         returnToCardsOnBack.isEnabled = !grid && mode in BrowseCatalogState.MODES
         val foreground = if (grid) UiPalette.resolve(this, 0xFF17324A.toInt()) else -1
         val secondary = if (grid) UiPalette.resolve(this, 0xFF607D93.toInt()) else 0x99FFFFFF.toInt()
@@ -619,7 +602,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
         listOf(R.id.btnSearch, R.id.btnMenu).forEach { findViewById<TextView>(it).setTextColor(foreground) }
         error.setTextColor(if (grid) foreground else -1)
-        adapter.setOverlayTopInset(topBar.height + dp(if (!grid && mode in BrowseCatalogState.MODES) 48 else 8))
+        adapter.setOverlayTopInset(topBar.height + dp(8))
     }
 
     private fun showBrowseGrid() {
@@ -887,16 +870,26 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      */
     private fun logOut() {
         api.logout()
+        resetAccountFeed("")
+        Toast.makeText(this, UiText.text(R.string.ui_d0b8f27a7116, "已退出登录"), Toast.LENGTH_SHORT).show()
+        loadFeed(reset = true)
+    }
+
+    private fun resetAccountFeed(id: String) {
+        invalidateRequests()
+        api.cancelPendingRequests()
+        rerankSerial++
+        recommendQueue.clear()
+        consumedCandidates.clear()
+        comments.close()
         clearFollowing()
         adapter.replace(emptyList())
         homeFeedSessions.clear()
         browseStates.clear()
-        prefs.accountId = ""
+        prefs.accountId = id
         prefs.likedSyncAt = 0L
-        history.accountId = ""
-        RecommendationEngine.notifyAccountChanged("")
-        Toast.makeText(this, UiText.text(R.string.ui_d0b8f27a7116, "已退出登录"), Toast.LENGTH_SHORT).show()
-        loadFeed(reset = true)
+        history.accountId = id
+        RecommendationEngine.notifyAccountChanged(id)
     }
 
     private fun seedThenReload() {
@@ -1330,7 +1323,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
      * 不在其中：那些视频即使直接播放也放不了。
      */
     private fun unreachableCandidates(candidates: List<VideoItem>): List<VideoItem> =
-        candidates.filter { it.playbackIssue !in permanentIssues }.onEach { it.playbackIssue = null }
+        candidates.filter { PlaybackProblem.from(it.playbackIssue)?.retryable != false }.onEach { it.playbackIssue = null }
 
     private fun onVideoEnded(position: Int) {
         if (position + 1 < adapter.itemCount) pager.setCurrentItem(position + 1, true)
@@ -1439,7 +1432,8 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         val account = if (api.isLoggedIn()) UiText.text(R.string.ui_e132cc0eca82, "退出 Iwara 登录") else UiText.text(R.string.ui_3fc7937f766d, "登录 Iwara")
         // 同步点赞记录和诊断信息都挪进了设置页：主菜单留常用入口就够了。
         val items = arrayOf(account, UiText.text(R.string.ui_648de25583ea, "浏览历史"), UiText.text(R.string.ui_7f1d9dd04cd1, "我的"), UiText.text(R.string.ui_e2f12da7faa6, "已下载"), UiText.text(R.string.ui_df3d58c7d84b, "设置"), UiText.text(R.string.ui_020fe90ab9dc, "重新加载当前流"))
-        val dialog = AlertDialog.Builder(this).setTitle("IwaraFlow").setItems(items) { _, which ->
+        val menu = if (api.isLoggedIn()) items + getString(R.string.login_switch) else items
+        val dialog = AlertDialog.Builder(this).setTitle("IwaraFlow").setItems(menu) { _, which ->
             when (which) {
                 0 -> if (api.isLoggedIn()) { logOut() } else showLoginDialog()
                 1 -> openSavedVideos(SavedVideosActivity.KIND_HISTORY)
@@ -1447,6 +1441,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                 3 -> openSavedVideos(SavedVideosActivity.KIND_DOWNLOADS)
                 4 -> showSettingsDialog()
                 5 -> loadFeed(reset = true)
+                6 -> showLoginDialog()
             }
         }.create()
         dialog.setOnShowListener { styleDialogButtons(dialog) }; dialog.show()
@@ -1469,47 +1464,18 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         if (it.resultCode == RESULT_OK && !isFinishing && !isDestroyed) showLoginDialog()
     }
 
+    private var loginPicker: LoginPicker? = null
+
     private fun showLoginDialog() {
-        val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), 0) }
-        val email = EditText(this).apply {
-            hint = UiText.text(R.string.ui_d6c176d5c424, "Iwara 邮箱"); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS; setSingleLine(true)
-            setTextColor(0xFF17324A.toInt()); setHintTextColor(0x99607D93.toInt()); background = ContextCompat.getDrawable(this@MainActivityV3, R.drawable.bg_input)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
-        val password = EditText(this).apply {
-            hint = UiText.text(R.string.ui_a621ab606db2, "密码"); inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD; setSingleLine(true)
-            // setSingleLine 会把变换方法换成单行的，密码的圆点遮罩就没了，得再装回去。
-            transformationMethod = android.text.method.PasswordTransformationMethod.getInstance()
-            setTextColor(0xFF17324A.toInt()); setHintTextColor(0x99607D93.toInt()); background = ContextCompat.getDrawable(this@MainActivityV3, R.drawable.bg_input)
-            setPadding(dp(16), dp(12), dp(16), dp(12))
-        }
-        container.addView(email); container.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(10)) }); container.addView(password)
-        val dialog = AlertDialog.Builder(this).setTitle(UiText.text(R.string.ui_3fc7937f766d, "登录 Iwara"))
-            .setMessage(R.string.signup_login_hint)
-            .setView(container).setNeutralButton(UiText.text(R.string.ui_c4fb62202bad, "注册"), null).setNegativeButton(UiText.text(R.string.ui_2cd0f3be8738, "取消"), null).setPositiveButton(UiText.text(R.string.ui_1e2df9c3075a, "登录"), null).create()
-        dialog.setOnShowListener {
-            styleDialogButtons(dialog)
-            dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
-                dialog.dismiss()
-                signupLauncher.launch(Intent(this, RegisterActivity::class.java))
-            }
-            val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
-            confirm.setOnClickListener {
-                val mail = email.text.toString().trim(); val pass = password.text.toString()
-                if (mail.isBlank() || pass.isBlank()) { Toast.makeText(this, UiText.text(R.string.ui_6e457c5f7922, "请输入邮箱和密码"), Toast.LENGTH_SHORT).show(); return@setOnClickListener }
-                confirm.isEnabled = false; confirm.text = UiText.text(R.string.ui_3f06ed8f8c38, "登录中…")
-                api.login(mail, pass) { result -> runOnUiThread {
-                    confirm.isEnabled = true; confirm.text = UiText.text(R.string.ui_1e2df9c3075a, "登录"); Toast.makeText(this, result.message, Toast.LENGTH_SHORT).show()
-                    if (result.success) {
-                        dialog.dismiss()
-                        // 换账号后点赞记录要重新同步一次。
-                        prefs.likedSyncAt = 0L
-                        seedThenReload()
-                    }
-                } }
-            }
-        }
-        dialog.show()
+        if (isFinishing || isDestroyed) return
+        loginPicker?.close()
+        loginPicker = LoginPicker(this, api, {
+            signupLauncher.launch(Intent(this, RegisterActivity::class.java))
+        }, { user ->
+            resetAccountFeed(user.id)
+            Toast.makeText(this, getString(R.string.login_success, user.name), Toast.LENGTH_SHORT).show()
+            seedThenReload()
+        }, ::logOut).also { it.show() }
     }
 
     /**
@@ -1740,7 +1706,6 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         comments.close()
         FullscreenMode.apply(this, adapter, listOf(topBar), enabled)
         exitFullscreenOnBack.isEnabled = enabled
-        browseBack.visibility = if (!enabled && !showingBrowseGrid && mode in BrowseCatalogState.MODES) View.VISIBLE else View.GONE
     }
 
     private fun pipParams(): PictureInPictureParams =
@@ -1764,7 +1729,6 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         if (isInPictureInPictureMode) comments.close()
         // 全屏时顶栏本来就是收起的，退出小窗别把它放回来。
         topBar.visibility = if (isInPictureInPictureMode || adapter.isFullscreen) View.GONE else View.VISIBLE
-        browseBack.visibility = if (!isInPictureInPictureMode && !adapter.isFullscreen && !showingBrowseGrid && mode in BrowseCatalogState.MODES) View.VISIBLE else View.GONE
         adapter.setPipMode(isInPictureInPictureMode)
         // 退出小窗时页面已经停在后台（没有被展开成全屏）：是用户把小窗关掉了。
         // onStop 那会儿还算在小窗里没停播，这里必须停，否则没画面还一直出声。
@@ -1911,6 +1875,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     }
 
     override fun onDestroy() {
+        loginPicker?.close()
         invalidateRequests()
         browseLikeSubscription?.close()
         followSubscription?.close()

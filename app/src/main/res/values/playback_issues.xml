@@ -1,0 +1,19 @@
+<resources>
+    <string name="issue_private">仅限好友观看</string>
+    <string name="issue_processing">视频处理中</string>
+    <string name="issue_deleted">视频已删除或不存在</string>
+    <string name="issue_forbidden">没有观看权限</string>
+    <string name="issue_restricted">访问受限（451）</string>
+    <string name="issue_login">请先登录</string>
+    <string name="issue_tls">安全连接中断</string>
+    <string name="issue_closed">连接已中断</string>
+    <string name="issue_offline">网络不可用</string>
+    <string name="issue_dns">域名解析失败</string>
+    <string name="issue_timeout">连接超时</string>
+    <string name="issue_busy">请求过于频繁</string>
+    <string name="issue_server">服务器暂不可用</string>
+    <string name="issue_source">播放源暂不可用</string>
+    <string name="issue_unknown">播放预检未完成</string>
+    <string name="issue_retry">%1$s\n点击重试</string>
+    <string name="issue_retry_count"> · %1$d 条可点击重试</string>
+</resources>

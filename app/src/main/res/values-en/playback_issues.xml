@@ -1,0 +1,19 @@
+<resources>
+    <string name="issue_private">Friends only</string>
+    <string name="issue_processing">Processing</string>
+    <string name="issue_deleted">Video not found</string>
+    <string name="issue_forbidden">No permission</string>
+    <string name="issue_restricted">Restricted (451)</string>
+    <string name="issue_login">Sign in first</string>
+    <string name="issue_tls">Secure link lost</string>
+    <string name="issue_closed">Connection lost</string>
+    <string name="issue_offline">Offline</string>
+    <string name="issue_dns">DNS failure</string>
+    <string name="issue_timeout">Timed out</string>
+    <string name="issue_busy">Too many requests</string>
+    <string name="issue_server">Server unavailable</string>
+    <string name="issue_source">Source unavailable</string>
+    <string name="issue_unknown">Check incomplete</string>
+    <string name="issue_retry">%1$s\nTap to retry</string>
+    <string name="issue_retry_count"> · Tap to retry %1$d</string>
+</resources>

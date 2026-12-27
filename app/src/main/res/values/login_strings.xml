@@ -1,0 +1,21 @@
+<resources>
+    <string name="login_save">保存账号</string>
+    <string name="login_auto">自动登录</string>
+    <string name="login_choose">选择账号登录</string>
+    <string name="login_current">当前账号</string>
+    <string name="login_another">其他账号登录</string>
+    <string name="login_manage">账号管理</string>
+    <string name="login_done">完成</string>
+    <string name="login_add">添加账号</string>
+    <string name="login_remove">移除账号</string>
+    <string name="login_switch">切换或管理账号</string>
+    <string name="login_manage_hint">点击头像从本机移除账号，不会删除官网账号。</string>
+    <string name="login_remove_hint">要从本机移除 %1$s 的快捷登录凭证吗？</string>
+    <string name="login_remove_active">要退出 %1$s 并从本机移除其登录凭证吗？</string>
+    <string name="login_save_hint">保存后可点头像登录。仅在个人设备上使用，密码不会保存。</string>
+    <string name="login_auto_hint">勾选后，下次启动自动登录此账号。主动退出后仍可选择已保存的账号。</string>
+    <string name="login_success">已登录 %1$s</string>
+    <string name="account_invalid_login">邮箱或密码有误，请检查后重试。</string>
+    <string name="account_expired">登录凭证已失效，请重新输入邮箱和密码。</string>
+    <string name="login_memory_only">加密存储当前不可用，账号仅在本次运行期间保留。</string>
+</resources>

@@ -55,11 +55,16 @@ class SecureSessionStore(context: Context) {
     /** 加密存储是不是真的可用；不可用时敏感数据只在内存里活到进程结束。 */
     fun isEncrypted(): Boolean = prefs() != null
 
-    fun secret(name: String): String? =
-        prefs()?.getString(name, null) ?: synchronized(memory) { memory[name] }
+    private fun target(name: String): SharedPreferences? =
+        if (temporary && name in sessionKeys) null else prefs()
+
+    fun secret(name: String): String? {
+        val store = target(name)
+        return if (store != null) store.getString(name, null) else synchronized(memory) { memory[name] }
+    }
 
     fun putSecret(name: String, value: String?) {
-        val store = prefs()
+        val store = target(name)
         if (store != null) {
             // 加密存储可用时只写它一处，内存那份根本用不上。
             if (value.isNullOrEmpty()) store.edit().remove(name).apply()
@@ -87,19 +92,48 @@ class SecureSessionStore(context: Context) {
         get() = secret("access_token")
         set(value) = putSecret("access_token", value)
 
-    /** Account logout must preserve translation provider credentials. */
+    internal fun activate(id: String, refresh: String, access: String, automatic: Boolean) = synchronized(accountLock) {
+        clearAuthentication()
+        temporary = !automatic || !isEncrypted()
+        appContext.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE).edit()
+            .putBoolean(TEMPORARY_OWNER, temporary).apply()
+        refreshToken = refresh
+        accessToken = access
+        putSecret("verified_user_id", id)
+    }
+
+    internal fun automaticLogin() = !temporary && !refreshToken.isNullOrBlank()
+
+    /** Explicitly remembered identities and translation credentials survive logout. */
     fun clearAuthentication() = synchronized(accountLock) {
         accountRevision++
-        putSecret("refresh_token", null); putSecret("access_token", null); putSecret("verified_user_id", null)
+        prefs()?.edit()?.apply {
+            sessionKeys.forEach { remove(it) }
+        }?.apply()
+        synchronized(memory) { sessionKeys.forEach { memory.remove(it) } }
+        temporary = false
     }
 
     fun clear() = synchronized(accountLock) {
         accountRevision++
+        temporary = false
         prefs()?.edit()?.clear()?.apply()
         synchronized(memory) { memory.clear() }
     }
 
     companion object {
+        private val sessionKeys = setOf("refresh_token", "access_token", "verified_user_id")
+        @Volatile private var temporary = false
+        private const val TEMPORARY_OWNER = "temporary_login_owner"
+
+        /** A process-only login cannot own the next process's history or warm feed. */
+        internal fun resetTemporaryOwner(context: Context) {
+            val preferences = context.getSharedPreferences(AppPrefs.FILE, Context.MODE_PRIVATE)
+            if (!preferences.getBoolean(TEMPORARY_OWNER, false)) return
+            AppPrefs(context).apply { accountId = ""; likedSyncAt = 0L }
+            preferences.edit().remove(TEMPORARY_OWNER).apply()
+        }
+
         internal val accountLock = Any()
         internal val refreshLock = Any()
         @Volatile internal var accountRevision = 0L

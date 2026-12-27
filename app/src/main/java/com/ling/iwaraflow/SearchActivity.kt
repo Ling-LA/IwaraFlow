@@ -819,11 +819,7 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
                 else -> {
                     append(UiText.text(R.string.ui_8766e74c83ab, "  ·  %1\$s 条", count))
                     if (currentTab != Tab.AUTHORS) {
-                        val unavailable = when (currentTab) {
-                            Tab.VIDEOS -> videoTab.items.size - videoTab.playable.size
-                            else -> tagTab.items.size - tagTab.playable.size
-                        }
-                        if (unavailable > 0) append(UiText.text(R.string.ui_ab9ec3fc0de0, "  ·  %1\$s 条当前不可播放", unavailable))
+                        append(PlaybackProblem.summary(this@SearchActivity, videoState(currentTab)!!.items))
                     }
                     if (loading) append(UiText.text(R.string.ui_677b9f94f58c, "  ·  正在加载更多…")) else if (!noMore) append(UiText.text(R.string.ui_df9c9ada7e27, "  ·  下滑或点击继续加载"))
                 }
@@ -834,7 +830,13 @@ class SearchActivity : AppCompatActivity(), PlaybackGuideHost {
     private fun openWork(tab: Tab, item: VideoItem) {
         if (exiting) return
         val state = videoState(tab) ?: return
-        item.playbackIssue?.let { Toast.makeText(this, it, Toast.LENGTH_SHORT).show(); return }
+        if (item.playbackIssue != null) {
+            if (!gate.prepareOpen(item, prefs.defaultQuality)) {
+                PlaybackProblem.from(item.playbackIssue)?.let { Toast.makeText(this, it.label, Toast.LENGTH_SHORT).show() }
+                return
+            }
+            refreshAvailability(state, tab, querySerial)
+        }
         val index = state.playable.indexOfFirst { it.id == item.id }
         // 从搜索结果里点开的：比刷到的更能说明兴趣。
         history.recordInteractionAsync(item, "search_open", HistoryStore.SEARCH_OPEN_WEIGHT)

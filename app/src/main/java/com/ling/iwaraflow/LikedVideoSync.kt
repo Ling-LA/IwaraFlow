@@ -74,13 +74,17 @@ class LikedVideoSync(
      * 也清掉，不然 6 小时内新账号看到的还是上一个账号关注的人。
      */
     private fun resolveAccount(): String {
+        val revision = SecureSessionStore.accountRevision
         val id = runCatching { api.getCurrentUserBlocking().id }.getOrNull()?.takeIf { it.isNotBlank() }
             ?: return prefs.accountId
-        if (id != prefs.accountId) {
-            prefs.accountId = id
-            RecommendationEngine.notifyAccountChanged(id)
+        synchronized(SecureSessionStore.accountLock) {
+            if (revision != SecureSessionStore.accountRevision) return prefs.accountId
+            if (id != prefs.accountId) {
+                prefs.accountId = id
+                RecommendationEngine.notifyAccountChanged(id)
+            }
+            history.accountId = id
         }
-        history.accountId = id
         return id
     }
 

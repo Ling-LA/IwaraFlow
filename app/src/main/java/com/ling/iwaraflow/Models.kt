@@ -151,11 +151,6 @@ data class VideoItem(
     }
 }
 
-data class LoginResult(
-    val success: Boolean,
-    val message: String
-)
-
 /**
  * 本地口味画像：作者（按名字和 id 两套键）、标签各自的权重。权重可以为负——
  * 起播后很快划走会往下压，所以既有“喜欢什么”也有“不喜欢什么”。

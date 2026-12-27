@@ -1,0 +1,19 @@
+<resources>
+    <string name="issue_private">フレンド限定</string>
+    <string name="issue_processing">処理中</string>
+    <string name="issue_deleted">動画がありません</string>
+    <string name="issue_forbidden">視聴権限なし</string>
+    <string name="issue_restricted">制限あり（451）</string>
+    <string name="issue_login">ログインが必要</string>
+    <string name="issue_tls">安全な接続が中断</string>
+    <string name="issue_closed">接続が中断</string>
+    <string name="issue_offline">オフライン</string>
+    <string name="issue_dns">名前解決に失敗</string>
+    <string name="issue_timeout">タイムアウト</string>
+    <string name="issue_busy">リクエスト過多</string>
+    <string name="issue_server">サーバー障害</string>
+    <string name="issue_source">配信元に接続不可</string>
+    <string name="issue_unknown">確認できません</string>
+    <string name="issue_retry">%1$s\nタップで再試行</string>
+    <string name="issue_retry_count"> · %1$d 件は再試行可能</string>
+</resources>

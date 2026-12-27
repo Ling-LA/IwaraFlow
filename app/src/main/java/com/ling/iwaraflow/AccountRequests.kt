@@ -18,7 +18,7 @@ internal fun Throwable.accountMessage(context: android.content.Context): String 
     else -> context.getString(R.string.account_network_error)
 }
 
-/** Shared by registration and Wura. No automatic redirects, authentication replay or 503 retry. */
+/** Shared by login, registration and Wura. No automatic redirects, authentication replay or 503 retry. */
 internal class AccountRequests(private val root: String, base: OkHttpClient) {
     private val client = base.newBuilder().followRedirects(false).followSslRedirects(false)
         .retryOnConnectionFailure(false).callTimeout(25, TimeUnit.SECONDS).build()
@@ -31,8 +31,8 @@ internal class AccountRequests(private val root: String, base: OkHttpClient) {
             .tag(RequestScheduler.Priority::class.java, RequestScheduler.Priority.INTERACTIVE)
         token?.let { request.header("Authorization", "Bearer $it") }
         captcha?.let { request.header("X-Captcha", it) }
-        if (body != null) request.post(object : RequestBody() {
-            private val bytes = body.toString().toByteArray()
+        if (body != null || path == "user/token") request.post(object : RequestBody() {
+            private val bytes = body?.toString()?.toByteArray() ?: ByteArray(0)
             override fun contentType() = "application/json; charset=utf-8".toMediaType()
             override fun contentLength() = bytes.size.toLong()
             override fun isOneShot() = true
@@ -47,12 +47,14 @@ internal class AccountRequests(private val root: String, base: OkHttpClient) {
                     val reason = when {
                         response.code == 451 -> R.string.access_restricted
                         response.code == 429 -> R.string.account_slow_down
+                        path == "user/login" && response.code in 400..403 -> R.string.account_invalid_login
+                        path == "user/token" && response.code in setOf(401, 403) -> R.string.account_expired
                         response.code == 401 -> R.string.ui_b8f65691f992
                         donation && (response.code >= 500 || response.code == 408 || response.isRedirect) -> R.string.donation_unknown
                         data?.optString("message") == "errors.notEnoughBalance" -> R.string.donation_balance_low
                         data?.optString("message") == "errors.invalidAmount" -> R.string.donation_invalid
                         donation -> R.string.donation_refused
-                        response.code == 403 && data == null -> R.string.signup_web_required
+                        response.code == 403 && data == null && path in setOf("captcha", "user/register", "user/activate") -> R.string.signup_web_required
                         path == "user/activate" -> R.string.signup_activation_error
                         path == "user/register" -> R.string.signup_email_error
                         else -> R.string.account_network_error

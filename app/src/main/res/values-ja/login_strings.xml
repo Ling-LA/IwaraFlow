@@ -1,0 +1,21 @@
+<resources>
+    <string name="login_save">アカウントを保存</string>
+    <string name="login_auto">自動ログイン</string>
+    <string name="login_choose">アカウントを選択</string>
+    <string name="login_current">現在のアカウント</string>
+    <string name="login_another">別のアカウント</string>
+    <string name="login_manage">アカウント管理</string>
+    <string name="login_done">完了</string>
+    <string name="login_add">追加</string>
+    <string name="login_remove">削除</string>
+    <string name="login_switch">アカウント切替・管理</string>
+    <string name="login_manage_hint">端末から削除するアカウントを選んでください。</string>
+    <string name="login_remove_hint">この端末から %1$s のログイン情報を削除しますか？</string>
+    <string name="login_remove_active">%1$s からログアウトし、この端末からログイン情報を削除しますか？</string>
+    <string name="login_save_hint">保存するとアイコンからログインできます。個人端末でのみご利用ください。パスワードは保存しません。</string>
+    <string name="login_auto_hint">チェックすると次回起動時もログインを維持します。ログアウト後も保存済みアカウントを選べます。</string>
+    <string name="login_success">%1$s でログインしました</string>
+    <string name="account_invalid_login">メールアドレスとパスワードを確認してください。</string>
+    <string name="account_expired">ログインの有効期限が切れました。再度ログインしてください。</string>
+    <string name="login_memory_only">暗号化ストレージを利用できないため、アカウントは今回の起動中のみ保持されます。</string>
+</resources>

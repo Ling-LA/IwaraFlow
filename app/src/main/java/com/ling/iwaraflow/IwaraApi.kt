@@ -121,8 +121,15 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         return builder
     }
 
-    fun login(email: String, password: String, callback: (LoginResult) -> Unit) {
-        enqueue(callback) { loginBlocking(email.trim(), password) }
+    private val loginPrefs = AppPrefs(context.applicationContext)
+    internal val savedAccounts = SavedAccounts(session)
+    internal fun automaticLogin() = session.automaticLogin()
+    internal fun currentLoginId(): String? = session.secret("verified_user_id")?.takeIf { isLoggedIn() && it.isNotBlank() }
+
+    internal fun loginAccount(savedId: String?, email: String, password: String, remember: Boolean,
+                              automatic: Boolean, callback: (Result<IwaraAuthor>) -> Unit) {
+        val revision = SecureSessionStore.accountRevision
+        enqueue(callback) { runCatching { authenticate(revision, savedId, email.trim(), password, remember, automatic) } }
     }
 
     private fun <T> enqueue(callback: (T) -> Unit, request: () -> T) {
@@ -154,33 +161,33 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         }
     }
 
-    private fun loginBlocking(email: String, password: String): LoginResult {
-        val startedAt = SecureSessionStore.accountRevision
-        if (email.isBlank() || password.isBlank()) return LoginResult(false, "邮箱和密码不能为空")
-        return try {
-            val body = JSONObject().put("email", email).put("password", password).toString().toRequestBody(jsonType)
-            client.newRoutedCall(baseRequest("$apiRoot/user/login").post(body).build()).execute().use { response ->
-                val raw = response.body?.string().orEmpty()
-                if (!response.isSuccessful) return LoginResult(false, response.errorMessage(raw, "登录失败（HTTP ${response.code}）"))
-                val refresh = JSONObject(raw).optString("token")
-                if (refresh.isBlank()) return LoginResult(false, "登录成功但服务器未返回 refresh token")
-                synchronized(SecureSessionStore.accountLock) {
-                    if (closed || SecureSessionStore.accountRevision != startedAt) return LoginResult(false, "登录已取消")
-                    SecureSessionStore.accountRevision++
-                    session.refreshToken = refresh
-                    session.accessToken = null
-                }
-                val access = refreshAccessTokenBlocking(refresh)
-                if (access.isNullOrBlank()) {
-                    synchronized(SecureSessionStore.accountLock) {
-                        if (session.refreshToken == refresh) session.clearAuthentication()
-                    }
-                    LoginResult(false, "登录后获取 access token 失败")
-                } else LoginResult(true, "登录成功")
-            }
-        } catch (e: Exception) {
-            LoginResult(false, e.message ?: "登录请求失败")
+    /** Stage the candidate session separately. A failed switch must leave the original account intact. */
+    private fun authenticate(revision: Long, savedId: String?, email: String, password: String,
+                             remember: Boolean, automatic: Boolean): IwaraAuthor {
+        val requests = AccountRequests(apiRoot, client)
+        fun tokenFor(id: String) = if (id == currentLoginId()) session.refreshToken else savedAccounts.token(id)
+        val refresh = if (savedId != null) {
+            tokenFor(savedId) ?: throw AccountFailure(R.string.account_expired)
+        } else {
+            if (email.isBlank() || password.isBlank()) throw AccountFailure(R.string.ui_6e457c5f7922)
+            val login = requests.request("user/login", body = JSONObject().put("email", email).put("password", password))
+            (login.opt("token") as? String)?.takeIf { it.isNotBlank() } ?: throw AccountFailure(R.string.account_invalid_login)
         }
+        val access = (requests.request("user/token", refresh).opt("accessToken") as? String)
+            ?.takeIf { it.isNotBlank() } ?: throw AccountFailure(R.string.account_expired)
+        val user = requests.request("user", access).optJSONObject("user") ?: throw AccountFailure(R.string.account_network_error)
+        val author = parseAuthor(user)
+        if (author.id.isBlank() || author.id == "null" || (savedId != null && author.id != savedId))
+            throw AccountFailure(R.string.account_expired)
+        synchronized(SecureSessionStore.accountLock) {
+            if (closed || revision != SecureSessionStore.accountRevision ||
+                (savedId != null && tokenFor(savedId) != refresh)) throw AccountFailure(R.string.ui_78deb9551a5a)
+            if (remember) savedAccounts.remember(author, refresh) else savedAccounts.forget(author.id)
+            session.activate(author.id, refresh, access, automatic && remember)
+            loginPrefs.accountId = author.id
+            loginPrefs.likedSyncAt = 0L
+        }
+        return author
     }
 
     private fun ensureAccessTokenBlocking(): String? = synchronized(SecureSessionStore.refreshLock) {

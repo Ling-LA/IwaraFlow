@@ -1,0 +1,21 @@
+<resources>
+    <string name="login_save">계정 저장</string>
+    <string name="login_auto">자동 로그인</string>
+    <string name="login_choose">로그인할 계정 선택</string>
+    <string name="login_current">현재 계정</string>
+    <string name="login_another">다른 계정 로그인</string>
+    <string name="login_manage">계정 관리</string>
+    <string name="login_done">완료</string>
+    <string name="login_add">계정 추가</string>
+    <string name="login_remove">계정 삭제</string>
+    <string name="login_switch">계정 전환 및 관리</string>
+    <string name="login_manage_hint">이 기기에서 삭제할 계정을 선택하세요.</string>
+    <string name="login_remove_hint">이 기기에서 %1$s 로그인 정보를 삭제할까요?</string>
+    <string name="login_remove_active">%1$s 계정에서 로그아웃하고 이 기기에서 로그인 정보를 삭제할까요?</string>
+    <string name="login_save_hint">저장하면 프로필로 로그인할 수 있습니다. 개인 기기에서만 사용하세요. 비밀번호는 저장하지 않습니다.</string>
+    <string name="login_auto_hint">체크하면 다음 실행 시 자동으로 로그인합니다. 로그아웃해도 저장된 계정을 선택할 수 있습니다.</string>
+    <string name="login_success">%1$s 계정으로 로그인했습니다</string>
+    <string name="account_invalid_login">이메일과 비밀번호를 확인하세요.</string>
+    <string name="account_expired">로그인 정보가 만료되었습니다. 이메일과 비밀번호를 다시 입력하세요.</string>
+    <string name="login_memory_only">암호화 저장소를 사용할 수 없어 이번 실행 중에만 계정이 유지됩니다.</string>
+</resources>

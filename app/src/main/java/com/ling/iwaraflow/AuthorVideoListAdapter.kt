@@ -48,16 +48,15 @@ class AuthorVideoListAdapter(
                 }
             }
 
-            val reason = item.playbackIssue
-            if (reason.isNullOrBlank()) {
+            val reason = PlaybackProblem.from(item.playbackIssue)
+            itemView.setOnClickListener { onClick(item) }
+            if (reason == null) {
                 issue.visibility = View.GONE
                 itemView.alpha = 1f
-                itemView.setOnClickListener { onClick(item) }
             } else {
-                issue.text = reason
+                issue.text = reason.card()
                 issue.visibility = View.VISIBLE
-                itemView.alpha = 0.9f
-                itemView.setOnClickListener(null)
+                itemView.alpha = if (reason.retryable) 1f else 0.9f
             }
         }
 

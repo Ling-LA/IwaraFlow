@@ -1,0 +1,21 @@
+<resources>
+    <string name="login_save">Save account</string>
+    <string name="login_auto">Auto sign-in</string>
+    <string name="login_choose">Choose an account</string>
+    <string name="login_current">Current account</string>
+    <string name="login_another">Use another account</string>
+    <string name="login_manage">Manage accounts</string>
+    <string name="login_done">Done</string>
+    <string name="login_add">Add account</string>
+    <string name="login_remove">Remove account</string>
+    <string name="login_switch">Switch or manage accounts</string>
+    <string name="login_manage_hint">Select an account to remove it from this device only.</string>
+    <string name="login_remove_hint">Remove saved sign-in for %1$s from this device?</string>
+    <string name="login_remove_active">Sign out of %1$s and remove its saved sign-in from this device?</string>
+    <string name="login_save_hint">Save an account to sign in by avatar. Use on a private device only. Passwords are never saved.</string>
+    <string name="login_auto_hint">Auto sign-in keeps this account signed in on restart. Signing out keeps saved accounts available.</string>
+    <string name="login_success">Signed in as %1$s</string>
+    <string name="account_invalid_login">Check your email and password.</string>
+    <string name="account_expired">Sign-in expired. Enter your email and password again.</string>
+    <string name="login_memory_only">Encrypted storage is unavailable. Accounts will only be kept for this session.</string>
+</resources>

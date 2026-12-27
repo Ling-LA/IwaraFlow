@@ -1,6 +1,8 @@
 package com.ling.iwaraflow
 
 import android.content.Intent
+import android.content.IntentFilter
+import android.os.SystemClock
 import android.view.View
 import android.widget.Button
 import android.widget.TextView
@@ -70,13 +72,35 @@ class WuraProfileDeviceTest {
         } finally { main { activity.finish() } }
     }
 
+    private fun awaitInitialLoad(activity: WuraActivity) {
+        // An idle UI thread can still have a pending worker reading Android Keystore.
+        // Refresh is re-enabled only after that result has been applied to the screen.
+        val deadline = SystemClock.elapsedRealtime() + 10_000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            var ready = false
+            main {
+                assertFalse("Wallet closed during initial account check", activity.isFinishing)
+                ready = activity.findViewById<Button>(R.id.walletAction).isEnabled
+            }
+            if (ready) return
+            SystemClock.sleep(40)
+        }
+        fail("Initial account check did not complete")
+    }
+
     @Test fun topUpScreenNeverLaunchesCheckoutOnSelection() {
         val activity = instrumentation.startActivitySync(Intent(app, WuraActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as WuraActivity
+        val shop = instrumentation.addMonitor(IntentFilter(Intent.ACTION_VIEW).apply {
+            addDataScheme("https")
+            addCategory(Intent.CATEGORY_BROWSABLE)
+        }, null, true)
         try {
-            instrumentation.waitForIdleSync()
+            awaitInitialLoad(activity)
             main {
+                assertFalse(activity.findViewById<Button>(R.id.walletShop).isEnabled)
                 activity.bindProfile(owner)
+                assertTrue(activity.findViewById<Button>(R.id.walletShop).isEnabled)
                 val packs = activity.findViewById<android.widget.LinearLayout>(R.id.walletPacks)
                 assertEquals(2, packs.childCount)
                 (packs.getChildAt(0) as android.widget.LinearLayout).getChildAt(1).apply {
@@ -87,7 +111,11 @@ class WuraProfileDeviceTest {
                 assertFalse(activity.findViewById<View>(R.id.walletCode).isSaveEnabled)
             }
             snapshots.screenshot("wallet-top-up")
+            assertEquals("Pack selection must not launch the shop", 0, shop.hits)
             assertFalse(activity.isFinishing)
-        } finally { main { activity.finish() } }
+        } finally {
+            instrumentation.removeMonitor(shop)
+            main { activity.finish() }
+        }
     }
 }

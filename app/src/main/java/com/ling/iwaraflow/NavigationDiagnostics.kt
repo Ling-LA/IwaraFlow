@@ -117,11 +117,18 @@ object NavigationDiagnostics {
     }
 
     /** 写到缓存目录的 diagnostics/ 下，只留最近几份。 */
-    internal fun writeReportFile(context: Context, report: String): File {
+    @Synchronized
+    internal fun writeReportFile(context: Context, report: String, now: Date = Date()): File {
         val dir = File(context.cacheDir, "diagnostics").apply { mkdirs() }
-        dir.listFiles()?.sortedByDescending { it.lastModified() }?.drop(4)?.forEach { it.delete() }
-        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(Date())
-        return File(dir, "IwaraFlow-${version(context)}-诊断-$stamp.txt").apply { writeText(redact(report)) }
+        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss-SSS", Locale.ROOT).format(now)
+        val stem = "IwaraFlow-${version(context)}-诊断-$stamp"
+        var file = File(dir, "$stem.txt")
+        var suffix = 0
+        while (!file.createNewFile()) file = File(dir, "$stem-${++suffix}.txt")
+        file.writeText(redact(report))
+        dir.listFiles()?.filter { it != file && it.isFile }?.sortedByDescending { it.lastModified() }
+            ?.drop(4)?.forEach { it.delete() }
+        return file
     }
 
     internal fun buildReport(activity: Activity): String {

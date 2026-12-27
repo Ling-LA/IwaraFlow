@@ -33,9 +33,12 @@ class DiagnosticsFileTest {
         assertTrue("刚写的那份必须还在", written.last().exists())
     }
 
-    @Test fun twoReportsInTheSameSecondDoNotOverwriteEachOther() {
-        val a = NavigationDiagnostics.writeReportFile(context, "a")
-        val b = NavigationDiagnostics.writeReportFile(context, "b")
+    @Test fun twoReportsInTheSameMillisecondDoNotOverwriteEachOther() {
+        val now = java.util.Date(1734000000000L)
+        val a = NavigationDiagnostics.writeReportFile(context, "a", now)
+        val b = NavigationDiagnostics.writeReportFile(context, "b", now)
         assertNotEquals(a.name, b.name)
+        assertEquals("a", a.readText())
+        assertEquals("b", b.readText())
     }
 }

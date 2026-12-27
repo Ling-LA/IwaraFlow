@@ -1,8 +1,15 @@
 package com.ling.iwaraflow
 
 import android.app.Application
+import coil.ImageLoader
+import coil.ImageLoaderFactory
+import okhttp3.OkHttpClient
 
-class IwaraFlowApplication : Application() {
+class IwaraFlowApplication : Application(), ImageLoaderFactory {
+    override fun newImageLoader(): ImageLoader = ImageLoader.Builder(this)
+        .callFactory { OkHttpClient().routedFactory() }
+        .build()
+
     override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
         super.onConfigurationChanged(newConfig)
         AppLanguage.initialize(this)

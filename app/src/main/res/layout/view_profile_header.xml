@@ -30,6 +30,21 @@
                     android:layout_height="1dp"
                     android:layout_weight="1" />
 
+                <Button
+                    android:id="@+id/donateButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/bg_profile_button"
+                    android:backgroundTint="@null"
+                    android:paddingHorizontal="14dp"
+                    android:text="@string/donate"
+                    android:textAllCaps="false"
+                    android:textColor="@color/page_accent"
+                    android:textSize="14sp"
+                    android:visibility="gone"
+                    app:backgroundTint="@null" />
+
                 <TextView
                     android:id="@+id/authorShare"
                     android:layout_width="wrap_content"

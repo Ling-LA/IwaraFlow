@@ -181,9 +181,10 @@ class PlayableVideoGate(
                 if (preferred != null) add(preferred)
                 sources.forEach { source -> if (source.url != preferred?.url) add(source) }
             }
-            val working = ordered.firstOrNull { source -> probe(source.url) }
+            var restricted = false
+            val working = ordered.firstOrNull { source -> probe(source.url) { restricted = true } }
             if (working == null) {
-                item.playbackIssue = "视频资源无法连接"
+                item.playbackIssue = if (restricted) IwaraApi.restrictedMessage() else "视频资源无法连接"
             } else {
                 item.sources = sources
                 item.streamUrl = working.url
@@ -193,6 +194,7 @@ class PlayableVideoGate(
         } catch (e: Exception) {
             val raw = e.message.orEmpty()
             item.playbackIssue = when {
+                IwaraApi.httpStatus(e) == 451 -> IwaraApi.restrictedMessage()
                 item.isPrivate || raw.contains("friend", true) || raw.contains("好友") -> "仅限好友观看"
                 raw.contains("processing", true) || raw.contains("处理") -> "视频仍在处理中"
                 raw.contains("deleted", true) || raw.contains("不存在") || raw.contains("404") -> "视频已删除或不存在"
@@ -273,7 +275,7 @@ class PlayableVideoGate(
         return item
     }
 
-    private fun probe(url: String): Boolean {
+    private fun probe(url: String, onRestricted: () -> Unit): Boolean {
         val request = Request.Builder()
             .url(url)
             .header("Range", "bytes=0-4095")
@@ -283,7 +285,8 @@ class PlayableVideoGate(
             .get()
             .build()
         return runCatching {
-            client.newCall(request).execute().use { response ->
+            client.newRoutedCall(request).execute().use { response ->
+                if (response.code == 451) onRestricted()
                 if (response.code != 200 && response.code != 206) return@use false
                 response.body?.source()?.request(1) == true
             }
@@ -337,7 +340,7 @@ class PlayableVideoGate(
                 size > VERDICT_CACHE_MAX
         }
 
-        /** 测试用：清掉进程级缓存，免得用例之间互相串。 */
+        /** 切换代理后重新验证，避免沿用旧网络的预检结论。 */
         internal fun clearProcessCache() = synchronized(verdicts) { verdicts.clear() }
     }
 }

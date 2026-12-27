@@ -310,12 +310,13 @@ object Translator {
     }
 
     private fun execute(request: Request): String {
-        client.newCall(request).execute().use { response ->
+        client.newRoutedCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 throw IOException(when (response.code) {
                     401, 403 -> UiText.text(R.string.ui_2478376e61be, "密钥无效或没有权限（%1\$s）", response.code)
                     429 -> UiText.text(R.string.ui_e7efac614d7d, "请求太频繁（429），稍后再试")
+                    451 -> IwaraApi.restrictedMessage()
                     456 -> UiText.text(R.string.ui_683bea01a4b2, "DeepL 额度已用完（456）")
                     else -> "HTTP ${response.code}" + (errorDetail(raw)?.let { "：$it" } ?: "")
                 })

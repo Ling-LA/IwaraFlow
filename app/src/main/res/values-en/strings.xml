@@ -1,3 +1,4 @@
 <resources>
     <string name="following_tab">Following</string>
+    <string name="access_restricted">Access restricted (HTTP 451)\nLegal restrictions may prevent access on this network or in this region.</string>
 </resources>

@@ -1,3 +1,4 @@
 <resources>
     <string name="following_tab">フォロー</string>
+    <string name="access_restricted">アクセス制限（HTTP 451）\n法令により、現在のネットワークまたは地域ではこのコンテンツを利用できない場合があります。</string>
 </resources>

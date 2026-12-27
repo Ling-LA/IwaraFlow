@@ -28,6 +28,8 @@ class ErrorWordingTest {
         assertEquals("Iwara 服务器出错（HTTP 503），稍后再试", explain("HTTP 503"))
         assertEquals("内容不存在或已被删除（HTTP 404）", explain("HTTP 404"))
         assertEquals("需要登录后才能查看（HTTP 401）", explain("HTTP 401"))
+        assertEquals(IwaraApi.restrictedMessage(), explain("HTTP 451"))
+        assertTrue(explain("HTTP 451").contains("访问受限"))
     }
 
     @Test fun networkFailuresSayWhatToCheck() {

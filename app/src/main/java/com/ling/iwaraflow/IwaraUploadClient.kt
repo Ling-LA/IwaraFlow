@@ -67,7 +67,8 @@ class IwaraUploadClient(
         }
     private fun json(request: Request, expectedCode: Int? = null): JSONObject {
         if (closed || Thread.currentThread().isInterrupted || !sessionValid()) throw IOException("上传已取消")
-        return client.newCall(request).execute().use { response ->
+        return client.newRoutedCall(request).execute().use { response ->
+            if (response.code == 451) throw UploadApiException(IwaraApi.restrictedMessage(), 451)
             val raw = response.body?.string().orEmpty()
             val data = runCatching { JSONObject(raw) }.getOrNull()
             if (!response.isSuccessful || (expectedCode != null && response.code != expectedCode)) {

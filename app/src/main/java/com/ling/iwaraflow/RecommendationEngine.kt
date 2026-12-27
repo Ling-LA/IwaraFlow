@@ -378,7 +378,7 @@ class RecommendationEngine(
                 }
             }
             if (tags.isNotEmpty() || authors.isNotEmpty()) {
-                recallNote = "标签 ${tags.joinToString(",")} 作者 ${authors.size} 位"
+                recallNote = "标签 ${tags.size} 个 作者 ${authors.size} 位"
             }
             if (seasonal != null) recallNote += " · 节日 ${seasonal.name}"
             if (learnedWeights.isNotEmpty()) {
@@ -523,7 +523,12 @@ class RecommendationEngine(
         sources.forEach { (request, future) ->
             if (future.isCancelled) return@forEach
             val response = runCatching { future.get() }
-                .onFailure { lastFailure = (it as? java.util.concurrent.ExecutionException)?.cause ?: it }
+                .onFailure {
+                    // A later timeout or generic error must not hide a confirmed restriction.
+                    if (IwaraApi.httpStatus(lastFailure) != 451) {
+                        lastFailure = (it as? java.util.concurrent.ExecutionException)?.cause ?: it
+                    }
+                }
                 .getOrNull() ?: return@forEach
             if (request.month.isNotBlank()) {
                 // 过滤没生效时回来的是全站总榜（几十万条），那批常年霸榜的老片不能混进来。

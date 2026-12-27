@@ -138,6 +138,23 @@ class StartupNetworkHelpTest {
         assertLinks(StartupNetworkHelp(), wrapped, wrapped.message.orEmpty())
     }
 
+    @Test fun mixedFailuresKeepTheConfirmedRestrictionWithoutNetworkPromotions() {
+        val api = mock(IwaraApi::class.java) { call ->
+            if (call.method.name.endsWith("Blocking")) {
+                if (call.arguments.firstOrNull() == "trending") throw PlaylistHttpException(451, "timeout")
+                throw SocketTimeoutException()
+            }
+            Answers.RETURNS_DEFAULTS.answer(call)
+        }
+        val engine = RecommendationEngine(api, mock(HistoryStore::class.java), listBudgetMs = 2_000, nowMs = { 0L })
+        try {
+            val wrapped = invokeRecommendationFailure(engine)
+            assertEquals(451, IwaraApi.httpStatus(wrapped))
+            assertEquals(IwaraApi.restrictedMessage(), IwaraApi.explainError(wrapped))
+            assertPlain(StartupNetworkHelp(), wrapped, IwaraApi.explainError(wrapped))
+        } finally { engine.close() }
+    }
+
     @Test fun recommendationRequestBudgetTimeoutStillOffersBothLinks() {
         val api = mock(IwaraApi::class.java) { invocation ->
             if (invocation.method.name.endsWith("Blocking")) {

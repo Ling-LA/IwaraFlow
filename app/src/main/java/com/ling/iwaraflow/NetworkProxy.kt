@@ -1,5 +1,8 @@
 package com.ling.iwaraflow
 
+import okhttp3.Call
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import java.io.IOException
 import java.net.InetSocketAddress
 import java.net.Proxy
@@ -16,8 +19,7 @@ import java.net.URI
  * 但不少代理工具只开了本地端口（比如 127.0.0.1:7890）而没开 VPN 模式，
  * 系统层面不会替应用转发。所以这里给一个入口，让 App 自己走那个端口。
  *
- * 设成进程级默认代理（[ProxySelector.setDefault]）：OkHttp、Media3 的 HttpURLConnection、
- * Coil 全部跟着走，不用每个客户端各配一遍。
+ * HttpURLConnection 读取进程默认代理。OkHttp 和 Coil 通过 [newRoutedCall] 跟随更改。
  */
 object NetworkProxy {
     const val TYPE_NONE = "none"
@@ -48,7 +50,7 @@ object NetworkProxy {
         override fun select(uri: URI?): List<Proxy> {
             val host = uri?.host.orEmpty()
             // 本机地址不走代理，否则代理工具自己的端口也会被套一层。
-            if (host == "localhost" || host == "127.0.0.1" || host == "::1") return listOf(Proxy.NO_PROXY)
+            if (host == "localhost" || host == "127.0.0.1" || host == "::1" || host == "[::1]") return listOf(Proxy.NO_PROXY)
             return listOf(proxy)
         }
 
@@ -70,4 +72,23 @@ object NetworkProxy {
         return "连不上 Iwara（$m）。\n\nIwara 在部分地区无法直接访问：请确认代理 / VPN 已开启并对本应用生效。" +
             "如果代理工具只开了本地端口而没开 VPN 模式，可以在 设置 → 网络 里填上那个端口。"
     }
+}
+
+/**
+ * OkHttp snapshots the selector at build time, including for newBuilder(). A distinct selector
+ * also keeps a new request from matching an old route in the shared connection pool. Keep the
+ * dispatcher, cancellation and active transfers intact. Explicit per-client proxies take priority.
+ */
+internal fun OkHttpClient.newRoutedCall(request: Request): Call {
+    val current = ProxySelector.getDefault()
+    val routed = when {
+        proxy != null || proxySelector === current -> this
+        current == null -> newBuilder().proxy(Proxy.NO_PROXY).build()
+        else -> newBuilder().proxySelector(current).build()
+    }
+    return routed.newCall(request)
+}
+
+internal fun OkHttpClient.routedFactory(): Call.Factory = object : Call.Factory {
+    override fun newCall(request: Request) = this@routedFactory.newRoutedCall(request)
 }

@@ -1,4 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">IwaraFlow</string>
     <string name="following_tab">关注</string>
+    <string name="access_restricted">访问受限（HTTP 451）\n当前网络或所在地区可能因法律规定无法访问此内容。</string>
 </resources>

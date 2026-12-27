@@ -137,6 +137,8 @@ object NavigationDiagnostics {
             }
             appendLine("\n推荐诊断（只算本机数据，不上传）：")
             appendLine(recommendationSummary(activity))
+            appendLine("\n榜单请求（本次进程最近 64 条，DIRECT 表示未使用应用层代理）：")
+            appendLine(RankingDiagnostics.summary())
             appendLine("\n播放性能（仅本次进程）：")
             appendLine(PlaybackMetrics.summary())
             appendLine("\n最近异常：")

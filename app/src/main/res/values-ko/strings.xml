@@ -1,3 +1,4 @@
 <resources>
     <string name="following_tab">팔로잉</string>
+    <string name="access_restricted">접근 제한(HTTP 451)\n법적 제한으로 인해 현재 네트워크 또는 지역에서 이 콘텐츠를 이용할 수 없을 수 있습니다.</string>
 </resources>

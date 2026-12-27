@@ -13,11 +13,6 @@ import coil.transform.CircleCropTransformation
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import java.io.File
-import java.io.IOException
-import java.net.Proxy
-import java.net.ProxySelector
-import java.net.SocketAddress
-import java.net.URI
 import java.util.concurrent.TimeUnit
 
 /** Public avatar files have versioned URLs. Keep their small images out of the thumbnail queue. */
@@ -36,7 +31,7 @@ object AvatarImages {
 
     internal fun createLoader(context: Context, directory: File = File(context.cacheDir, "avatars")): ImageLoader =
         ImageLoader.Builder(context.applicationContext)
-            .okHttpClient { createClient() }
+            .callFactory { createClient().routedFactory() }
             .memoryCache { MemoryCache.Builder(context).maxSizeBytes(12 * 1024 * 1024).build() }
             .diskCache { DiskCache.Builder().directory(directory).maxSizeBytes(32L * 1024 * 1024).build() }
             // Iwara changes the avatar file id in the URL when the image changes. Reopening a
@@ -46,13 +41,6 @@ object AvatarImages {
 
     internal fun createClient(): OkHttpClient = OkHttpClient.Builder()
         .dispatcher(Dispatcher().apply { maxRequests = 4; maxRequestsPerHost = 4 })
-        // Read the currently selected proxy, including settings changed after the first avatar.
-        .proxySelector(object : ProxySelector() {
-            override fun select(uri: URI?): List<Proxy> = ProxySelector.getDefault()?.select(uri) ?: listOf(Proxy.NO_PROXY)
-            override fun connectFailed(uri: URI?, address: SocketAddress?, error: IOException?) {
-                ProxySelector.getDefault()?.connectFailed(uri, address, error)
-            }
-        })
         .connectTimeout(8, TimeUnit.SECONDS)
         .readTimeout(15, TimeUnit.SECONDS)
         .callTimeout(20, TimeUnit.SECONDS)

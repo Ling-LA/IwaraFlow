@@ -32,6 +32,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
     private val jsonType = "application/json; charset=utf-8".toMediaType()
 
     private val client = OkHttpClient.Builder().addInterceptor(RequestScheduler)
+        .eventListenerFactory(RankingDiagnostics)
         .connectTimeout(15, TimeUnit.SECONDS)
         .readTimeout(35, TimeUnit.SECONDS)
         .writeTimeout(20, TimeUnit.SECONDS)
@@ -61,9 +62,10 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         for (attempt in 0..1) {
             if (closed || scope?.cancelled == true || epoch != requestEpoch.get() ||
                 revision != SecureSessionStore.accountRevision) throw java.io.InterruptedIOException("请求已取消")
-            val call = transport.newCall(request)
+            val call = transport.newRoutedCall(request)
             try {
                 call.execute().use { response ->
+                    if (response.code == 451) throw ApiHttpException(451, restrictedMessage())
                     val raw = response.body?.string().orEmpty()
                     val temporary = response.code in RETRYABLE_HTTP && response.header("Retry-After") == null
                     if (!foreground || attempt > 0 || !temporary) return consume(response, raw)
@@ -157,9 +159,9 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         if (email.isBlank() || password.isBlank()) return LoginResult(false, "邮箱和密码不能为空")
         return try {
             val body = JSONObject().put("email", email).put("password", password).toString().toRequestBody(jsonType)
-            client.newCall(baseRequest("$apiRoot/user/login").post(body).build()).execute().use { response ->
+            client.newRoutedCall(baseRequest("$apiRoot/user/login").post(body).build()).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
-                if (!response.isSuccessful) return LoginResult(false, extractMessage(raw, "登录失败（HTTP ${response.code}）"))
+                if (!response.isSuccessful) return LoginResult(false, response.errorMessage(raw, "登录失败（HTTP ${response.code}）"))
                 val refresh = JSONObject(raw).optString("token")
                 if (refresh.isBlank()) return LoginResult(false, "登录成功但服务器未返回 refresh token")
                 synchronized(SecureSessionStore.accountLock) {
@@ -200,7 +202,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
             val req = baseRequest("$apiRoot/user/token")
                 .header("Authorization", "Bearer $refreshToken")
                 .post(ByteArray(0).toRequestBody(null)).build()
-            client.newCall(req).execute().use { response ->
+            client.newRoutedCall(req).execute().use { response ->
                 val raw = response.body?.string().orEmpty()
                 synchronized(SecureSessionStore.accountLock) {
                     if (closed || revision != SecureSessionStore.accountRevision || session.refreshToken != refreshToken) return@use null
@@ -491,13 +493,13 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         val url = "$apiRoot/$path".toHttpUrl().newBuilder().apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
         val request = baseRequest(url.toString(), authenticated = true).get().build()
         if (!likeStates.isCurrent(snapshot)) throw IOException("账号已切换，请重试")
-        return client.newCall(request).execute().use { response ->
+        return client.newRoutedCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 if (response.code == 401) synchronized(SecureSessionStore.accountLock) {
                     if (likeStates.isCurrent(snapshot)) session.accessToken = null
                 }
-                throw PlaylistHttpException(response.code, extractMessage(raw, "读取收藏夹失败（HTTP ${response.code}）"))
+                throw PlaylistHttpException(response.code, response.errorMessage(raw, "读取收藏夹失败（HTTP ${response.code}）"))
             }
             if (!likeStates.isCurrent(snapshot)) throw IOException("账号已切换，请重试")
             likeRead.set(LikeRead(snapshot, true, false))
@@ -519,13 +521,13 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         if (!likeStates.isCurrent(snapshot)) throw IOException("账号已切换，请重试")
         // A timed-out create must never be automatically retried or redirected with credentials.
         val writes = client.newBuilder().followRedirects(false).followSslRedirects(false).retryOnConnectionFailure(false).build()
-        return writes.newCall(request).execute().use { response ->
+        return writes.newRoutedCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 if (response.code == 401) synchronized(SecureSessionStore.accountLock) {
                     if (likeStates.isCurrent(snapshot)) session.accessToken = null
                 }
-                throw PlaylistHttpException(response.code, extractMessage(raw, "更新收藏夹失败（HTTP ${response.code}）"))
+                throw PlaylistHttpException(response.code, response.errorMessage(raw, "更新收藏夹失败（HTTP ${response.code}）"))
             }
             if (!likeStates.isCurrent(snapshot)) throw IOException("账号已切换，请重试")
             raw
@@ -597,10 +599,10 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         if (!parentId.isNullOrBlank()) json.put("parentId", parentId)
         val request = baseRequest("$apiRoot/video/$videoId/comments", authenticated = true)
             .post(json.toString().toRequestBody(jsonType)).build()
-        client.newCall(request).execute().use { response ->
+        client.newRoutedCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
-                throw IOException(extractMessage(raw, when (response.code) {
+                throw ApiHttpException(response.code, response.errorMessage(raw, when (response.code) {
                     401 -> "登录已失效，请重新登录"
                     403 -> "没有评论权限"
                     429 -> "评论太频繁，稍后再试"
@@ -721,11 +723,11 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         val builder = baseRequest(url, authenticated = true)
         val request = if (enabled) builder.post(ByteArray(0).toRequestBody(null)).build() else builder.delete().build()
         if (!validSession()) throw IOException("账号已切换，请重试")
-        client.newCall(request).execute().use { response ->
+        client.newRoutedCall(request).execute().use { response ->
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 if (response.code == 401) session.accessToken = null
-                throw IOException(extractMessage(raw, "操作失败（HTTP ${response.code}）"))
+                throw ApiHttpException(response.code, response.errorMessage(raw, "操作失败（HTTP ${response.code}）"))
             }
         }
         if (!validSession()) throw IOException("账号已切换，请重试")
@@ -766,6 +768,18 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
     fun getCurrentUser(callback: (Result<IwaraAuthor>) -> Unit) {
         enqueue(callback) { runCatching { getCurrentUserBlocking() } }
     }
+
+    private val donations by lazy {
+        DonationClient(apiRoot, client, likeStates) {
+            if (closed || !isLoggedIn()) null else ensureAccessTokenBlocking()
+        }
+    }
+
+    internal fun prepareDonation(author: IwaraAuthor, callback: (Result<DonationOffer>) -> Unit) =
+        enqueue(callback) { runCatching { donations.prepare(author) } }
+
+    internal fun sendDonation(offer: DonationOffer, amount: Long, message: String, callback: (Result<Unit>) -> Unit) =
+        enqueue(callback) { runCatching { donations.send(offer, amount, message) } }
 
     fun getCurrentUserBlocking(): IwaraAuthor {
         if (!isLoggedIn()) throw IOException("请先登录 Iwara")
@@ -1006,7 +1020,8 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         following = user.optBoolean("following", false),
         friend = user.optBoolean("friend", false),
         friendStatus = if (user.optBoolean("friend", false)) "friends" else "none",
-        followers = if (followers >= 0) followers else followerCount(user)
+        followers = if (followers >= 0) followers else followerCount(user),
+        creatorProgram = user.opt("creatorProgram") == true
     )
 
     /**
@@ -1046,6 +1061,9 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
         return "$imageRoot/image/avatar/$avatarId/${UriEncoder.encodePathSegment(file)}"
     }
 
+    private fun Response.errorMessage(raw: String, fallback: String): String =
+        if (code == 451) restrictedMessage() else extractMessage(raw, fallback)
+
     private fun extractMessage(raw: String, fallback: String): String {
         return try { JSONObject(raw).optString("message").takeIf { it.isNotBlank() } ?: fallback } catch (_: Exception) { fallback }
     }
@@ -1064,6 +1082,19 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
 
         /** Preserve HTTP-vs-transport classification even when an error body omits its status. */
         internal fun isHttpFailure(error: Throwable): Boolean = error is ApiHttpException
+
+        internal fun httpStatus(error: Throwable?): Int? =
+            generateSequence(error) { it.cause }.take(8).firstNotNullOfOrNull {
+                when (it) {
+                    is ApiHttpException -> it.status
+                    is PlaylistHttpException -> it.status
+                    is androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException -> it.responseCode
+                    else -> null
+                }
+            }
+
+        internal fun restrictedMessage() = UiText.text(R.string.access_restricted,
+            "访问受限（HTTP 451）\n当前网络或所在地区可能因法律规定无法访问此内容。")
 
         private val RETRYABLE_HTTP = setOf(408, 502, 503, 504)
         internal fun isTransportFailure(error: Throwable): Boolean =
@@ -1105,6 +1136,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
          * 本来就是中文的提示原样用，实在认不出的错误码也带一句解释而不是光甩一个码。
          */
         fun explainError(error: Throwable): String {
+            if (httpStatus(error) == 451) return restrictedMessage()
             val raw = error.message?.trim().orEmpty()
             CODE_REASONS[raw]?.let { return it }
             networkReason(error, raw)?.let { return it }
@@ -1125,6 +1157,7 @@ class IwaraApi(context: Context, private val apiRoot: String = DEFAULT_API_ROOT)
                 403 -> "没有权限查看，或该内容在当前地区不可用（HTTP 403）"
                 404 -> "内容不存在或已被删除（HTTP 404）"
                 429 -> "请求太频繁，稍后再试（HTTP 429）"
+                451 -> restrictedMessage()
                 in 500..599 -> "Iwara 服务器出错（HTTP $code），稍后再试"
                 else -> "Iwara 返回了 HTTP $code"
             }

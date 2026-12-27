@@ -1068,6 +1068,15 @@ class VideoAdapter(
 
                     override fun onPlayerError(error: PlaybackException) {
                         watch.noteError()
+                        if (IwaraApi.httpStatus(error) == 451) {
+                            NavigationDiagnostics.note(itemView.context, "播放错误 HTTP 451")
+                            if (active && generation == bindGeneration && bound === item) {
+                                cancelIdlePreload()
+                                networkRetry.close()
+                                showPlaybackRetry(restricted = true)
+                            }
+                            return
+                        }
                         if (error.errorCode in 2000..2999) offerLowerQuality()
                         // 记进诊断：黑屏、播不出来这类反馈要靠它看出是解码、地址还是文件的问题。
                         val cause = error.cause
@@ -1496,6 +1505,11 @@ class VideoAdapter(
         }
 
         private fun retryWhenConnected(item: VideoItem, error: Throwable) {
+            if (IwaraApi.httpStatus(error) == 451) {
+                networkRetry.close()
+                showPlaybackRetry(restricted = true)
+                return
+            }
             showPlaybackRetry()
             if (!item.resumePlayWhenReady) return
             val token = generation
@@ -1507,8 +1521,12 @@ class VideoAdapter(
             }
         }
 
-        private fun showPlaybackRetry(loading: Boolean = false) {
-            sourceRetry.text = if (loading) UiText.text(R.string.ui_90e28b54e030, "正在重新连接…") else UiText.text(R.string.ui_96eee7baae2d, "播放失败 · 点击重试")
+        private fun showPlaybackRetry(loading: Boolean = false, restricted: Boolean = false) {
+            sourceRetry.text = when {
+                restricted -> IwaraApi.restrictedMessage()
+                loading -> UiText.text(R.string.ui_90e28b54e030, "正在重新连接…")
+                else -> UiText.text(R.string.ui_96eee7baae2d, "播放失败 · 点击重试")
+            }
             sourceRetry.contentDescription = sourceRetry.text
             sourceRetry.isEnabled = !loading
             sourceRetry.visibility = View.VISIBLE

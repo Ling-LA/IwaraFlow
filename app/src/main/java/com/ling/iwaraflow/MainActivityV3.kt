@@ -781,6 +781,8 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                     if (state.items.isEmpty()) {
                         showError(UiText.text(R.string.ui_5ad7083c198a, "视频列表加载失败\n%1\$s\n下拉刷新重试", message), failure)
                         if (!error.linksClickable) error.setOnClickListener { loadBrowsePage(reset = state.page < 0) }
+                    } else if (IwaraApi.httpStatus(failure) == 451) {
+                        Toast.makeText(this, message, Toast.LENGTH_LONG).show()
                     } else if (!reset && showingBrowseGrid) {
                         browseContinue.setText(R.string.ui_965fb250e5fd)
                         browseContinue.visibility = View.VISIBLE
@@ -968,7 +970,7 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                         loadingMore = false
                         loading.visibility = View.GONE
                         retryWhenConnected(it) { loadFeed(reset = true) }
-                        note(UiText.text(R.string.ui_564889cbb195, "推荐加载失败：%1\$s", it.message?.take(120)))
+                        note(UiText.text(R.string.ui_564889cbb195, "推荐加载失败：%1\$s", listFailureLabel(it)))
                         showError(NetworkProxy.explain(it.message) ?: UiText.text(R.string.ui_befad4bc91a2, "推荐加载失败\n%1\$s", it.message), it)
                     }
                 }
@@ -1003,9 +1005,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                     awaitingFullFeed = false
                     loading.visibility = View.GONE
                     loadingMore = false
-                    note("$mode 第 $currentPage 页加载失败：${it.message?.take(120)}")
+                    note("$mode 第 $currentPage 页加载失败：${listFailureLabel(it)}")
                     if (reset) showError(NetworkProxy.explain(it.message)
                         ?: UiText.text(R.string.ui_2ef54f8a1fb0, "Iwara 数据加载失败\n%1\$s\n\n请确认网络可以访问 iwara.tv", it.message), it)
+                    else if (IwaraApi.httpStatus(it) == 451) showRestrictedPage()
                 }
             }
         }
@@ -1070,6 +1073,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
             return
         }
         if (list.isEmpty()) {
+            if (candidates.isNotEmpty() && candidates.all { it.playbackIssue == IwaraApi.restrictedMessage() }) {
+                showError(IwaraApi.restrictedMessage())
+                return
+            }
             val unreachable = unreachableCandidates(candidates)
             // 整批候选都连不上视频源（而不是个别视频失效）说明这台设备根本做不了预检，
             // 再换一批候选也是同样结果，直接跳过重试。
@@ -1248,6 +1255,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         recommender.load(prefs.skipSeen) { result ->
             runOnUiThread {
                 if (requestId != requestSerial) return@runOnUiThread
+                if (IwaraApi.httpStatus(result.exceptionOrNull()) == 451) {
+                    showRestrictedPage()
+                    return@runOnUiThread
+                }
                 // 这一轮处理过的一概不再进队列：显示过的、还排着的、验证没通过的都算。
                 val fresh = result.getOrNull().orEmpty().filter { consumedCandidates.add(it.id) }
                 emptyRefills += 1 // Reset only after playable results, even if every new ID fails its probe.
@@ -1259,6 +1270,14 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
                 loadMoreRecommend(requestId)
             }
         }
+    }
+
+    private fun showRestrictedPage() {
+        loadingMore = false
+        loading.visibility = View.GONE
+        val message = IwaraApi.restrictedMessage()
+        if (adapter.itemCount == 0) showError(message)
+        else Toast.makeText(this, message, Toast.LENGTH_LONG).show()
     }
 
     private fun loadMoreOfficialPage() {
@@ -1290,6 +1309,9 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
     }
 
     private fun note(event: String) = NavigationDiagnostics.note(this, event)
+
+    private fun listFailureLabel(error: Throwable): String =
+        IwaraApi.httpStatus(error)?.let { "HTTP $it" } ?: (error.cause ?: error).javaClass.simpleName
 
     private fun noteGateResult(label: String, candidates: List<VideoItem>, playable: List<VideoItem>) {
         if (playable.isNotEmpty()) {
@@ -1443,6 +1465,10 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
     }
 
+    private val signupLauncher = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) {
+        if (it.resultCode == RESULT_OK && !isFinishing && !isDestroyed) showLoginDialog()
+    }
+
     private fun showLoginDialog() {
         val container = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; setPadding(dp(24), dp(8), dp(24), 0) }
         val email = EditText(this).apply {
@@ -1459,13 +1485,13 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
         }
         container.addView(email); container.addView(View(this).apply { layoutParams = LinearLayout.LayoutParams(1, dp(10)) }); container.addView(password)
         val dialog = AlertDialog.Builder(this).setTitle(UiText.text(R.string.ui_3fc7937f766d, "登录 Iwara"))
-            .setMessage(UiText.text(R.string.ui_da9ad30867ef, "密码只用于登录请求；登录 Token 使用 Android 加密存储。没有账号可点“注册”，在应用内打开官网注册页。"))
+            .setMessage(R.string.signup_login_hint)
             .setView(container).setNeutralButton(UiText.text(R.string.ui_c4fb62202bad, "注册"), null).setNegativeButton(UiText.text(R.string.ui_2cd0f3be8738, "取消"), null).setPositiveButton(UiText.text(R.string.ui_1e2df9c3075a, "登录"), null).create()
         dialog.setOnShowListener {
             styleDialogButtons(dialog)
             dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
                 dialog.dismiss()
-                startActivity(Intent(this, RegisterActivity::class.java))
+                signupLauncher.launch(Intent(this, RegisterActivity::class.java))
             }
             val confirm = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             confirm.setOnClickListener {
@@ -1880,7 +1906,8 @@ class MainActivityV3 : AppCompatActivity(), PlaybackGuideHost {
 
     private fun showError(message: String, failure: Throwable? = null) {
         error.setOnClickListener(null)
-        startupNetworkHelp.bind(error, message, failure)
+        val text = if (IwaraApi.httpStatus(failure) == 451) IwaraApi.restrictedMessage() else message
+        startupNetworkHelp.bind(error, text, failure)
     }
 
     override fun onDestroy() {

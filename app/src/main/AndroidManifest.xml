@@ -57,6 +57,11 @@
             android:exported="false" />
         <activity
             android:name=".RegisterActivity"
+            android:windowSoftInputMode="adjustResize"
+            android:screenOrientation="portrait"
+            android:exported="false" />
+        <activity
+            android:name=".WebRegistrationActivity"
             android:screenOrientation="portrait"
             android:exported="false" />
         <activity

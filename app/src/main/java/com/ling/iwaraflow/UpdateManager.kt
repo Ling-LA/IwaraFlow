@@ -132,7 +132,8 @@ class UpdateManager(private val activity: Activity) {
 
     private fun fetchLatestViaRedirect(): ReleaseInfo {
         val request = Request.Builder().url(latestReleasePage).header("User-Agent", "IwaraFlow-Android").build()
-        noRedirectClient.newCall(request).execute().use { response ->
+        noRedirectClient.newRoutedCall(request).execute().use { response ->
+            if (response.code == 451) throw IllegalStateException(IwaraApi.restrictedMessage())
             val location = response.header("Location").orEmpty()
             if (response.code !in 300..399 || location.isBlank()) throw IllegalStateException("发布页 HTTP ${response.code}")
             val version = normalizeVersion(location.substringAfterLast("/tag/", "").substringBefore('?').trim())
@@ -150,7 +151,8 @@ class UpdateManager(private val activity: Activity) {
 
     private fun fetchLatestViaApi(): ReleaseInfo {
         val request = githubRequest(latestReleaseApi)
-        client.newCall(request).execute().use { response ->
+        client.newRoutedCall(request).execute().use { response ->
+            if (response.code == 451) throw IllegalStateException(IwaraApi.restrictedMessage())
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 val limited = response.code == 403 && response.header("X-RateLimit-Remaining") == "0"
@@ -188,7 +190,7 @@ class UpdateManager(private val activity: Activity) {
         val to = URLEncoder.encode("v${normalizeVersion(remote)}", "UTF-8")
         val url = "https://api.github.com/repos/$REPO/compare/$from...$to"
         return runCatching {
-            client.newCall(githubRequest(url)).execute().use { response ->
+            client.newRoutedCall(githubRequest(url)).execute().use { response ->
                 if (!response.isSuccessful) return@use ""
                 val root = JSONObject(response.body?.string().orEmpty())
                 val commits = root.optJSONArray("commits") ?: return@use ""

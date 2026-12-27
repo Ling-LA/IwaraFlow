@@ -39,6 +39,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     private lateinit var descriptionView: TextView
     private lateinit var statusView: TextView
     private lateinit var followButton: Button
+    private lateinit var donation: DonationDialog
     private var followSubscription: java.io.Closeable? = null
     private lateinit var friendButton: Button
 
@@ -98,6 +99,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
         statusView = findViewById(R.id.authorStatus)
         followButton = findViewById(R.id.followButton)
         friendButton = findViewById(R.id.friendButton)
+        donation = DonationDialog(this, api, prefs, findViewById(R.id.donateButton))
 
         listAdapter = AuthorVideoListAdapter(works, ::openWork)
         listView.layoutManager = LinearLayoutManager(this)
@@ -198,6 +200,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
                 if (isFinishing || isDestroyed || exiting) return@runOnUiThread
                 result.onSuccess { loaded ->
                     author = loaded
+                    donation.bind(loaded)
                     nameView.text = loaded.name
                     usernameView.text = "@${loaded.username}"
                     descriptionView.text = loaded.description
@@ -528,6 +531,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
 
     override fun onResume() {
         super.onResume()
+        if (::donation.isInitialized) donation.refresh()
         leavingForShare = false
         if (inFeed && !exiting) feedAdapter.resumeActive()
     }
@@ -610,6 +614,7 @@ class AuthorActivity : AppCompatActivity(), PlaybackGuideHost {
     }
 
     override fun onDestroy() {
+        if (::donation.isInitialized) donation.close()
         followSubscription?.close()
         PipRegistry.leave(this)
         if (::comments.isInitialized) comments.release()

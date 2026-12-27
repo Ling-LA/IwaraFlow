@@ -311,7 +311,10 @@ class SettingsDialogController(
             prefs.skipSeconds = skipValues[skip.selectedItemPosition]
             prefs.defaultQuality = qualityValues[spinner.selectedItemPosition]
             prefs.proxyType = newType; prefs.proxyHost = newHost; prefs.proxyPort = newPort
-            if (proxyChanged) NetworkProxy.apply(prefs)
+            if (proxyChanged) {
+                NetworkProxy.apply(prefs)
+                PlayableVideoGate.clearProcessCache()
+            }
             val provider = providerIds[providerSpinner.selectedItemPosition]
             val newTranslation = TranslationConfig(
                 provider = provider,
